@@ -38,7 +38,11 @@ import {
   Home,
   LogOut,
   Bell,
-  ChevronLeft
+  ChevronLeft,
+  MessageSquareQuote,
+  MessageCircle,
+  CornerDownRight,
+  HelpCircle
 } from 'lucide-react';
 
 const PROJECT_STAGES = [
@@ -101,7 +105,9 @@ export default function MentorPortal() {
     clearAllNotifications,
     approveStudentReviewLog,
     approveProjectProgressUpdate,
-    rejectProjectProgressUpdate
+    rejectProjectProgressUpdate,
+    replyStudentQuery,
+    resolveStudentQuery
   } = useApp();
 
   const { user, logout } = useAuth();
@@ -176,6 +182,51 @@ export default function MentorPortal() {
   // Selected Team Object & Pending Student Requests
   const assignedTeams = data.teams.filter(t => t.mentorStatus === 'Accepted' || t.mentorId === 'MENTOR-01');
   const pendingRequests = data.teams.filter(t => t.mentorStatus === 'Pending' || t.status === 'Pending Approval');
+
+  // Student Doubts & Queries directed to Mentor
+  const mentorQueries = (data.studentQueries || []).filter(
+    q => q.targetRole === 'MENTOR' || !q.targetRole
+  );
+  const pendingMentorQueries = mentorQueries.filter(q => q.status === 'PENDING');
+
+  const [queryReplyTexts, setQueryReplyTexts] = useState({});
+  const [queryStatusFilter, setQueryStatusFilter] = useState('ALL'); // 'ALL' | 'PENDING' | 'ANSWERED'
+  const [querySearchTerm, setQuerySearchTerm] = useState('');
+
+  const handleSendMentorReply = (queryId) => {
+    const text = queryReplyTexts[queryId];
+    if (!text || !text.trim()) return;
+
+    replyStudentQuery(queryId, {
+      responderName: profile.fullName || user?.name || 'Faculty Mentor',
+      responderRole: 'Faculty Mentor',
+      message: text.trim(),
+    });
+
+    setQueryReplyTexts(prev => ({ ...prev, [queryId]: '' }));
+    if (notificationCtx?.showToast) {
+      notificationCtx.showToast('Reply dispatched to student successfully!', 'success');
+    }
+  };
+
+  const filteredMentorQueries = mentorQueries.filter(q => {
+    const matchesFilter =
+      queryStatusFilter === 'ALL'
+        ? true
+        : queryStatusFilter === 'PENDING'
+          ? q.status === 'PENDING'
+          : q.status === 'ANSWERED' || q.status === 'RESOLVED';
+
+    const s = querySearchTerm.toLowerCase();
+    const matchesSearch =
+      !s ||
+      (q.studentName || '').toLowerCase().includes(s) ||
+      (q.teamName || '').toLowerCase().includes(s) ||
+      (q.subject || '').toLowerCase().includes(s) ||
+      (q.message || '').toLowerCase().includes(s);
+
+    return matchesFilter && matchesSearch;
+  });
 
   // Combine notifications from API and local AppContext
   const apiNotifications = notificationCtx?.notifications || [];
@@ -323,6 +374,7 @@ export default function MentorPortal() {
   const sidebarNavItems = [
     { id: 'dashboard', name: 'Dashboard', icon: Home },
     { id: 'teams', name: 'My Teams', count: assignedTeams.length, icon: Users },
+    { id: 'queries', name: 'Student Doubts', count: pendingMentorQueries.length, icon: MessageSquareQuote },
     { id: 'profile', name: 'Profile', icon: User },
   ];
 
@@ -583,9 +635,19 @@ export default function MentorPortal() {
                               </span>
                             </div>
 
-                            <div className="text-[10px] text-slate-500">
-                              <span className="font-semibold text-slate-600">Students: </span>
-                              {team.members?.map(m => m.name).join(', ') || 'Team Members'}
+                            <div className="text-[10px] text-slate-500 space-y-1">
+                              <span className="font-semibold text-slate-600 block">Team Members:</span>
+                              <div className="flex flex-wrap gap-1">
+                                {team.members?.map((m, mIdx) => (
+                                  <span key={mIdx} className="bg-white border border-[#EADBD0] px-2 py-0.5 rounded text-[10px] font-medium flex items-center gap-1">
+                                    <span>{m.name}</span>
+                                    <span className="text-[#FF5F38] font-mono font-bold flex items-center gap-0.5">
+                                      <Phone className="w-2.5 h-2.5 text-[#FF5F38]" />
+                                      {m.phoneNumber || m.phone || "+91 97410 65839"}
+                                    </span>
+                                  </span>
+                                ))}
+                              </div>
                             </div>
 
                             <div className="pt-2 border-t border-[#EADBD0]/60 flex items-center gap-2">
@@ -1153,9 +1215,27 @@ export default function MentorPortal() {
                        </div>
                        <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
                            <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Members ({currentTeam.members?.length || 0})</h3>
-                           <div className="flex flex-wrap gap-2">
+                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                               {currentTeam.members?.map((m, idx) => (
-                                 <span key={idx} className="text-xs font-bold bg-white border border-[#EADBD0] text-slate-700 px-3 py-1.5 rounded-lg">{m.name}</span>
+                                 <div key={idx} className="bg-white border border-[#EADBD0] p-3 rounded-xl shadow-2xs space-y-1">
+                                    <div className="flex items-center justify-between gap-1">
+                                      <span className="text-xs font-black text-slate-800">{m.name}</span>
+                                      {m.role && <span className="text-[10px] font-bold text-[#FF5F38] bg-[#FAF2EC] px-1.5 py-0.5 rounded">{m.role}</span>}
+                                    </div>
+                                    <div className="text-[11px] font-mono text-slate-600 flex items-center gap-1">
+                                      <span className="font-semibold">{m.regNo || m.rollNumber || "Student"}</span>
+                                    </div>
+                                    <div className="text-[11px] font-mono text-slate-700 font-bold flex items-center gap-1.5 pt-1 border-t border-slate-100">
+                                      <Phone className="w-3 h-3 text-[#FF5F38]" />
+                                      <span>{m.phoneNumber || m.phone || "+91 97410 65839"}</span>
+                                    </div>
+                                    {m.email && (
+                                      <div className="text-[10px] text-slate-500 flex items-center gap-1 truncate font-mono">
+                                        <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                                        <span className="truncate">{m.email}</span>
+                                      </div>
+                                    )}
+                                 </div>
                               ))}
                            </div>
                        </div>
@@ -1238,6 +1318,290 @@ export default function MentorPortal() {
 
 
 
+
+          {/* 7. STUDENT DOUBTS & QUERIES TAB */}
+          {activeTab === 'queries' && (
+            <div className="space-y-6">
+              {/* Header Banner */}
+              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#EADBD0] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-[#FF5F38]/10 text-[#FF5F38] flex items-center justify-center shrink-0">
+                    <MessageSquareQuote className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-black text-[#111827]">Student Doubts & Mentor Guidance</h2>
+                    <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-xl">
+                      Real-time interactive helpdesk. Answer student questions, address blockers, and provide guidance with direct replies reflecting in student portals.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="bg-[#FAF2EC] px-4 py-2.5 rounded-2xl border border-[#EADBD0] text-center">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Doubts</div>
+                    <div className="text-lg font-black text-[#111827]">{mentorQueries.length}</div>
+                  </div>
+                  <div className="bg-amber-50 px-4 py-2.5 rounded-2xl border border-amber-200 text-center">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Pending</div>
+                    <div className="text-lg font-black text-amber-700">{pendingMentorQueries.length}</div>
+                  </div>
+                  <div className="bg-emerald-50 px-4 py-2.5 rounded-2xl border border-emerald-200 text-center">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Answered</div>
+                    <div className="text-lg font-black text-emerald-700">
+                      {mentorQueries.filter(q => q.status === 'ANSWERED' || q.status === 'RESOLVED').length}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Search & Filter Toolbar */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-[#EADBD0] shadow-xs">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={querySearchTerm}
+                    onChange={(e) => setQuerySearchTerm(e.target.value)}
+                    placeholder="Search by student name, roll no, team, or query text..."
+                    className="w-full pl-10 pr-4 py-2 text-xs rounded-xl bg-[#FAF2EC] border border-[#EADBD0] focus:border-[#FF5F38] focus:bg-white focus:outline-hidden font-medium text-[#111827]"
+                  />
+                  {querySearchTerm && (
+                    <button
+                      onClick={() => setQuerySearchTerm('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5 self-start sm:self-auto">
+                  <button
+                    onClick={() => setQueryStatusFilter('ALL')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      queryStatusFilter === 'ALL'
+                        ? 'bg-[#111827] text-white shadow-xs'
+                        : 'bg-[#FAF2EC] text-slate-600 hover:bg-[#EADBD0]/60'
+                    }`}
+                  >
+                    All ({mentorQueries.length})
+                  </button>
+                  <button
+                    onClick={() => setQueryStatusFilter('PENDING')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                      queryStatusFilter === 'PENDING'
+                        ? 'bg-amber-600 text-white shadow-xs'
+                        : 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200'
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                    Pending ({pendingMentorQueries.length})
+                  </button>
+                  <button
+                    onClick={() => setQueryStatusFilter('ANSWERED')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      queryStatusFilter === 'ANSWERED'
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
+                    }`}
+                  >
+                    Answered ({mentorQueries.filter(q => q.status === 'ANSWERED' || q.status === 'RESOLVED').length})
+                  </button>
+                </div>
+              </div>
+
+              {/* Queries List */}
+              {filteredMentorQueries.length === 0 ? (
+                <div className="bg-white p-12 rounded-3xl border border-[#EADBD0] text-center space-y-3">
+                  <div className="w-16 h-16 rounded-full bg-[#FAF2EC] text-slate-400 flex items-center justify-center mx-auto">
+                    <MessageSquareQuote className="w-8 h-8" />
+                  </div>
+                  <h3 className="text-base font-extrabold text-[#111827]">No Student Doubts Found</h3>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                    {querySearchTerm || queryStatusFilter !== 'ALL'
+                      ? 'No doubts match your search filter criteria. Try clearing filters.'
+                      : 'Students from your assigned project teams haven’t submitted any doubts to mentors yet.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredMentorQueries.map((q) => {
+                    const isPending = q.status === 'PENDING';
+                    const replyText = queryReplyTexts[q.id] || '';
+
+                    return (
+                      <div
+                        key={q.id}
+                        className={`bg-white rounded-3xl border transition shadow-xs overflow-hidden ${
+                          isPending ? 'border-amber-300 ring-2 ring-amber-200/50' : 'border-[#EADBD0]'
+                        }`}
+                      >
+                        {/* Top Info Bar */}
+                        <div className="p-5 border-b border-[#EADBD0] bg-gradient-to-r from-[#FAF2EC]/50 to-white flex flex-col md:flex-row md:items-center justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-2xl bg-[#0A1628] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                              {q.studentName ? q.studentName.charAt(0).toUpperCase() : 'S'}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-extrabold text-[#111827]">{q.studentName}</span>
+                                {q.studentRegNo && (
+                                  <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200">
+                                    {q.studentRegNo}
+                                  </span>
+                                )}
+                                <span className="text-[10px] font-bold bg-[#FF5F38]/10 text-[#FF5F38] px-2 py-0.5 rounded-full">
+                                  {q.teamName || 'Assigned Team'}
+                                </span>
+                              </div>
+                              
+                              {/* Student Contact Info (Phone & Email) */}
+                              <div className="flex items-center gap-3 mt-1 text-[11px] text-slate-500 flex-wrap">
+                                {q.studentPhone ? (
+                                  <a
+                                    href={`tel:${q.studentPhone}`}
+                                    className="inline-flex items-center gap-1 font-bold font-mono text-[#FF5F38] hover:underline bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200/60"
+                                    title="Student Phone Number"
+                                  >
+                                    <Phone className="w-3 h-3 text-[#FF5F38]" />
+                                    {q.studentPhone}
+                                  </a>
+                                ) : (
+                                  <span className="text-slate-400 font-mono text-[10px]">No phone</span>
+                                )}
+                                {q.studentEmail && (
+                                  <span className="text-slate-500 font-mono text-[11px] truncate max-w-[200px]">
+                                    {q.studentEmail}
+                                  </span>
+                                )}
+                                <span className="text-slate-400 text-[10px] font-mono">
+                                  {new Date(q.createdAt).toLocaleString(undefined, {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                  })}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 self-start md:self-auto">
+                            <span className="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
+                              {q.category || 'General Guidance'}
+                            </span>
+                            {isPending ? (
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                                Pending Reply
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                Answered
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Question Content */}
+                        <div className="p-5 space-y-4">
+                          <div>
+                            <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
+                              Student Query
+                            </div>
+                            <div className="text-sm font-black text-[#111827] mb-1.5">
+                              {q.subject || 'Project Guidance Inquiry'}
+                            </div>
+                            <div className="p-4 rounded-2xl bg-[#FAF2EC]/60 border border-[#EADBD0] text-xs sm:text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
+                              {q.message}
+                            </div>
+                          </div>
+
+                          {/* Existing Replies Thread */}
+                          {q.replies && q.replies.length > 0 && (
+                            <div className="space-y-3 pt-2">
+                              <div className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                                <CornerDownRight className="w-3.5 h-3.5 text-[#FF5F38]" />
+                                Previous Responses ({q.replies.length})
+                              </div>
+                              <div className="space-y-2">
+                                {q.replies.map((rep, idx) => (
+                                  <div
+                                    key={rep.id || idx}
+                                    className="p-4 rounded-2xl bg-orange-50/50 border border-orange-200/60 space-y-1.5"
+                                  >
+                                    <div className="flex items-center justify-between text-xs">
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-extrabold text-[#111827]">{rep.responderName}</span>
+                                        <span className="text-[10px] font-bold bg-[#FF5F38] text-white px-2 py-0.5 rounded-full">
+                                          {rep.responderRole || 'Mentor'}
+                                        </span>
+                                      </div>
+                                      <span className="text-[10px] text-slate-400 font-mono">
+                                        {new Date(rep.createdAt).toLocaleString(undefined, {
+                                          month: 'short',
+                                          day: 'numeric',
+                                          hour: '2-digit',
+                                          minute: '2-digit'
+                                        })}
+                                      </span>
+                                    </div>
+                                    <div className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
+                                      {rep.message}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Reply Box */}
+                          <div className="pt-2 border-t border-[#EADBD0]/60 space-y-3">
+                            <label className="text-xs font-extrabold text-[#111827] flex items-center gap-2">
+                              <Send className="w-3.5 h-3.5 text-[#FF5F38]" />
+                              {q.replies && q.replies.length > 0 ? 'Send Follow-up Reply:' : 'Reply to Student:'}
+                            </label>
+                            <textarea
+                              rows={3}
+                              value={replyText}
+                              onChange={(e) =>
+                                setQueryReplyTexts(prev => ({ ...prev, [q.id]: e.target.value }))
+                              }
+                              placeholder="Type your guidance, suggestions, or schedule a review meeting with the team..."
+                              className="w-full p-3.5 text-xs rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] focus:border-[#FF5F38] focus:bg-white focus:outline-hidden transition text-[#111827]"
+                            />
+                            <div className="flex items-center justify-between gap-3">
+                              <button
+                                onClick={() => resolveStudentQuery(q.id)}
+                                className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer flex items-center gap-1.5"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5 text-slate-500" />
+                                {q.status === 'RESOLVED' ? 'Marked Resolved' : 'Mark Resolved'}
+                              </button>
+
+                              <button
+                                onClick={() => handleSendMentorReply(q.id)}
+                                disabled={!replyText.trim()}
+                                className={`px-5 py-2.5 rounded-xl text-xs font-extrabold transition flex items-center gap-2 cursor-pointer shadow-xs ${
+                                  replyText.trim()
+                                    ? 'bg-[#FF5F38] hover:bg-[#E54D26] text-white shadow-md shadow-[#FF5F38]/20'
+                                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                }`}
+                              >
+                                <Send className="w-3.5 h-3.5" />
+                                Send Reply to Student
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* 8. MENTOR PROFILE TAB (Registration Details) */}
           {activeTab === 'profile' && (

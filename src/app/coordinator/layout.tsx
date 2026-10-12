@@ -21,6 +21,7 @@ import {
   Search,
   ShieldCheck,
   ChevronDown,
+  MessageSquareQuote,
 } from "lucide-react";
 import { NotificationDrawer } from "@/components/common/NotificationDrawer";
 import { AppProvider } from "@/context/AppContext";
@@ -136,6 +137,17 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
             }`}
           >
             <Megaphone className="w-4 h-4 text-slate-400" /> Announcements
+          </Link>
+
+          <Link
+            href="/coordinator?tab=queries"
+            className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+              searchParams.get("tab") === "queries"
+                ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
+                : "text-slate-600 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+            }`}
+          >
+            <MessageSquareQuote className="w-4 h-4 text-slate-400" /> Student Doubts
           </Link>
 
           <Link

@@ -69,9 +69,13 @@ export async function getSessionUser() {
       name: user.name,
       email: user.email,
       role: user.role,
+      phoneNumber: (user as any).phoneNumber || user.studentProfile?.phoneNumber || null,
+      phone: (user as any).phoneNumber || user.studentProfile?.phoneNumber || null,
       studentProfile: user.studentProfile
         ? {
             ...user.studentProfile,
+            phoneNumber: user.studentProfile.phoneNumber || (user as any).phoneNumber || null,
+            phone: user.studentProfile.phoneNumber || (user as any).phoneNumber || null,
             skills: JSON.parse(user.studentProfile.skills || "[]"),
           }
         : null,

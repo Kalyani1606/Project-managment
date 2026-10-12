@@ -67,6 +67,8 @@ export async function GET(request: Request) {
         github: m.user.studentProfile?.github || null,
         linkedin: m.user.studentProfile?.linkedin || null,
         profilePicture: m.user.studentProfile?.profilePicture || null,
+        phone: m.user.studentProfile?.phoneNumber || m.user.phoneNumber || null,
+        phoneNumber: m.user.studentProfile?.phoneNumber || m.user.phoneNumber || null,
       })),
       pendingInvitations: team.invitations
         .filter((inv) => inv.status === "PENDING")
@@ -76,6 +78,8 @@ export async function GET(request: Request) {
           receiverName: inv.receiver.name,
           receiverEmail: inv.receiver.email,
           receiverRoll: inv.receiver.studentProfile?.rollNumber || "N/A",
+          phone: inv.receiver.studentProfile?.phoneNumber || inv.receiver.phoneNumber || null,
+          phoneNumber: inv.receiver.studentProfile?.phoneNumber || inv.receiver.phoneNumber || null,
           skills: JSON.parse(inv.receiver.studentProfile?.skills || "[]"),
           github: inv.receiver.studentProfile?.github || null,
           linkedin: inv.receiver.studentProfile?.linkedin || null,
@@ -158,6 +162,8 @@ export async function POST(request: Request) {
           skills: JSON.parse(m.user.studentProfile?.skills || "[]"),
           github: m.user.studentProfile?.github || null,
           linkedin: m.user.studentProfile?.linkedin || null,
+          phone: m.user.studentProfile?.phoneNumber || m.user.phoneNumber || null,
+          phoneNumber: m.user.studentProfile?.phoneNumber || m.user.phoneNumber || null,
         })),
       },
     });

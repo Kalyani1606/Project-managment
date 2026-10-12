@@ -18,6 +18,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   Layers,
+  Search,
 } from "lucide-react";
 import { NotificationDrawer } from "@/components/common/NotificationDrawer";
 import { AppProvider } from "@/context/AppContext";
@@ -45,7 +46,15 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
-      setActiveTab(params.get("tab") || "dashboard");
+      const tab = params.get("tab");
+      if (tab === "notifications") {
+        setNotificationDrawerOpen(true);
+        setActiveTab("dashboard");
+      } else if (tab === "projects" || tab === "history") {
+        setActiveTab("evaluate");
+      } else {
+        setActiveTab(tab || "dashboard");
+      }
     }
   }, []);
 
@@ -62,14 +71,12 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { key: "dashboard", label: "Dashboard", icon: Home, href: "/reviewer?tab=dashboard" },
-    { key: "projects", label: "Assigned Projects", icon: ClipboardList, href: "/reviewer?tab=projects" },
     { key: "evaluate", label: "Evaluate Projects", icon: Star, href: "/reviewer?tab=evaluate" },
-    { key: "history", label: "Evaluation History", icon: History, href: "/reviewer?tab=history" },
-    { key: "notifications", label: "Notifications", icon: Bell, href: "/reviewer?tab=notifications" },
+    { key: "profile", label: "My Profile", icon: User, href: "/reviewer?tab=profile" },
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-serif selection:bg-[#FF5F38] selection:text-white flex">
+    <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-sans selection:bg-[#FF5F38] selection:text-white flex">
       {/* LEFT SIDEBAR (Desktop) */}
       <aside className="w-64 bg-white border-r border-slate-200/60 hidden lg:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30 shadow-sm relative">
         {/* Decorative subtle wave at bottom of sidebar */}
@@ -132,12 +139,113 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* MAIN CONTENT AREA */}
-      <div className="flex-1 flex flex-col min-h-screen relative overflow-x-hidden min-w-0 z-0 bg-[#FAF2EC]">
+      <div className="flex-1 flex flex-col min-h-screen min-w-0 bg-[#FAF2EC]">
         
+        {/* TOP HEADER (Identical to Student Portal Header & Screenshot) */}
+        <header className="sticky top-0 z-40 bg-[#FAF2EC]/95 backdrop-blur-md py-4 px-6 md:px-10 flex items-center justify-between border-b border-[#EADBD0]/60">
+          <div className="flex items-center gap-4 flex-1">
+             {/* Mobile Menu Toggle */}
+             <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="lg:hidden p-2 text-slate-700 rounded-lg hover:bg-slate-200 transition"
+              >
+                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              </button>
+
+             {/* Search Bar */}
+             <div className="hidden md:flex relative max-w-lg w-full">
+               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+               <input 
+                 type="text" 
+                 placeholder="Search assignments, projects, rubrics..." 
+                 className="w-full bg-slate-100/80 border border-slate-200 rounded-full pl-11 pr-4 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition-all"
+               />
+             </div>
+          </div>
+
+          <div className="flex items-center gap-6">
+            {/* Notification Bell */}
+             <div className="relative">
+                <button
+                  onClick={() => setNotificationDrawerOpen(!notificationDrawerOpen)}
+                  className="relative p-2.5 rounded-full hover:bg-slate-200/50 text-slate-600 transition cursor-pointer"
+                  title="Notifications"
+                >
+                  <Bell className="w-5 h-5 text-amber-700 fill-amber-700/20" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-[#FF5F38] text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-xs">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+                <NotificationDrawer
+                  isOpen={notificationDrawerOpen}
+                  onClose={() => setNotificationDrawerOpen(false)}
+                />
+             </div>
+
+             {/* Profile Section (Matches Screenshot Exactly) */}
+             <Link
+               href="/reviewer?tab=profile"
+               onClick={() => setActiveTab("profile")}
+               className="flex items-center gap-3 p-1.5 rounded-2xl hover:bg-white border border-transparent hover:border-[#EADBD0] transition-colors cursor-pointer"
+             >
+               <img
+                 src={user?.reviewerProfile?.profilePicture || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80"}
+                 alt="Profile"
+                 className="w-10 h-10 shrink-0 rounded-full object-cover object-top shadow-sm border border-slate-200 bg-slate-50"
+               />
+               <div className="hidden sm:block text-right">
+                 <div className="text-sm font-bold text-[#111827]">{user?.name || "Kalyani"}</div>
+                 <div className="text-xs font-semibold text-slate-500">
+                    {user?.reviewerProfile?.designation || "External Reviewer"}
+                  </div>
+                 <div className="text-[10px] bg-[#FF5F38] text-white px-2.5 py-0.5 rounded-full font-bold mt-1 inline-block hover:bg-[#E54D26] shadow-sm">
+                   Complete Profile
+                 </div>
+               </div>
+             </Link>
+          </div>
+        </header>
+
+        {/* Mobile Nav overlay */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden fixed inset-0 z-50 bg-[#FAF2EC] pt-20 px-6 overflow-y-auto w-full h-screen">
+            <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="absolute top-6 right-6 p-2 text-slate-700 rounded-lg bg-white shadow-sm"
+              >
+                <X className="w-6 h-6" />
+            </button>
+            <nav className="flex flex-col gap-2">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.key;
+                return (
+                  <Link
+                    key={item.key}
+                    href={item.href}
+                    onClick={() => {
+                      setActiveTab(item.key);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex items-center gap-3 px-4 py-4 rounded-3xl text-base font-bold transition ${
+                      isActive ? "bg-[#FF5F38] text-white shadow-md" : "text-slate-600 bg-white shadow-sm"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        )}
+
         {/* MAIN BODY CONTENT */}
-        <main className="flex-1 w-full p-4 sm:p-8 relative z-10">
+        <main className="flex-1 w-full p-4 sm:p-8 relative">
           
-          {/* EXACT SCREENSHOT HEADER */}
+          {/* DASHBOARD HERO BANNER */}
           <header className="relative w-full bg-gradient-to-r from-[#FFF6EF] via-[#FFE4D6] to-[#FFCCB8] rounded-3xl p-8 lg:p-10 flex flex-col md:flex-row md:items-center justify-between border border-slate-300 shadow-md overflow-hidden mb-8">
             
             {/* Abstract Background Elements (Waves and Clipboard) */}
@@ -149,7 +257,7 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
               <div className="absolute top-[20%] right-[25%] w-[200px] h-[150px] bg-[#FFB394] rounded-full rotate-45 opacity-40 blur-[4px]" />
               <div className="absolute bottom-[-10%] right-[5%] w-[250px] h-[180px] bg-[#FF8C66] rounded-[100px] -rotate-12 opacity-30 blur-[4px]" />
 
-              {/* Vector Clipboard Illustration (Approximation of screenshot) */}
+              {/* Vector Clipboard Illustration */}
               <div className="absolute top-1/2 right-[8%] -translate-y-1/2 w-[200px] h-[220px] rotate-[15deg] translate-y-2">
                 
                 {/* Dots */}
@@ -170,60 +278,18 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="relative z-10 flex items-start gap-4">
-              <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="lg:hidden p-2 text-slate-700 rounded-lg hover:bg-slate-200/50 mt-1"
-              >
-                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-              </button>
-              <div className="hidden lg:block">
+              <div>
                 <h1 className="text-[11px] font-black text-[#FF5F38] uppercase tracking-[0.2em] mb-2">
                   {activeTab === "dashboard" ? "Reviewer Dashboard" :
-                   activeTab === "projects" ? "Assigned Projects" :
                    activeTab === "evaluate" ? "Evaluate Projects" :
-                   activeTab === "history" ? "Evaluation History" :
-                   activeTab === "notifications" ? "Notifications" :
                    "My Profile"}
                 </h1>
                 <p className="text-[26px] text-[#0A1628] font-black tracking-tight leading-none mb-2">
-                  8th Semester Final Year Project Evaluation
+                  Project Evaluation & Reviews
                 </p>
                 <p className="text-sm text-slate-500 font-medium">
                   {activeTab === "dashboard" ? "Welcome back! Here's an overview of your assigned projects and their status." : "Manage your evaluation tasks and monitor project progress."}
                 </p>
-              </div>
-            </div>
-
-            <div className="relative z-10 flex items-center gap-5 mt-4 md:mt-0">
-              <div className="relative">
-                <button
-                  onClick={() => setNotificationDrawerOpen(!notificationDrawerOpen)}
-                  className="relative p-2 rounded-full hover:bg-white/50 text-[#0A1628] transition cursor-pointer"
-                >
-                  <Bell className="w-6 h-6 text-[#0A1628] fill-[#0A1628]/10" strokeWidth={1.5} />
-                  {unreadCount > 0 && (
-                    <span className="absolute top-0 right-0 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#FF5F38] text-white text-[10px] font-black leading-none shadow-xs border-2 border-[#FFEBE0]">
-                      {unreadCount}
-                    </span>
-                  )}
-                </button>
-                <NotificationDrawer
-                  isOpen={notificationDrawerOpen}
-                  onClose={() => setNotificationDrawerOpen(false)}
-                />
-              </div>
-
-              <div className="h-10 w-px bg-slate-200/80 mx-1" />
-
-              <div className="flex items-center gap-3 cursor-pointer group hover:bg-white/40 p-1.5 pr-3 rounded-full transition-colors">
-                <div className="w-10 h-10 rounded-full bg-[#0A1628] text-white flex items-center justify-center font-bold text-sm shadow-sm group-hover:scale-105 transition-transform">
-                  {user.name ? user.name.charAt(0).toUpperCase() : "R"}
-                </div>
-                <div className="hidden sm:flex flex-col text-left">
-                  <span className="text-sm font-black text-[#0A1628] leading-tight">{user.name || "Reviewer"}</span>
-                  <span className="text-xs font-bold text-[#FF5F38] leading-tight mt-0.5">External Reviewer</span>
-                </div>
-                <ChevronDown className="w-4 h-4 text-[#0A1628] ml-2 group-hover:text-slate-600 transition-colors" />
               </div>
             </div>
           </header>

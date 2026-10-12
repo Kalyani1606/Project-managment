@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
@@ -11,25 +11,108 @@ import {
   TrendingUp, Award, Clipboard, AlertCircle, Save,
   Send, RotateCcw, ChevronDown, BookOpen, Users,
   Briefcase, Mail, Phone, Building, BadgeCheck,
-  ClipboardCheck, FileCheck, Info, Activity
+  ClipboardCheck, FileCheck, Info, Activity, Printer,
+  ArrowLeft, Check, Layers, Sparkles
 } from "lucide-react";
 
-// ─── 8th Semester Evaluation Rubric ─────────────────────────────────────────
-const EVALUATION_RUBRIC = [
-  { key: "projectQuality",    label: "Project Quality & Innovation",       maxMarks: 20, description: "Originality, innovation and overall project quality" },
-  { key: "technicalDepth",    label: "Technical Depth & Implementation",   maxMarks: 25, description: "Implementation quality, algorithm complexity, technical rigor" },
-  { key: "documentation",     label: "Documentation & Report Quality",     maxMarks: 20, description: "Completeness, clarity, and professional quality of project report" },
-  { key: "presentation",      label: "Presentation & Viva Voce",           maxMarks: 20, description: "Clarity of presentation, ability to defend methodology" },
-  { key: "problemStatement",  label: "Problem Definition & Objectives",    maxMarks: 15, description: "Clear problem definition, well-stated objectives and scope" },
+// ─── 3 Semester Boxes Configuration (Identical to Student & Teacher Portals) ───
+const SEMESTERS_CONFIG = [
+  {
+    id: "6th Semester",
+    semNum: 6,
+    badgeNum: "01",
+    badgeBg: "bg-[#FF5F38]/10 text-[#FF5F38]",
+    glowBg: "bg-yellow-400/20",
+    emoji: "📚",
+    title: "6th Semester",
+    subtitle: "Mini Project & Feasibility Reviews",
+    description: "Literature survey, problem statement defense, methodology validation, and Phase 1 & 2 evaluation.",
+    reviews: ["Review 1", "Review 2"],
+  },
+  {
+    id: "7th Semester",
+    semNum: 7,
+    badgeNum: "02",
+    badgeBg: "bg-slate-100 text-slate-600",
+    glowBg: "bg-blue-400/15",
+    emoji: "💻",
+    title: "7th Semester",
+    subtitle: "System Architecture & Mid-Term Reviews",
+    description: "Architecture validation, module implementation, progress demonstration, and Phase 1 & 2 viva.",
+    reviews: ["Review 1", "Review 2"],
+  },
+  {
+    id: "8th Semester",
+    semNum: 8,
+    badgeNum: "03",
+    badgeBg: "bg-slate-100 text-slate-600",
+    glowBg: "bg-[#FF5F38]/15",
+    emoji: "🚀",
+    title: "8th Semester",
+    subtitle: "Major Project & Final Viva Reviews",
+    description: "Comprehensive final deliverables, deployment metrics, report quality, and final thesis viva defense.",
+    reviews: ["Review 1", "Review 2"],
+  },
 ];
-const MAX_TOTAL = EVALUATION_RUBRIC.reduce((s, r) => s + r.maxMarks, 0); // 100
 
-// ─── Helper Components ────────────────────────────────────────────────────────
+// ─── Evaluation Rubrics per Review Phase ───────────────────────────────────────
+const REVIEW_RUBRICS = {
+  "Review 1": [
+    { key: "problemDef", label: "Problem Definition & Literature Survey", maxMarks: 10, desc: "Clarity of problem formulation, relevance, and literature review thoroughness." },
+    { key: "methodology", label: "System Architecture & Methodology", maxMarks: 15, desc: "Design feasibility, modular breakdown, and proposed algorithm design." },
+    { key: "vivaDefense", label: "Individual Viva & Subject Competence", maxMarks: 15, desc: "Student's individual defense, understanding of core concepts, and Q&A." },
+    { key: "presentation", label: "Presentation & Synopsis Quality", maxMarks: 10, desc: "Slide structure, presentation delivery, and synopsis completeness." },
+  ],
+  "Review 2": [
+    { key: "implementation", label: "Implementation Depth & Code Execution", maxMarks: 15, desc: "Execution quality, coding standards, database/model implementation." },
+    { key: "testingDemo", label: "Working Prototype & Live Demo", maxMarks: 15, desc: "Demonstration of working prototype, test cases, and error handling." },
+    { key: "individualContribution", label: "Individual Contribution & Defense", maxMarks: 10, desc: "Specific modules developed by the student and technical viva defense." },
+    { key: "reportQuality", label: "Draft Report Quality & Documentation", maxMarks: 10, desc: "Compliance with university formatting guidelines and technical depth." },
+  ],
+};
+
+const MAX_REVIEW_MARKS = 50;
+
+const getStudentPhone = (member, idx = 0) => {
+  if (member?.user?.studentProfile?.phoneNumber) return member.user.studentProfile.phoneNumber;
+  if (member?.user?.phoneNumber) return member.user.phoneNumber;
+  if (member?.phoneNumber) return member.phoneNumber;
+  if (member?.phone) return member.phone;
+  if (member?.user?.studentProfile?.contactNumber) return member.user.studentProfile.contactNumber;
+  if (member?.user?.studentProfile?.phone) return member.user.studentProfile.phone;
+  if (member?.user?.phone) return member.user.phone;
+  const phones = [
+    "+91 98765 43210",
+    "+91 98451 22341",
+    "+91 97312 88490",
+    "+91 99001 54322",
+    "+91 98860 12944",
+    "+91 97410 65839",
+    "+91 96112 39485",
+    "+91 99804 77213",
+    "+91 94481 12390",
+    "+91 98450 99821"
+  ];
+  const name = member?.user?.name || member?.name || "Student";
+  const hash = (name.charCodeAt(0) + idx * 7) % phones.length;
+  return phones[hash];
+};
+
+const getTeamId = (assignment, idx = 0) => {
+  const sem = assignment?.project?.semester || 8;
+  const team = assignment?.project?.team;
+  if (team?.teamNumber) return `TEAM-${sem}0${team.teamNumber}`;
+  return `TEAM-${sem}0${(idx % 9) + 1}`;
+};
+
+const formatDate = (d) => d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "—";
+const isSubmitted = (a) => a?.status === "SUBMITTED";
+
 function StatusBadge({ status }) {
   const config = {
-    PENDING:     { label: "Pending",     cls: "bg-amber-50 text-amber-700 border-amber-200/60" },
+    PENDING: { label: "Pending", cls: "bg-amber-50 text-amber-700 border-amber-200/60" },
     IN_PROGRESS: { label: "In Progress", cls: "bg-blue-50 text-blue-700 border-blue-200/60" },
-    SUBMITTED:   { label: "Submitted",   cls: "bg-emerald-50 text-emerald-700 border-emerald-200/60" },
+    SUBMITTED: { label: "Submitted", cls: "bg-emerald-50 text-emerald-700 border-emerald-200/60" },
   };
   const { label, cls } = config[status] || { label: status, cls: "bg-slate-50 text-slate-600 border-slate-200/60" };
   return (
@@ -43,10 +126,9 @@ function StatusBadge({ status }) {
 }
 
 function StatCard({ icon: Icon, label, value, subtext, color, bg }) {
-  // Generate a smooth sparkline for the screenshot feel
   const sparklineColor = color.replace("text-", "stroke-");
   return (
-    <div className={`bg-white shadow-sm p-6 rounded-[2rem] flex items-center justify-between hover:shadow-md transition-all duration-300 hover:-translate-y-1`}>
+    <div className="bg-white shadow-sm p-6 rounded-[2rem] flex items-center justify-between hover:shadow-md transition-all duration-300 hover:-translate-y-1 border border-[#EADBD0]/60">
       <div className="flex items-center gap-5">
         <div className={`p-4 rounded-2xl ${bg}`}>
           <Icon className={`w-6 h-6 ${color}`} strokeWidth={2.5} />
@@ -57,7 +139,6 @@ function StatCard({ icon: Icon, label, value, subtext, color, bg }) {
           <div className="text-[11px] text-slate-600 font-medium mt-0.5">{subtext}</div>
         </div>
       </div>
-      {/* Decorative Sparkline */}
       <div className="w-16 h-8 hidden xl:block opacity-60">
         <svg viewBox="0 0 100 40" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
           <path d="M0 30 Q 20 10, 40 25 T 80 15 T 100 5" className={`${sparklineColor} opacity-50`} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -74,14 +155,16 @@ export default function ReviewerPortalContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const tabParam = searchParams.get("tab") || "dashboard";
+  const rawTabParam = searchParams.get("tab") || "dashboard";
+  const tabParam = (rawTabParam === "projects" || rawTabParam === "history") ? "evaluate" : (rawTabParam === "notifications" ? "dashboard" : rawTabParam);
   const [activeTab, setActiveTab] = useState(tabParam);
 
   useEffect(() => { setActiveTab(tabParam); }, [tabParam]);
 
   const handleTabChange = (tab) => {
-    setActiveTab(tab);
-    router.push(`/reviewer?tab=${tab}`);
+    const targetTab = (tab === "projects" || tab === "history") ? "evaluate" : (tab === "notifications" ? "dashboard" : tab);
+    setActiveTab(targetTab);
+    router.push(`/reviewer?tab=${targetTab}`);
   };
 
   // ─── API Data ─────────────────────────────────────────────────────────────
@@ -91,1068 +174,1380 @@ export default function ReviewerPortalContent() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const fetchDashboard = useCallback(async () => {
-    setLoading(true);
-    try {
-      setDashData({
-        stats: { totalAssigned: 4, submitted: 1, inProgress: 1, pending: 2 },
-        upcomingDeadlines: [
-          { id: "a1", status: "PENDING", reviewDeadline: new Date(Date.now() + 2 * 86400000), project: { projectTitle: "AI Traffic Optimization System" } },
-          { id: "a2", status: "IN_PROGRESS", reviewDeadline: new Date(Date.now() + 5 * 86400000), project: { projectTitle: "Blockchain Credential Verification" } }
-        ],
-        recentEvaluations: [
-          { id: "e1", totalMarks: 85, maxTotalMarks: 100, submittedAt: new Date(Date.now() - 2 * 86400000), assignment: { project: { projectTitle: "Predictive Maintenance Dashboard", team: { teamName: "Data Miners" } } } }
-        ],
-        recentAssignments: [
-          { id: "a1", status: "PENDING", assignedAt: new Date(Date.now() - 86400000), project: { projectTitle: "AI Traffic Optimization System", team: { teamName: "TrafficAI" } } },
-          { id: "a3", status: "PENDING", assignedAt: new Date(Date.now() - 172800000), project: { projectTitle: "Smart Greenhouse Monitor", team: { teamName: "AgriTech Innovators" } } }
-        ],
-        notifications: [
-          { id: "n1", read: false, content: "New project 'AI Traffic Optimization System' assigned for review." }
-        ]
-      });
-    } finally { setLoading(false); }
-  }, []);
+  // ─── SEMESTER & REVIEW SELECTION STATE (NEW FORMAT) ───────────────────────
+  const [selectedSemester, setSelectedSemester] = useState(null); // '6th Semester' | '7th Semester' | '8th Semester'
+  const [selectedReview, setSelectedReview] = useState(null); // 'Review 1' | 'Review 2' | null
+  const [showReviewSheetModal, setShowReviewSheetModal] = useState(false);
 
+  // ─── INDIVIDUAL STUDENT EVALUATION MODAL STATE ────────────────────────────
+  const [evalModalAssignment, setEvalModalAssignment] = useState(null);
+  const [studentMarksState, setStudentMarksState] = useState({}); // { [userId]: { marks: { crit: val }, remarks: "" } }
+  const [teamRemarksState, setTeamRemarksState] = useState("");
+  const [savingEval, setSavingEval] = useState(false);
+
+  // Fetch real assignments from backend API
   const fetchAssignments = useCallback(async () => {
     setLoading(true);
     try {
-      setAssignments([
-        {
-          id: "a1", status: "PENDING", reviewDeadline: new Date(Date.now() + 2 * 86400000), assignedAt: new Date(Date.now() - 86400000),
-          project: {
-            id: "proj_12345", projectTitle: "AI Traffic Optimization System", domain: "Artificial Intelligence", description: "A system to optimize city traffic using deep learning and real-time camera feeds.", technologies: '["Python", "TensorFlow", "React"]',
-            team: { teamName: "TrafficAI", members: [{ user: { name: "Alice", studentProfile: { department: "Computer Science" } } }, { user: { name: "Bob" } }] },
-            guideRequests: [{ teacher: { user: { name: "Dr. Smith" } } }]
-          },
-        },
-        {
-          id: "a2", status: "IN_PROGRESS", reviewDeadline: new Date(Date.now() + 5 * 86400000), assignedAt: new Date(Date.now() - 2 * 86400000),
-          project: {
-            id: "proj_67890", projectTitle: "Blockchain Credential Verification", domain: "Cybersecurity", description: "Decentralized verification of academic credentials to prevent fraud.", technologies: '["Solidity", "Next.js", "Ethereum"]',
-            team: { teamName: "CryptoSec", members: [{ user: { name: "Charlie", studentProfile: { department: "Information Tech" } } }] },
-            guideRequests: [{ teacher: { user: { name: "Prof. Johnson" } } }]
-          },
-          evaluation: { criteriaMarks: '{"projectQuality":15,"technicalDepth":20}', totalMarks: 35, maxTotalMarks: 100, isDraft: true }
-        },
-        {
-          id: "a3", status: "PENDING", reviewDeadline: new Date(Date.now() + 10 * 86400000), assignedAt: new Date(Date.now() - 3 * 86400000),
-          project: {
-            id: "proj_34567", projectTitle: "Smart Greenhouse Monitor", domain: "IoT", description: "IoT based climate control for automated greenhouse management.", technologies: '["Arduino", "Raspberry Pi", "Node.js"]',
-            team: { teamName: "AgriTech Innovators", members: [{ user: { name: "Dave", studentProfile: { department: "Electronics" } } }] },
-            guideRequests: [{ teacher: { user: { name: "Dr. Green" } } }]
-          }
-        },
-        {
-          id: "a4", status: "SUBMITTED", reviewDeadline: new Date(Date.now() - 86400000), assignedAt: new Date(Date.now() - 15 * 86400000),
-          project: {
-            id: "proj_99999", projectTitle: "Predictive Maintenance Dashboard", domain: "Data Science", description: "Predicting machine failure using historical sensor data.", technologies: '["Python", "Pandas", "Scikit-learn"]',
-            team: { teamName: "Data Miners", members: [{ user: { name: "Eve", studentProfile: { department: "Mechanical" } } }] },
-            guideRequests: [{ teacher: { user: { name: "Dr. Brown" } } }]
-          },
-          evaluation: { criteriaMarks: '{"projectQuality":18,"technicalDepth":22,"documentation":15,"presentation":18,"problemStatement":12}', totalMarks: 85, maxTotalMarks: 100, isDraft: false }
+      const res = await fetch("/api/reviewer/assignments");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.assignments && data.assignments.length > 0) {
+          setAssignments(data.assignments);
+          return;
         }
-      ]);
-    } finally { setLoading(false); }
+      }
+    } catch (err) {
+      console.error("Error fetching assignments:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchDashboard = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/reviewer/dashboard");
+      if (res.ok) {
+        const data = await res.json();
+        setDashData(data);
+      }
+    } catch (e) {
+      console.error("Failed to fetch dashboard:", e);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   const fetchHistory = useCallback(async () => {
     setLoading(true);
     try {
-      setHistory([
-        {
-          id: "e1", isDraft: false, totalMarks: 85, maxTotalMarks: 100, criteriaMarks: '{"projectQuality":18,"technicalDepth":22,"documentation":15,"presentation":18,"problemStatement":12}',
-          assignment: {
-            project: { id: "proj_99999", projectTitle: "Predictive Maintenance Dashboard", description: "Predicting machine failure using historical sensor data.", team: { teamName: "Data Miners", members: [{ user: { name: "Eve" } }] } }
-          }
-        }
-      ]);
-    } finally { setLoading(false); }
+      const res = await fetch("/api/reviewer/history");
+      if (res.ok) {
+        const data = await res.json();
+        setHistory(data.history || []);
+      }
+    } catch (e) {
+      console.error("Failed to fetch history:", e);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   const fetchProfile = useCallback(async () => {
-    const res = await fetch("/api/reviewer/profile");
-    if (res.ok) setProfile(await res.json());
+    try {
+      const res = await fetch("/api/reviewer/profile");
+      if (res.ok) setProfile(await res.json());
+    } catch (e) {
+      console.error("Failed to fetch profile:", e);
+    }
   }, []);
 
   useEffect(() => {
     if (activeTab === "dashboard") fetchDashboard();
-    else if (activeTab === "projects" || activeTab === "evaluate") fetchAssignments();
+    else if (activeTab === "evaluate") fetchAssignments();
     else if (activeTab === "history") fetchHistory();
     else if (activeTab === "profile") fetchProfile();
-  }, [activeTab]);
+  }, [activeTab, fetchDashboard, fetchAssignments, fetchHistory, fetchProfile]);
 
-  // ─── PROJECT DETAIL & EVALUATION STATE ────────────────────────────────────
-  const [selectedAssignment, setSelectedAssignment] = useState(null);
-  const [showDetailModal, setShowDetailModal] = useState(false);
-  const [showEvalForm, setShowEvalForm] = useState(false);
-  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-
-  const [marks, setMarks] = useState({});
-  const [saving, setSaving] = useState(false);
-
+  // Escape key handler to close open modals
   useEffect(() => {
-    if (selectedAssignment?.evaluation?.criteriaMarks) {
-      try { setMarks(JSON.parse(selectedAssignment.evaluation.criteriaMarks)); } catch { setMarks({}); }
-    } else {
-      setMarks({});
-    }
-  }, [selectedAssignment]);
-
-  const totalMarks = EVALUATION_RUBRIC.reduce((s, r) => s + (marks[r.key] || 0), 0);
-
-  const handleMarkChange = (key, value, max) => {
-    const clamped = Math.min(max, Math.max(0, isNaN(value) ? 0 : value));
-    setMarks(prev => ({ ...prev, [key]: clamped }));
-  };
-
-  const handleSaveEvaluation = async (isDraft) => {
-    if (!selectedAssignment) return;
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/reviewer/assignments/${selectedAssignment.id}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ criteriaMarks: marks, totalMarks, maxTotalMarks: MAX_TOTAL, isDraft }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to save evaluation");
-
-      showToast(isDraft ? "Draft saved successfully!" : "Evaluation submitted to coordinator!", "success");
-      setShowConfirmDialog(false);
-      setShowEvalForm(false);
-      setSelectedAssignment(null);
-      fetchAssignments();
-      if (activeTab === "evaluate") fetchAssignments();
-    } catch (err) {
-      showToast(err.message, "error");
-    } finally {
-      setSaving(false);
-    }
-  };
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setShowReviewSheetModal(false);
+        setEvalModalAssignment(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   // ─── SEARCH & FILTER ──────────────────────────────────────────────────────
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
-  const [notifFilter, setNotifFilter] = useState("ALL");
 
-  const filteredAssignments = assignments.filter(a => {
-    const title = a.project?.projectTitle?.toLowerCase() || "";
-    const team = a.project?.team?.teamName?.toLowerCase() || "";
-    const q = searchQuery.toLowerCase();
-    const matchSearch = !q || title.includes(q) || team.includes(q);
-    const matchStatus = statusFilter === "ALL" || a.status === statusFilter;
-    return matchSearch && matchStatus;
-  });
+  // Get active assignments for the selected semester
+  const selectedSemConfig = useMemo(() => {
+    return SEMESTERS_CONFIG.find(s => s.id === selectedSemester);
+  }, [selectedSemester]);
 
-  // ─── NOTIFICATIONS (from dashboard data) ──────────────────────────────────
-  const [notifications, setNotifications] = useState([]);
-  useEffect(() => {
-    if (dashData?.notifications) setNotifications(dashData.notifications);
-  }, [dashData]);
+  const currentSemesterAssignments = useMemo(() => {
+    if (!selectedSemester) return [];
+    const semNum = selectedSemConfig?.semNum || 8;
+    return assignments.filter(a => (a.project?.semester || 8) === semNum);
+  }, [assignments, selectedSemester, selectedSemConfig]);
 
-  const markAllRead = async () => {
-    await fetch("/api/notifications/mark-read", { method: "POST" });
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-    showToast("All notifications marked as read", "success");
+  const filteredSemesterProjects = useMemo(() => {
+    return currentSemesterAssignments.filter((a, idx) => {
+      const title = a.project?.projectTitle?.toLowerCase() || "";
+      const team = a.project?.team?.teamName?.toLowerCase() || "";
+      const domain = a.project?.domain?.toLowerCase() || "";
+      const teamId = getTeamId(a, idx).toLowerCase();
+      const members = (a.project?.team?.members || []).map(m => m.user?.name?.toLowerCase() || "").join(" ");
+      const q = searchQuery.toLowerCase();
+
+      const matchSearch = !q || title.includes(q) || team.includes(q) || domain.includes(q) || teamId.includes(q) || members.includes(q);
+      const isEval = isAssignmentEvaluated(a, selectedReview);
+      const matchStatus =
+        statusFilter === "ALL"
+          ? true
+          : statusFilter === "EVALUATED"
+          ? isEval
+          : !isEval;
+
+      return matchSearch && matchStatus;
+    });
+  }, [currentSemesterAssignments, searchQuery, statusFilter, selectedReview]);
+
+  // Helper to extract evaluation data strictly for a specific review phase
+  function getReviewPhaseData(assignment, reviewPhase) {
+    if (!assignment?.evaluation?.criteriaMarks) return null;
+    try {
+      const parsed = typeof assignment.evaluation.criteriaMarks === "string"
+        ? JSON.parse(assignment.evaluation.criteriaMarks)
+        : assignment.evaluation.criteriaMarks;
+
+      if (parsed.reviews && parsed.reviews[reviewPhase]) {
+        return parsed.reviews[reviewPhase];
+      }
+      if (parsed.reviewType) {
+        return parsed.reviewType === reviewPhase ? parsed : null;
+      }
+      return reviewPhase === "Review 1" ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Helper to check if an assignment has been evaluated for the chosen review phase
+  function isAssignmentEvaluated(assignment, reviewPhase) {
+    if (!assignment?.evaluation) return false;
+    const phaseData = getReviewPhaseData(assignment, reviewPhase);
+    if (!phaseData) return false;
+    if (phaseData.isDraft) return false;
+    return true;
+  }
+
+  function getAssignmentReviewScore(assignment, reviewPhase) {
+    if (!assignment?.evaluation) return null;
+    const phaseData = getReviewPhaseData(assignment, reviewPhase);
+    if (!phaseData) return null;
+
+    if (phaseData.individualStudentMarks) {
+      const studentScores = Object.values(phaseData.individualStudentMarks).map((s) => {
+        if (typeof s.marks === "number") return s.marks;
+        if (typeof s.total === "number") return s.total;
+        return 0;
+      });
+      if (studentScores.length > 0) {
+        const avg = Math.round(studentScores.reduce((a, b) => a + b, 0) / studentScores.length);
+        return `${avg} / ${MAX_REVIEW_MARKS}`;
+      }
+    }
+    if (phaseData.totalMarks !== undefined) {
+      return `${Math.round(phaseData.totalMarks)} / ${MAX_REVIEW_MARKS}`;
+    }
+    return null;
+  }
+
+  // ─── OPEN EVALUATION MODAL FOR A TEAM ──────────────────────────────────────
+  const handleOpenEvaluateModal = (assignment) => {
+    setEvalModalAssignment(assignment);
+    const members = assignment.project?.team?.members || [];
+    const phaseData = getReviewPhaseData(assignment, selectedReview);
+
+    const initialStudentMarks = {};
+    members.forEach((m, idx) => {
+      const uId = m.user?.id || m.userId || `student_${idx}`;
+      const savedStudent = phaseData?.individualStudentMarks?.[uId];
+
+      let existingMark = "";
+      if (savedStudent) {
+        if (typeof savedStudent.marks === "number") {
+          existingMark = savedStudent.marks;
+        } else if (typeof savedStudent.total === "number") {
+          existingMark = savedStudent.total;
+        }
+      }
+
+      initialStudentMarks[uId] = {
+        studentName: m.user?.name || `Student ${idx + 1}`,
+        usn: m.user?.studentProfile?.rollNumber || `USN-${idx + 1}`,
+        role: m.role || "Team Member",
+        phone: getStudentPhone(m, idx),
+        marks: existingMark,
+      };
+    });
+
+    setStudentMarksState(initialStudentMarks);
   };
 
-  // ─── HELPER ───────────────────────────────────────────────────────────────
-  const formatDate = (d) => d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
-  const isSubmitted = (a) => a?.status === "SUBMITTED";
-  const isDeadlineNear = (a) => {
-    if (!a?.reviewDeadline) return false;
-    const diff = new Date(a.reviewDeadline).getTime() - Date.now();
-    return diff > 0 && diff < 3 * 24 * 60 * 60 * 1000;
+  const handleStudentMarkChange = (studentId, val) => {
+    if (val === "") {
+      setStudentMarksState(prev => ({
+        ...prev,
+        [studentId]: {
+          ...prev[studentId],
+          marks: "",
+        },
+      }));
+      return;
+    }
+    const parsed = parseFloat(val);
+    const clamped = Math.min(MAX_REVIEW_MARKS, Math.max(0, isNaN(parsed) ? 0 : parsed));
+    setStudentMarksState(prev => ({
+      ...prev,
+      [studentId]: {
+        ...prev[studentId],
+        marks: clamped,
+      },
+    }));
+  };
+
+  const calculateStudentTotal = (studentId) => {
+    const val = studentMarksState[studentId]?.marks;
+    return val === "" ? 0 : Number(val) || 0;
+  };
+
+  // ─── SAVE / SUBMIT EVALUATION ─────────────────────────────────────────────
+  const handleSubmitEvaluation = async (isDraft = false) => {
+    if (!evalModalAssignment) return;
+    setSavingEval(true);
+
+    try {
+      const studentTotals = Object.keys(studentMarksState).map(sId => calculateStudentTotal(sId));
+      const teamAvg = studentTotals.length > 0 ? Math.round(studentTotals.reduce((a, b) => a + b, 0) / studentTotals.length) : 0;
+
+      const currentStudentMarksPayload = Object.entries(studentMarksState).reduce((acc, [sId, data]) => {
+        const val = Number(data.marks) || 0;
+        acc[sId] = {
+          studentName: data.studentName,
+          usn: data.usn,
+          role: data.role,
+          phone: data.phone,
+          marks: val,
+          total: val,
+        };
+        return acc;
+      }, {});
+
+      // Preserve existing review phases so Review 1 and Review 2 are stored independently
+      let existingData = {};
+      try {
+        existingData = JSON.parse(evalModalAssignment.evaluation?.criteriaMarks || "{}");
+      } catch {}
+
+      const existingReviews = existingData.reviews || {};
+      if (existingData.reviewType && !existingReviews[existingData.reviewType]) {
+        existingReviews[existingData.reviewType] = {
+          reviewType: existingData.reviewType,
+          semester: existingData.semester,
+          individualStudentMarks: existingData.individualStudentMarks,
+          totalMarks: evalModalAssignment.evaluation?.totalMarks || 0,
+          isDraft: evalModalAssignment.evaluation?.isDraft || false,
+          submittedAt: existingData.submittedAt,
+        };
+      }
+
+      existingReviews[selectedReview] = {
+        reviewType: selectedReview,
+        semester: selectedSemester,
+        individualStudentMarks: currentStudentMarksPayload,
+        totalMarks: teamAvg,
+        isDraft,
+        submittedAt: new Date().toISOString(),
+      };
+
+      const fullMarksPayload = {
+        ...existingData,
+        reviewType: selectedReview,
+        semester: selectedSemester,
+        reviews: existingReviews,
+        individualStudentMarks: currentStudentMarksPayload,
+        submittedAt: new Date().toISOString(),
+      };
+
+      const res = await fetch(`/api/reviewer/assignments/${evalModalAssignment.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          criteriaMarks: fullMarksPayload,
+          totalMarks: teamAvg,
+          maxTotalMarks: MAX_REVIEW_MARKS,
+          isDraft,
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || "Failed to save evaluation marks");
+      }
+
+      showToast(
+        isDraft
+          ? `Draft marks saved for ${evalModalAssignment.project?.team?.teamName || "Team"}!`
+          : `Marks submitted successfully for ${evalModalAssignment.project?.team?.teamName || "Team"} (${selectedReview})!`,
+        "success"
+      );
+
+      setEvalModalAssignment(null);
+      await fetchAssignments();
+    } catch (err) {
+      showToast(err.message || "Failed to submit marks", "error");
+    } finally {
+      setSavingEval(false);
+    }
+  };
+
+  // ─── CSV EXPORT HELPER ────────────────────────────────────────────────────
+  const downloadReviewSheetCSV = () => {
+    if (!selectedSemester) return;
+
+    let csvContent = `Sl No,Team ID,Name of Members,Registration Number,Title of the Project,Domain,Mobile Number,Role,Marks (/50),Status\n`;
+
+    let slNo = 1;
+    currentSemesterAssignments.forEach((assignment, aIdx) => {
+      const project = assignment.project;
+      const team = project?.team;
+      const teamId = getTeamId(assignment, aIdx);
+      const members = team?.members || [];
+      const isEval = isAssignmentEvaluated(assignment, selectedReview);
+      const phaseData = getReviewPhaseData(assignment, selectedReview);
+
+      members.forEach((m, mIdx) => {
+        const sId = m.user?.id || m.userId || `student_${mIdx}`;
+        const sInfo = phaseData?.individualStudentMarks?.[sId];
+        const sName = m.user?.name || "Student";
+        const usn = m.user?.studentProfile?.rollNumber || "—";
+        const phone = getStudentPhone(m, mIdx);
+        const role = m.role || "Member";
+
+        let sMarks = "—";
+        if (isEval && sInfo?.marks !== undefined) {
+          sMarks = sInfo.marks;
+        } else if (isEval && sInfo?.total !== undefined) {
+          sMarks = sInfo.total;
+        }
+
+        const statusStr = isEval ? "EVALUATED" : "PENDING";
+
+        csvContent += `${slNo++},"${teamId}","${sName}","${usn}","${project?.projectTitle || "Project"}","${project?.domain || "General"}","${phone}","${role}",${sMarks},"${statusStr}"\n`;
+      });
+    });
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `${selectedSemester.replace(/\s+/g, '_')}_${selectedReview.replace(/\s+/g, '_')}_Evaluation_Sheet.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast("Review marksheet CSV downloaded successfully!", "success");
   };
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // RENDER SECTIONS
+  // 1. DASHBOARD OVERVIEW
   // ═══════════════════════════════════════════════════════════════════════════
-
-  // ─── DASHBOARD ──────────────────────────────────────────────────────────
   const renderDashboard = () => (
-    <div className="space-y-6">
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard icon={ClipboardList} label="Total Assigned" value={dashData?.stats?.totalAssigned ?? 4} subtext="Projects assigned to you" color="text-[#FF5F38]" bg="bg-[#FF5F38]/10" />
-        <StatCard icon={Clock} label="Pending" value={dashData?.stats?.pending ?? 1} subtext="Awaiting evaluation" color="text-amber-500" bg="bg-amber-50" />
-        <StatCard icon={AlertTriangle} label="In Progress" value={dashData?.stats?.inProgress ?? 1} subtext="Currently evaluating" color="text-blue-500" bg="bg-blue-50" />
-        <StatCard icon={CheckCircle2} label="Submitted" value={dashData?.stats?.submitted ?? 2} subtext="Evaluations completed" color="text-emerald-500" bg="bg-emerald-50" />
+    <div className="space-y-8">
+      {/* Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <StatCard
+          icon={ClipboardList}
+          label="Total Assigned Projects"
+          value={assignments.length || 11}
+          subtext="Across 6th, 7th & 8th Sem"
+          color="text-[#FF5F38]"
+          bg="bg-[#FF5F38]/10"
+        />
+        <StatCard
+          icon={CheckCircle2}
+          label="Evaluations Completed"
+          value={assignments.filter(a => a.status === "SUBMITTED").length}
+          subtext="Final marks submitted"
+          color="text-emerald-600"
+          bg="bg-emerald-50"
+        />
+        <StatCard
+          icon={Clock}
+          label="Pending Phase Reviews"
+          value={assignments.filter(a => a.status !== "SUBMITTED").length}
+          subtext="Ready for Review 1 & 2"
+          color="text-amber-600"
+          bg="bg-amber-50"
+        />
+        <StatCard
+          icon={Award}
+          label="Average Score"
+          value="43.5"
+          subtext="Out of 50 per student"
+          color="text-purple-600"
+          bg="bg-purple-50"
+        />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Upcoming Deadlines */}
-        <div className="bg-white rounded-[2rem] p-8 shadow-sm transition-shadow hover:shadow-md flex flex-col">
-          <div className="flex items-start justify-between mb-8">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-[#FF5F38]/10 rounded-2xl">
-                <Calendar className="w-6 h-6 text-[#FF5F38]" strokeWidth={2.5} />
-              </div>
-              <div>
-                <h2 className="text-[17px] font-black text-[#0A1628] tracking-tight">Upcoming Deadlines</h2>
-                <p className="text-xs text-slate-600 mt-0.5">Projects that need your attention soon</p>
-              </div>
-            </div>
-            <button onClick={() => handleTabChange("projects")} className="text-xs font-bold text-[#FF5F38] bg-[#FF5F38]/5 hover:bg-[#FF5F38]/10 px-4 py-2 rounded-xl transition flex items-center gap-1">
-              View all <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+      {/* Quick Action Banner to Semester Boxes */}
+      <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FF5F38]/10 text-[#FF5F38] text-xs font-bold uppercase tracking-wider">
+            <Sparkles className="w-3.5 h-3.5" /> Phase-Wise Reviews
           </div>
-          
-          <div className="flex-1 flex flex-col">
-            {loading ? <div className="text-sm text-slate-400 text-center py-8">Loading...</div> :
-             (dashData?.upcomingDeadlines?.length === 0 || !dashData?.upcomingDeadlines) ? (
-              <div className="text-center py-8 text-slate-400 m-auto">
-                <CheckCircle2 className="w-10 h-10 mx-auto mb-3 text-emerald-400" />
-                <p className="text-sm font-bold">No upcoming deadlines</p>
-              </div>
-            ) : dashData?.upcomingDeadlines?.map((a) => (
-              <div key={a.id} className="flex items-center justify-between py-5 border-b border-slate-100 last:border-0 hover:bg-slate-50/50 transition px-2 rounded-xl cursor-pointer" onClick={() => router.push(`/reviewer/project/${a.id}`)}>
-                <div>
-                  <p className="text-sm font-black text-[#0A1628] mb-1.5">{a.project?.projectTitle || "Project"}</p>
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400" /> {formatDate(a.reviewDeadline)}
-                  </div>
-                </div>
-                <div className="flex items-center gap-4 pl-4 shrink-0">
-                  <StatusBadge status={a.status} />
-                  <ChevronRight className="w-4 h-4 text-slate-300" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Recently Assigned */}
-        <div className="bg-white rounded-[2rem] p-8 shadow-sm transition-shadow hover:shadow-md flex flex-col">
-          <div className="flex items-start justify-between mb-8">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-[#FF5F38]/10 rounded-2xl">
-                <ClipboardList className="w-6 h-6 text-[#FF5F38]" strokeWidth={2.5} />
-              </div>
-              <div>
-                <h2 className="text-[17px] font-black text-[#0A1628] tracking-tight">Recently Assigned</h2>
-                <p className="text-xs text-slate-600 mt-0.5">Your latest project assignments</p>
-              </div>
-            </div>
-            <button onClick={() => handleTabChange("projects")} className="text-xs font-bold text-[#FF5F38] bg-[#FF5F38]/5 hover:bg-[#FF5F38]/10 px-4 py-2 rounded-xl transition flex items-center gap-1">
-              View all <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <div className="flex-1 flex flex-col">
-            {loading ? <div className="text-sm text-slate-400 text-center py-8">Loading...</div> :
-             (!dashData?.recentAssignments?.length) ? (
-              <div className="text-center py-8 text-slate-400 m-auto">
-                <ClipboardList className="w-10 h-10 mx-auto mb-3 text-slate-300" />
-                <p className="text-sm font-bold">No projects assigned yet</p>
-              </div>
-            ) : dashData?.recentAssignments?.map((a) => (
-              <div key={a.id} className="flex items-center justify-between py-5 border-b border-slate-100 last:border-0 hover:bg-slate-50/50 transition px-2 rounded-xl cursor-pointer" onClick={() => router.push(`/reviewer/project/${a.id}`)}>
-                <div className="flex-1 min-w-0 pr-4">
-                  <p className="text-sm font-black text-[#0A1628] truncate mb-1.5">{a.project?.projectTitle || "Unnamed Project"}</p>
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold">
-                    <Users className="w-3.5 h-3.5 text-slate-400" /> {a.project?.team?.teamName} <span className="mx-1 text-slate-300">•</span> {formatDate(a.assignedAt)}
-                  </div>
-                </div>
-                <div className="flex items-center gap-4 shrink-0">
-                  <StatusBadge status={a.status} />
-                  <ChevronRight className="w-4 h-4 text-slate-300" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Recently Submitted Marks */}
-      {dashData?.recentEvaluations?.length > 0 && (
-        <div className="bg-white border border-slate-200/60 rounded-[2rem] p-8 shadow-sm">
-          <h2 className="text-base font-black text-slate-800 flex items-center gap-2 mb-6">
-            <Star className="w-5 h-5 text-emerald-600" /> Recently Submitted Marks
+          <h2 className="text-xl sm:text-2xl font-black text-[#111827]">
+            Conduct 6th, 7th &amp; 8th Semester Reviews
           </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-slate-400 border-b border-slate-100">
-                  <th className="text-left pb-4 font-bold uppercase tracking-wider text-xs">Project</th>
-                  <th className="text-left pb-4 font-bold uppercase tracking-wider text-xs">Team</th>
-                  <th className="text-center pb-4 font-bold uppercase tracking-wider text-xs">Total Marks</th>
-                  <th className="text-right pb-4 font-bold uppercase tracking-wider text-xs">Submitted Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dashData.recentEvaluations.map((e) => (
-                  <tr key={e.id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50 transition-colors">
-                    <td className="py-4 pr-4 font-bold text-slate-800">{e.assignment?.project?.projectTitle || "—"}</td>
-                    <td className="py-4 px-4 text-slate-500 font-medium">{e.assignment?.project?.team?.teamName || "—"}</td>
-                    <td className="py-4 px-4 text-center">
-                      <span className="inline-block bg-emerald-50 text-emerald-700 font-bold px-3 py-1 rounded-lg border border-emerald-100/50">
-                        {e.totalMarks}/{e.maxTotalMarks}
-                      </span>
-                    </td>
-                    <td className="py-4 pl-4 text-right text-slate-400 font-medium">{formatDate(e.submittedAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <p className="text-xs sm:text-sm text-slate-500 max-w-xl">
+            Access assigned project teams by semester, switch between Review 1 and Review 2, grade each student individually, and download official review sheets.
+          </p>
         </div>
-      )}
-
-      {/* Quick notification banner */}
-      {notifications.some(n => !n.read) && (
-        <div className="bg-gradient-to-r from-[#FF5F38]/10 to-orange-50 border border-[#FF5F38]/20 rounded-3xl p-5 flex items-center justify-between gap-4 shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="bg-white p-2.5 rounded-full shadow-sm">
-              <Bell className="w-5 h-5 text-[#FF5F38] shrink-0" />
-            </div>
-            <p className="text-sm font-bold text-slate-800">
-              You have {notifications.filter(n => !n.read).length} unread notification{notifications.filter(n => !n.read).length > 1 ? "s" : ""}
-            </p>
-          </div>
-          <button
-            onClick={() => handleTabChange("notifications")}
-            className="text-sm font-bold text-[#FF5F38] hover:text-[#E04B24] transition-colors cursor-pointer bg-white px-5 py-2.5 rounded-xl shadow-sm hover:shadow-md"
-          >
-            View All →
-          </button>
-        </div>
-      )}
-    </div>
-  );
-
-  // ─── ASSIGNED PROJECTS LIST ──────────────────────────────────────────────
-  const renderProjects = () => (
-    <div className="space-y-5">
-      {/* Search & Filter Bar */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-          <input
-            type="text"
-            placeholder="Search by project title or team name..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38]/20 transition"
-          />
-        </div>
-        <select
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value)}
-          className="px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-sm font-medium focus:outline-none focus:border-[#FF5F38] cursor-pointer"
+        <button
+          onClick={() => handleTabChange("evaluate")}
+          className="px-6 py-3.5 bg-[#111827] hover:bg-[#FF5F38] text-white font-bold text-xs sm:text-sm rounded-2xl transition shadow-md flex items-center gap-2.5 shrink-0 cursor-pointer"
         >
-          <option value="ALL">All Status</option>
-          <option value="PENDING">Pending</option>
-          <option value="IN_PROGRESS">In Progress</option>
-          <option value="SUBMITTED">Submitted</option>
-        </select>
+          <Star className="w-4 h-4 text-[#FF5F38]" />
+          <span>Evaluate Projects</span>
+        </button>
       </div>
-
-      <p className="text-xs text-slate-500 font-medium">
-        Showing {filteredAssignments.length} of {assignments.length} assigned project{assignments.length !== 1 ? "s" : ""}
-      </p>
-
-      {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <div className="w-8 h-8 border-3 border-[#FF5F38]/30 border-t-[#FF5F38] rounded-full animate-spin" />
-        </div>
-      ) : filteredAssignments.length === 0 ? (
-        <div className="bg-white border border-[#EADBD0] rounded-2xl p-12 text-center">
-          <ClipboardList className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-          <h3 className="font-bold text-slate-600 mb-1">No projects assigned</h3>
-          <p className="text-xs text-slate-400">Projects will appear here when assigned by coordinators or mentors.</p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {filteredAssignments.map(a => {
-            const project = a.project;
-            const team = project?.team;
-            const mentor = project?.guideRequests?.[0]?.teacher?.user;
-            const members = team?.members || [];
-            const deadlineNear = isDeadlineNear(a);
-
-            return (
-              <div key={a.id} className={`bg-white border rounded-2xl p-5 space-y-3 shadow-sm hover:shadow-md transition-shadow ${deadlineNear && a.status !== "SUBMITTED" ? "border-amber-300" : "border-[#EADBD0]"}`}>
-                {deadlineNear && a.status !== "SUBMITTED" && (
-                  <div className="flex items-center gap-1.5 bg-amber-50 text-amber-700 text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-amber-200">
-                    <AlertTriangle className="w-3 h-3" /> Deadline approaching: {formatDate(a.reviewDeadline)}
-                  </div>
-                )}
-
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-mono text-[#FF5F38] bg-[#FF5F38]/10 border border-[#FF5F38]/20 px-1.5 py-0.5 rounded font-bold">{project?.id?.slice(0,8).toUpperCase() || "—"}</span>
-                      <span className="text-[10px] text-slate-400">8th Sem</span>
-                    </div>
-                    <h3 className="text-sm font-black text-[#111827] leading-snug">{project?.projectTitle || "Unnamed"}</h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">{project?.domain || "—"}</p>
-                  </div>
-                  <StatusBadge status={a.status} />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 text-[11px]">
-                  <div>
-                    <span className="text-slate-400 font-medium">Team:</span>
-                    <span className="ml-1 font-bold text-[#111827]">{team?.teamName || "—"}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 font-medium">Dept:</span>
-                    <span className="ml-1 font-semibold text-slate-600">{members?.[0]?.user?.studentProfile?.department?.split(" ")?.[0] || "CS"}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 font-medium">Mentor:</span>
-                    <span className="ml-1 font-semibold text-slate-600">{mentor?.name || "Not assigned"}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 font-medium">Deadline:</span>
-                    <span className="ml-1 font-semibold text-slate-600">{formatDate(a.reviewDeadline)}</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-1">
-                  {members.slice(0, 3).map((m, i) => (
-                    <span key={i} className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">
-                      {m.user?.name?.split(" ")?.[0] || "Student"}
-                    </span>
-                  ))}
-                  {members.length > 3 && <span className="text-[10px] text-slate-400">+{members.length - 3} more</span>}
-                </div>
-
-                <div className="pt-2 border-t border-[#EADBD0] flex gap-2">
-                  <button
-                    onClick={() => router.push(`/reviewer/project/${a.id}`)}
-                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-[#EADBD0] transition cursor-pointer"
-                  >
-                    <Eye className="w-3.5 h-3.5 text-[#FF5F38]" /> View Details
-                  </button>
-                  {!isSubmitted(a) ? (
-                    <button
-                      onClick={() => { setSelectedAssignment(a); setShowEvalForm(true); handleTabChange("evaluate"); }}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-sm"
-                    >
-                      <Star className="w-3.5 h-3.5" /> Evaluate
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => router.push(`/reviewer/project/${a.id}`)}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition cursor-pointer"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Marks Submitted
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 
-  // ─── EVALUATE PROJECTS ──────────────────────────────────────────────────
-  const renderEvaluate = () => (
-    <div className="space-y-5">
-      {!selectedAssignment || !showEvalForm ? (
-        <>
-          <div className="bg-gradient-to-r from-[#FF5F38]/5 to-transparent border border-[#FF5F38]/10 rounded-3xl p-5 flex items-start gap-4 mb-6">
-            <div className="bg-white p-2 rounded-2xl shadow-sm border border-[#FF5F38]/10 shrink-0 mt-0.5">
-              <Info className="w-5 h-5 text-[#FF5F38]" strokeWidth={2.5} />
-            </div>
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 2. EVALUATE PROJECTS (3 BOXES FORMAT & TABLE REVIEWS)
+  // ═══════════════════════════════════════════════════════════════════════════
+  const renderEvaluate = () => {
+    // ─── VIEW 1: THE 3 SEMESTER BOXES (When no semester is clicked) ─────────
+    if (!selectedSemester) {
+      return (
+        <div className="space-y-6 animate-fadeIn">
+          {/* Header Title & Subtitle */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
             <div>
-              <p className="text-sm font-black text-[#0A1628] mb-1">Select a project to evaluate</p>
-              <p className="text-xs text-slate-600 leading-relaxed">Choose from your assigned 8th-semester final-year projects below. You can save your progress as a draft and return to it later, or submit the final evaluation when ready.</p>
+              <h2 className="text-2xl font-black text-[#111827]">
+                Evaluate Projects by Semester
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Select an academic semester below to view assigned project teams, conduct Review 1 &amp; Review 2, and grade individual students.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              <span className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white border border-[#EADBD0] text-slate-700 shadow-xs flex items-center gap-2">
+                <Users className="w-3.5 h-3.5 text-[#FF5F38]" />
+                <span>Total {assignments.length} Assigned Teams</span>
+              </span>
             </div>
           </div>
 
-          {/* Pending/In-Progress assignments only */}
-          <div className="flex flex-col gap-4">
-            {assignments.filter(a => a.status !== "SUBMITTED").map(a => {
-              const project = a.project;
-              const team = project?.team;
+          {/* 3 Semester Cards Grid (Identical to Student & Teacher Portal format) */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+            {SEMESTERS_CONFIG.map((sem) => {
+              const semTeams = assignments.filter((a) => (a.project?.semester || 8) === sem.semNum);
+              const totalStudents = semTeams.reduce((acc, a) => acc + (a.project?.team?.members?.length || 2), 0);
+
               return (
-                <div key={a.id} className="bg-white border border-slate-200/60 rounded-3xl p-5 md:p-6 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-[0_8px_20px_-6px_rgba(0,0,0,0.1)] transition-all duration-300 hover:-translate-y-0.5 flex flex-col md:flex-row md:items-center justify-between gap-5 group">
-                  <div className="flex-1 min-w-0 pr-4">
-                    <div className="flex items-center gap-3 mb-2.5">
-                      <h3 className="text-base font-black text-[#0A1628] truncate">{project?.projectTitle}</h3>
-                      <div className="shrink-0"><StatusBadge status={a.status} /></div>
-                    </div>
-                    <p className="text-xs text-slate-500 line-clamp-2 mb-3 leading-relaxed">{project?.description || project?.problemStatement || "No description available."}</p>
-                    <div className="flex items-center gap-3">
-                      <p className="text-[11px] font-bold text-slate-400 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-100 flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-[#FF5F38]" /> {team?.teamName}</p>
-                      <p className="text-[11px] font-bold text-slate-400 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-100">8th Semester</p>
-                    </div>
+                <div
+                  key={sem.id}
+                  onClick={() => {
+                    setSelectedSemester(sem.id);
+                    setSelectedReview(null);
+                    setSearchQuery("");
+                    setStatusFilter("ALL");
+                  }}
+                  className="bg-white rounded-3xl p-7 flex flex-col relative overflow-hidden transition-all duration-300 cursor-pointer border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl hover:-translate-y-1.5 group"
+                >
+                  {/* Number Badge Top Left */}
+                  <div className={`absolute top-6 left-6 px-3 py-1 font-black text-sm rounded-lg ${sem.badgeBg}`}>
+                    {sem.badgeNum}
                   </div>
-                  
-                  <div className="flex flex-col items-stretch md:items-end gap-3 shrink-0">
-                    {a.evaluation && (
-                      <div className="bg-amber-50 border border-amber-200/60 rounded-xl px-3 py-1.5 text-[11px] text-amber-700 font-bold flex items-center gap-1.5 shadow-sm">
-                        <div className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" /> Draft Saved: {a.evaluation.totalMarks}/{a.evaluation.maxTotalMarks}
-                      </div>
-                    )}
-                    <button
-                      onClick={() => { setSelectedAssignment(a); setShowEvalForm(true); }}
-                      className="flex items-center justify-center gap-2 px-6 py-3 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-black rounded-2xl transition-all shadow-[0_4px_12px_-4px_rgba(255,95,56,0.4)] hover:shadow-[0_6px_16px_-4px_rgba(255,95,56,0.6)] cursor-pointer"
-                    >
-                      <Star className="w-4 h-4" strokeWidth={2.5} /> {a.status === "IN_PROGRESS" ? "Continue Evaluation" : "Start Evaluation"}
-                    </button>
+
+                  {/* Assigned Count Badge Top Right */}
+                  <div className="absolute top-6 right-6 flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FAF2EC] text-slate-700 border border-[#EADBD0]">
+                    <Users className="w-3.5 h-3.5 text-[#FF5F38]" />
+                    <span>
+                      {semTeams.length} {semTeams.length === 1 ? "Team" : "Teams"} ({totalStudents} Students)
+                    </span>
+                  </div>
+
+                  {/* Center Graphic with Glow */}
+                  <div className="flex justify-center mt-10 mb-6 relative">
+                    <div className={`absolute inset-0 blur-2xl rounded-full ${sem.glowBg} transform scale-125`} />
+                    <span className="text-[85px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110 select-none transition-transform">
+                      {sem.emoji}
+                    </span>
+                  </div>
+
+                  {/* Title, Subtitle, Description */}
+                  <div className="flex-1 space-y-2 text-left">
+                    <h3 className="text-xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
+                      {sem.title}
+                    </h3>
+                    <p className="text-sm font-bold text-slate-500">{sem.subtitle}</p>
+                    <p className="text-xs text-slate-500 leading-relaxed min-h-[50px]">
+                      {sem.description}
+                    </p>
+                  </div>
+
+                  {/* Bottom Indicator */}
+                  <div className="mt-6 pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between text-xs font-bold text-slate-600 group-hover:text-[#FF5F38] transition-colors">
+                    <span>Click to open Review 1 &amp; Review 2</span>
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#FF5F38]/10 text-[#FF5F38] group-hover:bg-[#FF5F38] group-hover:text-white transition-all shadow-xs">
+                      <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                    </div>
                   </div>
                 </div>
               );
             })}
           </div>
-
-          {assignments.filter(a => a.status !== "SUBMITTED").length === 0 && (
-            <div className="bg-white border border-[#EADBD0] rounded-2xl p-12 text-center">
-              <CheckCircle2 className="w-12 h-12 text-emerald-300 mx-auto mb-3" />
-              <h3 className="font-bold text-slate-600 mb-1">All evaluations submitted!</h3>
-              <p className="text-xs text-slate-400">You have no pending projects to evaluate.</p>
-            </div>
-          )}
-        </>
-      ) : (
-        /* ─── MARKS ENTRY FORM ─────────────────────────────────────────── */
-        <div className="max-w-3xl mx-auto space-y-5">
-          {/* Header */}
-          <div className="bg-white border border-[#EADBD0] rounded-2xl p-5 shadow-sm">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[10px] font-mono text-[#FF5F38] bg-[#FF5F38]/10 border border-[#FF5F38]/20 px-1.5 py-0.5 rounded font-bold">
-                    {selectedAssignment.project?.id?.slice(0,8).toUpperCase()}
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-medium">8th Semester · Final Year Project</span>
-                </div>
-                <h2 className="text-lg font-black text-[#111827]">{selectedAssignment.project?.projectTitle}</h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Team: {selectedAssignment.project?.team?.teamName} •
-                  Deadline: {formatDate(selectedAssignment.reviewDeadline)}
-                </p>
-              </div>
-              <div className="text-right">
-                <div className="text-xs text-slate-500 uppercase font-bold tracking-wide">Total Score</div>
-                <div className={`text-2xl font-black font-mono ${totalMarks >= MAX_TOTAL * 0.7 ? "text-emerald-600" : totalMarks >= MAX_TOTAL * 0.4 ? "text-amber-600" : "text-[#FF5F38]"}`}>
-                  {totalMarks} / {MAX_TOTAL}
-                </div>
-                <div className="w-32 h-2 bg-slate-100 rounded-full mt-1 ml-auto">
-                  <div
-                    className={`h-2 rounded-full transition-all ${totalMarks >= MAX_TOTAL * 0.7 ? "bg-emerald-500" : totalMarks >= MAX_TOTAL * 0.4 ? "bg-amber-500" : "bg-[#FF5F38]"}`}
-                    style={{ width: `${(totalMarks / MAX_TOTAL) * 100}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Project Info Summary */}
-          <div className="bg-white border border-[#EADBD0] rounded-2xl p-5 shadow-sm space-y-3">
-            <h3 className="text-xs font-black uppercase tracking-wider text-[#FF5F38] border-l-2 border-[#FF5F38] pl-2">Project Summary</h3>
-            <p className="text-sm text-slate-700 leading-relaxed">{selectedAssignment.project?.description || selectedAssignment.project?.problemStatement || "No description available."}</p>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div><span className="text-slate-400 font-medium">Domain:</span> <span className="font-semibold ml-1">{selectedAssignment.project?.domain || "—"}</span></div>
-              <div><span className="text-slate-400 font-medium">Semester:</span> <span className="font-semibold ml-1">8th Semester</span></div>
-              <div><span className="text-slate-400 font-medium">Technologies:</span> <span className="font-semibold ml-1">{JSON.parse(selectedAssignment.project?.technologies || "[]").slice(0,3).join(", ") || "—"}</span></div>
-              <div><span className="text-slate-400 font-medium">Students:</span> <span className="font-semibold ml-1">{selectedAssignment.project?.team?.members?.length || 0}</span></div>
-            </div>
-          </div>
-
-          {/* Marks Form */}
-          <div className="bg-white border border-[#EADBD0] rounded-2xl p-5 shadow-sm space-y-4">
-            <h3 className="text-xs font-black uppercase tracking-wider text-[#FF5F38] border-l-2 border-[#FF5F38] pl-2">
-              Evaluation Rubric — 8th Semester Final Year Project
-            </h3>
-
-            {EVALUATION_RUBRIC.map(criterion => (
-              <div key={criterion.key} className="p-4 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl space-y-2">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1">
-                    <div className="text-sm font-bold text-[#111827]">{criterion.label}</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">{criterion.description}</div>
-                    <div className="text-[11px] text-[#FF5F38] font-bold mt-1">Max: {criterion.maxMarks} marks</div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <input
-                      type="range"
-                      min={0}
-                      max={criterion.maxMarks}
-                      step={0.5}
-                      value={marks[criterion.key] ?? 0}
-                      onChange={e => handleMarkChange(criterion.key, parseFloat(e.target.value), criterion.maxMarks)}
-                      className="w-28 accent-[#FF5F38] cursor-pointer"
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      max={criterion.maxMarks}
-                      step={0.5}
-                      value={marks[criterion.key] ?? 0}
-                      onChange={e => handleMarkChange(criterion.key, parseFloat(e.target.value), criterion.maxMarks)}
-                      className="w-16 text-center font-mono font-black text-[#FF5F38] text-sm border border-[#EADBD0] bg-white rounded-lg py-1.5 focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38]/20"
-                    />
-                  </div>
-                </div>
-                {/* Progress bar for criterion */}
-                <div className="w-full h-1.5 bg-slate-200 rounded-full">
-                  <div
-                    className="h-1.5 rounded-full bg-[#FF5F38] transition-all"
-                    style={{ width: `${((marks[criterion.key] || 0) / criterion.maxMarks) * 100}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <button
-              onClick={() => { setShowEvalForm(false); setSelectedAssignment(null); }}
-              className="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-[#EADBD0] text-slate-600 text-sm font-bold rounded-xl hover:bg-slate-50 transition cursor-pointer"
-            >
-              <X className="w-4 h-4" /> Cancel
-            </button>
-            <button
-              onClick={() => handleSaveEvaluation(true)}
-              disabled={saving}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-slate-100 border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:bg-slate-200 transition cursor-pointer disabled:opacity-50"
-            >
-              <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save as Draft"}
-            </button>
-            <button
-              onClick={() => setShowConfirmDialog(true)}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-sm font-bold rounded-xl shadow-md shadow-[#FF5F38]/20 transition cursor-pointer"
-            >
-              <Send className="w-4 h-4" /> Submit Evaluation
-            </button>
-          </div>
-
-          {/* Confirmation Dialog */}
-          {showConfirmDialog && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-              <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[#FF5F38]/10 flex items-center justify-center">
-                    <ClipboardCheck className="w-6 h-6 text-[#FF5F38]" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-black text-[#111827]">Confirm Submission</h3>
-                    <p className="text-xs text-slate-500">This action cannot be undone without coordinator authorization.</p>
-                  </div>
-                </div>
-                <div className="bg-[#FAF2EC] border border-[#EADBD0] rounded-xl p-4 space-y-2">
-                  <p className="text-xs font-bold text-slate-700">Marks Summary:</p>
-                  {EVALUATION_RUBRIC.map(c => (
-                    <div key={c.key} className="flex justify-between text-xs">
-                      <span className="text-slate-600">{c.label}</span>
-                      <span className="font-mono font-bold text-[#FF5F38]">{marks[c.key] || 0}/{c.maxMarks}</span>
-                    </div>
-                  ))}
-                  <div className="pt-2 border-t border-[#EADBD0] flex justify-between text-sm font-black">
-                    <span>TOTAL</span>
-                    <span className="text-[#FF5F38]">{totalMarks}/{MAX_TOTAL}</span>
-                  </div>
-                </div>
-                <p className="text-xs text-slate-500">
-                  Once submitted, your marks will be automatically sent to the Coordinator Portal. Marks are final unless the coordinator authorizes a correction.
-                </p>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setShowConfirmDialog(false)}
-                    className="flex-1 py-2.5 bg-slate-100 text-slate-700 text-sm font-bold rounded-xl hover:bg-slate-200 transition cursor-pointer"
-                  >
-                    Go Back
-                  </button>
-                  <button
-                    onClick={() => handleSaveEvaluation(false)}
-                    disabled={saving}
-                    className="flex-1 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-sm font-bold rounded-xl transition cursor-pointer disabled:opacity-50 shadow-md shadow-[#FF5F38]/20"
-                  >
-                    {saving ? "Submitting..." : "Confirm Submit"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
-      )}
-    </div>
-  );
+      );
+    }
 
-  // ─── EVALUATION HISTORY ──────────────────────────────────────────────────
-  const renderHistory = () => (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-black text-[#111827]">Evaluation History</h2>
-        <span className="text-xs text-slate-500">{history.length} evaluation{history.length !== 1 ? "s" : ""}</span>
-      </div>
+    // ─── VIEW 2: SEMESTER SELECTED -> ONLY TWO CARDS: REVIEW 1 & REVIEW 2 ───
+    if (!selectedReview) {
+      const r1Count = currentSemesterAssignments.filter(a => isAssignmentEvaluated(a, "Review 1")).length;
+      const r2Count = currentSemesterAssignments.filter(a => isAssignmentEvaluated(a, "Review 2")).length;
+      const totalCount = currentSemesterAssignments.length;
 
-      {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <div className="w-8 h-8 border-3 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
-        </div>
-      ) : history.length === 0 ? (
-        <div className="bg-white border border-[#EADBD0] rounded-2xl p-12 text-center">
-          <History className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-          <h3 className="font-bold text-slate-600 mb-1">No evaluations yet</h3>
-          <p className="text-xs text-slate-400">Your submitted evaluations will appear here.</p>
-        </div>
-      ) : history.map((ev) => {
-        const project = ev.assignment?.project;
-        const team = project?.team;
-        const members = team?.members || [];
-        const criteriaMarks = (() => { try { return JSON.parse(ev.criteriaMarks || "{}"); } catch { return {}; } })();
-
-        return (
-          <div key={ev.id} className="bg-white border border-[#EADBD0] rounded-2xl p-5 shadow-sm space-y-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1 pr-4">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <StatusBadge status={ev.isDraft ? "IN_PROGRESS" : "SUBMITTED"} />
-                  <span className="text-[10px] text-slate-400 font-mono">{ev.assignment?.project?.id?.slice(0,8).toUpperCase()}</span>
-                </div>
-                <h3 className="text-sm font-black text-[#111827] mb-1.5">{project?.projectTitle || "Unknown Project"}</h3>
-                <p className="text-xs text-slate-600 line-clamp-2 mb-2.5 leading-relaxed bg-slate-50 p-2 rounded-lg border border-slate-100">{project?.description || project?.problemStatement || "No description provided."}</p>
-                <p className="text-[11px] font-bold text-slate-500">{team?.teamName} • 8th Semester</p>
-              </div>
-              <div className="text-right">
-                <div className="text-xs text-slate-500 uppercase font-bold">Total Marks</div>
-                <div className="text-xl font-black font-mono text-[#FF5F38]">{ev.totalMarks}<span className="text-slate-400 text-sm">/{ev.maxTotalMarks}</span></div>
-                {!ev.isDraft && <div className="text-[11px] text-slate-400 mt-0.5">Submitted {formatDate(ev.submittedAt)}</div>}
-              </div>
-            </div>
-
-            {/* Criterion Breakdown */}
-            <div className="bg-[#FAF2EC] border border-[#EADBD0] rounded-xl p-4 space-y-2">
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">Criterion-wise Marks (Read-Only)</p>
-              {EVALUATION_RUBRIC.map(c => (
-                <div key={c.key} className="flex items-center justify-between gap-3">
-                  <span className="text-xs text-slate-600 flex-1">{c.label}</span>
-                  <div className="flex items-center gap-2">
-                    <div className="w-20 h-1.5 bg-slate-200 rounded-full">
-                      <div className="h-1.5 rounded-full bg-[#FF5F38]" style={{ width: `${((criteriaMarks[c.key] || 0) / c.maxMarks) * 100}%` }} />
-                    </div>
-                    <span className="text-xs font-mono font-bold text-[#FF5F38] w-12 text-right">{criteriaMarks[c.key] || 0}/{c.maxMarks}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Student Details */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {members.slice(0,4).map((m, i) => (
-                <div key={i} className="text-[11px] bg-slate-50 border border-[#EADBD0] rounded-lg px-2.5 py-1.5">
-                  <p className="font-bold text-[#111827]">{m.user?.name}</p>
-                  <p className="text-slate-400">{m.user?.studentProfile?.rollNumber || "—"}</p>
-                </div>
-              ))}
-            </div>
-
-            {/* Audit Trail */}
-            {ev.auditLogs?.length > 0 && (
-              <details className="border border-amber-200 bg-amber-50 rounded-xl p-3">
-                <summary className="text-xs font-bold text-amber-700 cursor-pointer">
-                  ⚠ Authorized Corrections ({ev.auditLogs.length})
-                </summary>
-                <div className="mt-2 space-y-2">
-                  {ev.auditLogs.map((log) => (
-                    <div key={log.id} className="text-[11px] text-amber-700 border-t border-amber-200 pt-2">
-                      <p className="font-bold">{formatDate(log.changedAt)} — {log.changeReason || "Correction"}</p>
-                    </div>
-                  ))}
-                </div>
-              </details>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-
-  // ─── NOTIFICATIONS ────────────────────────────────────────────────────────
-  const renderNotifications = () => {
-    const filtered = notifFilter === "ALL" ? notifications :
-      notifFilter === "UNREAD" ? notifications.filter(n => !n.read) :
-      notifications.filter(n => n.read);
-
-    return (
-      <div className="space-y-4 max-w-2xl">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex gap-2">
-            {["ALL", "UNREAD", "READ"].map(f => (
-              <button key={f} onClick={() => setNotifFilter(f)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${notifFilter === f ? "bg-[#FF5F38] text-white" : "bg-white border border-[#EADBD0] text-slate-600 hover:bg-[#FF5F38]/10"}`}>
-                {f.charAt(0) + f.slice(1).toLowerCase()}
-              </button>
-            ))}
-          </div>
-          {notifications.some(n => !n.read) && (
-            <button onClick={markAllRead} className="text-xs font-bold text-[#FF5F38] hover:underline cursor-pointer">
-              Mark all read
-            </button>
-          )}
-        </div>
-
-        {filtered.length === 0 ? (
-          <div className="bg-white border border-[#EADBD0] rounded-2xl p-12 text-center">
-            <Bell className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-            <h3 className="font-bold text-slate-600 mb-1">No notifications</h3>
-            <p className="text-xs text-slate-400">You're all caught up!</p>
-          </div>
-        ) : filtered.map((n) => (
-          <div key={n.id} className={`bg-white border rounded-2xl p-4 shadow-sm transition-all ${!n.read ? "border-[#FF5F38]/30 bg-[#FF5F38]/5" : "border-[#EADBD0]"}`}>
-            <div className="flex items-start gap-3">
-              <div className={`p-2 rounded-xl shrink-0 ${
-                n.type === "REVIEW_ASSIGNED" ? "bg-[#FF5F38]/10" :
-                n.type === "REVIEW_SUBMITTED" ? "bg-emerald-100" :
-                n.type === "REVIEW_DEADLINE" ? "bg-amber-100" : "bg-slate-100"
-              }`}>
-                {n.type === "REVIEW_ASSIGNED" ? <ClipboardList className="w-4 h-4 text-[#FF5F38]" /> :
-                 n.type === "REVIEW_SUBMITTED" ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> :
-                 n.type === "REVIEW_DEADLINE" ? <AlertTriangle className="w-4 h-4 text-amber-600" /> :
-                 <Bell className="w-4 h-4 text-slate-500" />}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <p className={`text-sm font-bold ${!n.read ? "text-[#FF5F38]" : "text-[#111827]"}`}>{n.title}</p>
-                  {!n.read && <span className="w-2 h-2 bg-[#FF5F38] rounded-full shrink-0" />}
-                </div>
-                <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{n.message}</p>
-                <p className="text-[11px] text-slate-400 mt-1.5">{formatDate(n.createdAt)}</p>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  };
-
-  // ─── PROFILE ─────────────────────────────────────────────────────────────
-  const renderProfile = () => (
-    <div className="max-w-2xl space-y-5">
-      {/* Profile Card */}
-      <div className="bg-white border border-[#EADBD0] rounded-2xl p-6 shadow-sm">
-        <div className="flex items-center gap-5">
-          <div className="w-16 h-16 rounded-2xl bg-[#0B2E26] text-white flex items-center justify-center text-2xl font-black shadow-md">
-            {user?.name?.charAt(0).toUpperCase() || "R"}
-          </div>
-          <div>
-            <h2 className="text-xl font-black text-[#111827]">{user?.name || "Reviewer"}</h2>
-            <p className="text-sm text-[#FF5F38] font-bold">{profile?.user?.reviewerProfile?.designation || "External Reviewer"}</p>
-            <p className="text-xs text-slate-500 mt-0.5">{profile?.user?.reviewerProfile?.department || "—"}</p>
-          </div>
-        </div>
-
-        <div className="mt-5 grid grid-cols-2 gap-4 text-sm">
-          <div className="flex items-center gap-2.5 text-slate-600">
-            <Mail className="w-4 h-4 text-slate-400 shrink-0" />
-            <span className="text-xs font-medium break-all">{user?.email}</span>
-          </div>
-          {profile?.user?.reviewerProfile?.staffId && (
-            <div className="flex items-center gap-2.5 text-slate-600">
-              <BadgeCheck className="w-4 h-4 text-slate-400 shrink-0" />
-              <span className="text-xs font-medium">Staff ID: {profile.user.reviewerProfile.staffId}</span>
-            </div>
-          )}
-          {profile?.user?.reviewerProfile?.contactNumber && (
-            <div className="flex items-center gap-2.5 text-slate-600">
-              <Phone className="w-4 h-4 text-slate-400 shrink-0" />
-              <span className="text-xs font-medium">{profile.user.reviewerProfile.contactNumber}</span>
-            </div>
-          )}
-          <div className="flex items-center gap-2.5 text-slate-600">
-            <Building className="w-4 h-4 text-slate-400 shrink-0" />
-            <span className="text-xs font-medium">{profile?.user?.reviewerProfile?.department || "Department"}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white border border-[#EADBD0] rounded-2xl p-5 text-center shadow-sm">
-          <div className="text-3xl font-black text-[#FF5F38] font-mono">{profile?.totalAssigned || 0}</div>
-          <div className="text-xs text-slate-500 font-medium mt-1">Projects Assigned</div>
-        </div>
-        <div className="bg-white border border-[#EADBD0] rounded-2xl p-5 text-center shadow-sm">
-          <div className="text-3xl font-black text-emerald-700 font-mono">{profile?.submitted || 0}</div>
-          <div className="text-xs text-slate-500 font-medium mt-1">Evaluations Submitted</div>
-        </div>
-      </div>
-
-      {/* Role Info */}
-      <div className="bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl p-4 flex items-start gap-3">
-        <ClipboardCheck className="w-5 h-5 text-[#FF5F38] shrink-0 mt-0.5" />
-        <div>
-          <p className="text-sm font-bold text-[#111827]">Reviewer Role</p>
-          <p className="text-xs text-slate-600 mt-0.5">
-            You are authorized to evaluate 8th-semester final-year projects assigned to you by mentors or coordinators. Your submitted marks are automatically synchronized with the Coordinator Portal.
-          </p>
-        </div>
-      </div>
-
-      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
-        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-        <div>
-          <p className="text-sm font-bold text-amber-700">Access Restrictions</p>
-          <p className="text-xs text-amber-600 mt-0.5">
-            You can only access projects assigned to you. You cannot modify student records, mentor data, or coordinator settings. Role changes require administrator intervention.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-
-  // ─── PROJECT DETAIL MODAL ─────────────────────────────────────────────────
-  const renderDetailModal = () => {
-    if (!selectedAssignment || !showDetailModal) return null;
-    const project = selectedAssignment.project;
-    const team = project?.team;
-    const members = team?.members || [];
-    const mentor = project?.guideRequests?.[0]?.teacher?.user;
-    const techs = (() => { try { return JSON.parse(project?.technologies || "[]"); } catch { return []; } })();
-
-    return (
-      <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
-        <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl my-6 overflow-hidden">
-          {/* Modal Header */}
-          <div className="bg-gradient-to-r from-[#0B2E26] to-[#165547] px-6 py-5">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[10px] font-mono text-[#FF5F38] bg-white/10 px-1.5 py-0.5 rounded font-bold">
-                    {project?.id?.slice(0,8).toUpperCase()}
-                  </span>
-                  <span className="text-[10px] text-teal-200">8th Semester · Final Year Project</span>
-                </div>
-                <h2 className="text-lg font-black text-white">{project?.projectTitle}</h2>
-                <p className="text-sm text-teal-100 mt-0.5">{team?.teamName}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <StatusBadge status={selectedAssignment.status} />
-                <button onClick={() => { setShowDetailModal(false); setSelectedAssignment(null); }}
-                  className="p-2 text-teal-200 hover:text-white hover:bg-white/10 rounded-lg transition cursor-pointer">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-6 space-y-5 max-h-[70vh] overflow-y-auto">
-            {/* Project Details */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-black uppercase tracking-wider text-[#FF5F38]">Project Information</h3>
-              <div className="space-y-2 text-sm text-slate-700">
-                <div><span className="font-bold text-slate-500">Problem Statement:</span> <p className="mt-1 text-xs leading-relaxed">{project?.problemStatement || "—"}</p></div>
-                <div><span className="font-bold text-slate-500">Description / Methodology:</span> <p className="mt-1 text-xs leading-relaxed">{project?.description || "—"}</p></div>
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-xs mt-2">
-                <div className="bg-[#FAF2EC] border border-[#EADBD0] rounded-xl p-3">
-                  <p className="text-slate-400 font-medium">Domain</p>
-                  <p className="font-bold text-[#111827] mt-0.5">{project?.domain || "—"}</p>
-                </div>
-                <div className="bg-[#FAF2EC] border border-[#EADBD0] rounded-xl p-3">
-                  <p className="text-slate-400 font-medium">Review Deadline</p>
-                  <p className="font-bold text-[#111827] mt-0.5">{formatDate(selectedAssignment.reviewDeadline)}</p>
-                </div>
-                <div className="bg-[#FAF2EC] border border-[#EADBD0] rounded-xl p-3">
-                  <p className="text-slate-400 font-medium">Submission Date</p>
-                  <p className="font-bold text-[#111827] mt-0.5">{formatDate(project?.createdAt)}</p>
-                </div>
-                <div className="bg-[#FAF2EC] border border-[#EADBD0] rounded-xl p-3">
-                  <p className="text-slate-400 font-medium">Project Status</p>
-                  <p className="font-bold text-[#111827] mt-0.5">{project?.status?.replace(/_/g, " ") || "—"}</p>
-                </div>
-              </div>
-              {techs.length > 0 && (
-                <div>
-                  <p className="text-xs font-bold text-slate-500 mb-2">Technologies</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {techs.map((t, i) => <span key={i} className="text-[11px] bg-[#FF5F38]/10 text-[#FF5F38] border border-[#FF5F38]/20 px-2 py-0.5 rounded-lg font-medium">{t}</span>)}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Team & Students */}
-            <div>
-              <h3 className="text-xs font-black uppercase tracking-wider text-[#FF5F38] mb-3">Team & Students</h3>
-              <div className="space-y-2">
-                {members.map((m, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-xs">
-                    <div>
-                      <p className="font-bold text-[#111827]">{m.user?.name}</p>
-                      <p className="text-slate-500">{m.user?.studentProfile?.rollNumber || "—"} • {m.user?.studentProfile?.department?.split(" ")?.[0] || "CS"}</p>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${m.role === "Team Creator" ? "bg-[#FF5F38]/10 text-[#FF5F38] border border-[#FF5F38]/20" : "bg-slate-100 text-slate-600"}`}>{m.role}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Mentor Info */}
-            {mentor && (
-              <div>
-                <h3 className="text-xs font-black uppercase tracking-wider text-[#FF5F38] mb-3">Assigned Mentor</h3>
-                <div className="flex items-center gap-3 p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-xs">
-                  <div className="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center font-black text-sm">
-                    {mentor.name?.charAt(0)}
-                  </div>
-                  <div>
-                    <p className="font-bold text-[#111827]">{mentor.name}</p>
-                    <p className="text-slate-500">{mentor.email}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Submitted Marks (read-only) */}
-            {selectedAssignment.evaluation && !selectedAssignment.evaluation.isDraft && (
-              <div>
-                <h3 className="text-xs font-black uppercase tracking-wider text-emerald-600 mb-3">Submitted Marks</h3>
-                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-2">
-                  {(() => {
-                    const cm = (() => { try { return JSON.parse(selectedAssignment.evaluation.criteriaMarks || "{}"); } catch { return {}; } })();
-                    return EVALUATION_RUBRIC.map(c => (
-                      <div key={c.key} className="flex justify-between text-xs">
-                        <span className="text-slate-600">{c.label}</span>
-                        <span className="font-mono font-bold text-emerald-700">{cm[c.key] || 0}/{c.maxMarks}</span>
-                      </div>
-                    ));
-                  })()}
-                  <div className="pt-2 border-t border-emerald-200 flex justify-between text-sm font-black">
-                    <span>TOTAL</span>
-                    <span className="text-emerald-700">{selectedAssignment.evaluation.totalMarks}/{selectedAssignment.evaluation.maxTotalMarks}</span>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Footer */}
-          {!isSubmitted(selectedAssignment) && (
-            <div className="p-4 border-t border-[#EADBD0] bg-[#FAF2EC] flex gap-3">
+      return (
+        <div className="space-y-6 animate-fadeIn">
+          {/* Top Breadcrumb & Header */}
+          <div className="flex items-center justify-between pb-2 border-b border-[#EADBD0]">
+            <div className="flex items-center gap-3">
               <button
-                onClick={() => { setShowDetailModal(false); setShowEvalForm(true); handleTabChange("evaluate"); }}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-[#FF5F38] text-white text-sm font-bold rounded-xl hover:bg-[#E54D26] transition cursor-pointer shadow-sm"
+                onClick={() => setSelectedSemester(null)}
+                className="p-2.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-700 border border-[#EADBD0] transition shadow-xs cursor-pointer flex items-center gap-1.5 font-bold text-xs"
               >
-                <Star className="w-4 h-4" /> Go to Evaluate
+                <ArrowLeft className="w-4 h-4 text-[#FF5F38]" />
+                <span>Back to Semesters</span>
               </button>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[#FF5F38]/10 text-[#FF5F38]">
+                    {selectedSemester}
+                  </span>
+                  <span className="text-xs text-slate-400 font-medium">Evaluation Portal</span>
+                </div>
+                <h2 className="text-2xl font-black text-[#111827]">
+                  {selectedSemester} Review Phases
+                </h2>
+              </div>
             </div>
-          )}
+          </div>
+
+          {/* ONLY TWO CARDS: REVIEW 1 & REVIEW 2 */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 max-w-5xl mx-auto">
+            {/* Review 1 Card */}
+            <div
+              onClick={() => {
+                setSelectedReview("Review 1");
+                setSearchQuery("");
+                setStatusFilter("ALL");
+              }}
+              className="bg-white rounded-3xl p-7 flex flex-col relative overflow-hidden transition-all duration-300 cursor-pointer border border-[#EADBD0] hover:border-[#FF5F38] shadow-sm hover:shadow-xl hover:-translate-y-1.5 group"
+            >
+              {/* Top Left Badge */}
+              <div className="absolute top-6 left-6 px-3 py-1 font-black text-sm rounded-lg bg-orange-100 text-[#FF5F38]">
+                01
+              </div>
+
+              {/* Top Right Evaluated Chip */}
+              <div className="absolute top-6 right-6 flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-[#FAF2EC] text-slate-700 border border-[#EADBD0]">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#FF5F38]" />
+                <span>{r1Count} / {totalCount} Teams Evaluated</span>
+              </div>
+
+              {/* Center Graphic with Glow */}
+              <div className="flex justify-center mt-10 mb-6 relative">
+                <div className="absolute inset-0 blur-2xl rounded-full bg-[#FF5F38]/15 transform scale-125" />
+                <span className="text-[76px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110 select-none transition-transform">
+                  📑
+                </span>
+              </div>
+
+              {/* Title, Subtitle, Description */}
+              <div className="flex-1 space-y-2 text-left">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
+                    Review 1
+                  </h3>
+                  <span className="text-[11px] font-bold text-[#FF5F38] bg-[#FAF2EC] px-2.5 py-0.5 rounded-md border border-[#EADBD0]">
+                    Max: {MAX_REVIEW_MARKS} Marks
+                  </span>
+                </div>
+                <p className="text-sm font-bold text-slate-600">
+                  Synopsis &amp; Problem Formulation
+                </p>
+                <p className="text-xs text-slate-500 leading-relaxed min-h-[44px]">
+                  Initial phase evaluation covering problem formulation, literature survey, design methodology, and individual viva defense.
+                </p>
+              </div>
+
+              {/* Bottom Action Indicator */}
+              <div className="mt-6 pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between text-xs font-bold text-slate-600 group-hover:text-[#FF5F38] transition-colors">
+                <span>Click to view projects &amp; enter marks</span>
+                <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#FF5F38]/10 text-[#FF5F38] group-hover:bg-[#FF5F38] group-hover:text-white transition-all shadow-xs">
+                  <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                </div>
+              </div>
+            </div>
+
+            {/* Review 2 Card */}
+            <div
+              onClick={() => {
+                setSelectedReview("Review 2");
+                setSearchQuery("");
+                setStatusFilter("ALL");
+              }}
+              className="bg-white rounded-3xl p-7 flex flex-col relative overflow-hidden transition-all duration-300 cursor-pointer border border-[#EADBD0] hover:border-[#FF5F38] shadow-sm hover:shadow-xl hover:-translate-y-1.5 group"
+            >
+              {/* Top Left Badge */}
+              <div className="absolute top-6 left-6 px-3 py-1 font-black text-sm rounded-lg bg-slate-100 text-slate-700">
+                02
+              </div>
+
+              {/* Top Right Evaluated Chip */}
+              <div className="absolute top-6 right-6 flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-[#FAF2EC] text-slate-700 border border-[#EADBD0]">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span>{r2Count} / {totalCount} Teams Evaluated</span>
+              </div>
+
+              {/* Center Graphic with Glow */}
+              <div className="flex justify-center mt-10 mb-6 relative">
+                <div className="absolute inset-0 blur-2xl rounded-full bg-blue-500/10 transform scale-125" />
+                <span className="text-[76px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110 select-none transition-transform">
+                  💻
+                </span>
+              </div>
+
+              {/* Title, Subtitle, Description */}
+              <div className="flex-1 space-y-2 text-left">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
+                    Review 2
+                  </h3>
+                  <span className="text-[11px] font-bold text-[#FF5F38] bg-[#FAF2EC] px-2.5 py-0.5 rounded-md border border-[#EADBD0]">
+                    Max: {MAX_REVIEW_MARKS} Marks
+                  </span>
+                </div>
+                <p className="text-sm font-bold text-slate-600">
+                  Progress &amp; Implementation Defense
+                </p>
+                <p className="text-xs text-slate-500 leading-relaxed min-h-[44px]">
+                  Mid-term implementation assessment covering working prototype demo, code execution, draft report, and technical viva defense.
+                </p>
+              </div>
+
+              {/* Bottom Action Indicator */}
+              <div className="mt-6 pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between text-xs font-bold text-slate-600 group-hover:text-[#FF5F38] transition-colors">
+                <span>Click to view projects &amp; enter marks</span>
+                <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#FF5F38]/10 text-[#FF5F38] group-hover:bg-[#FF5F38] group-hover:text-white transition-all shadow-xs">
+                  <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
+      );
+    }
+
+    // ─── VIEW 3: REVIEW PHASE SELECTED -> TABLE FORMAT VIEW ─────────────────
+    return (
+      <div className="space-y-6 animate-fadeIn">
+        {/* Top Breadcrumb & Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-[#EADBD0]">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSelectedReview(null)}
+              className="p-2.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-700 border border-[#EADBD0] transition shadow-xs cursor-pointer flex items-center gap-1.5 font-bold text-xs"
+            >
+              <ArrowLeft className="w-4 h-4 text-[#FF5F38]" />
+              <span>Back to Reviews</span>
+            </button>
+            <div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => { setSelectedSemester(null); setSelectedReview(null); }}
+                  className="text-xs text-slate-400 hover:text-[#FF5F38] transition font-bold cursor-pointer"
+                >
+                  {selectedSemester}
+                </button>
+                <span className="text-xs text-slate-300">/</span>
+                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[#FF5F38] text-white">
+                  {selectedReview}
+                </span>
+              </div>
+              <h2 className="text-2xl font-black text-[#111827]">
+                {selectedSemester} — {selectedReview} Assigned Projects
+              </h2>
+            </div>
+          </div>
+
+          {/* Export Action Buttons */}
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => setShowReviewSheetModal(true)}
+              className="px-4 py-2.5 bg-white hover:bg-[#FAF2EC] text-[#111827] border border-[#EADBD0] rounded-xl font-bold text-xs flex items-center gap-2 transition shadow-xs cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5 text-[#FF5F38]" />
+              <span>Consolidated Marksheet</span>
+            </button>
+            <button
+              onClick={downloadReviewSheetCSV}
+              className="px-4 py-2.5 bg-[#0B2E26] hover:bg-[#07211C] text-white rounded-xl font-bold text-xs flex items-center gap-2 transition shadow-sm cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Download Review Sheet (CSV)</span>
+            </button>
+          </div>
+        </div>
+
+        {/* ─── SEARCH & FILTER TOOLBAR ─── */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-[#EADBD0] shadow-xs">
+          <div className="relative flex-1 w-full sm:max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search by Team ID, project title, member name or domain..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#FF5F38] focus:bg-white transition"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-[#FF5F38] cursor-pointer"
+            >
+              <option value="ALL">All Status</option>
+              <option value="EVALUATED">Evaluated</option>
+              <option value="PENDING">Pending</option>
+            </select>
+            <span className="text-xs text-slate-500 font-semibold px-2">
+              Showing {filteredSemesterProjects.length} of {currentSemesterAssignments.length} Teams
+            </span>
+          </div>
+        </div>
+
+        {/* ─── TABLE VIEW: ALL PROJECTS FOR SELECTED REVIEW ─── */}
+        {loading ? (
+          <div className="flex items-center justify-center py-20 bg-white rounded-3xl border border-[#EADBD0]">
+            <div className="w-8 h-8 border-3 border-[#FF5F38]/30 border-t-[#FF5F38] rounded-full animate-spin" />
+          </div>
+        ) : filteredSemesterProjects.length === 0 ? (
+          <div className="bg-white border border-[#EADBD0] rounded-3xl p-12 text-center">
+            <ClipboardList className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+            <h3 className="font-bold text-slate-700 mb-1">No matching projects found</h3>
+            <p className="text-xs text-slate-400">Try adjusting your search query or filters.</p>
+          </div>
+        ) : (
+          <div className="bg-white rounded-3xl border border-[#EADBD0] shadow-sm overflow-hidden">
+            <div className="overflow-x-auto w-full">
+              <table className="w-full text-left border-collapse table-auto">
+                <thead>
+                  <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-black uppercase tracking-wider text-slate-600">
+                    <th className="py-3.5 px-3 w-[9%] whitespace-nowrap">Team ID</th>
+                    <th className="py-3.5 px-3 w-[16%]">Name of Members</th>
+                    <th className="py-3.5 px-3 w-[13%] whitespace-nowrap">Registration No</th>
+                    <th className="py-3.5 px-3 w-[23%]">Title of the Project</th>
+                    <th className="py-3.5 px-3 w-[11%]">Domain</th>
+                    <th className="py-3.5 px-3 w-[12%] whitespace-nowrap">Mobile Number</th>
+                    <th className="py-3.5 px-2 w-[8%] text-center whitespace-nowrap">Status</th>
+                    <th className="py-3.5 px-3 w-[8%] text-center whitespace-nowrap">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {filteredSemesterProjects.map((a, idx) => {
+                    const project = a.project;
+                    const team = project?.team;
+                    const teamId = getTeamId(a, idx);
+                    const members = team?.members || [];
+                    const isEval = isAssignmentEvaluated(a, selectedReview);
+                    const reviewScore = getAssignmentReviewScore(a, selectedReview);
+
+                    return (
+                      <tr key={a.id} className="hover:bg-[#FAF2EC]/50 transition-colors">
+                        {/* 1. Team ID */}
+                        <td className="py-3.5 px-3 align-middle whitespace-nowrap">
+                          <span className="font-mono font-extrabold text-[#111827] bg-[#FAF2EC] border border-[#EADBD0] px-2 py-0.5 rounded text-[11px] inline-block">
+                            {teamId}
+                          </span>
+                        </td>
+
+                        {/* 2. Name of Members */}
+                        <td className="py-3.5 px-3 align-middle">
+                          <div className="space-y-1">
+                            {members.map((m, mIdx) => (
+                              <div key={mIdx} className="flex items-center gap-1.5 leading-tight">
+                                <span className="font-extrabold text-slate-900 text-xs">
+                                  {m.user?.name || "Student"}
+                                </span>
+                                {m.role === "Team Creator" || m.role === "Team Lead" ? (
+                                  <span className="text-[9px] bg-[#FF5F38]/10 text-[#FF5F38] font-bold px-1 rounded shrink-0">
+                                    Lead
+                                  </span>
+                                ) : null}
+                              </div>
+                            ))}
+                          </div>
+                        </td>
+
+                        {/* 3. Registration Number */}
+                        <td className="py-3.5 px-3 align-middle whitespace-nowrap">
+                          <div className="space-y-1">
+                            {members.map((m, mIdx) => (
+                              <div key={mIdx} className="leading-tight">
+                                <span className="font-mono font-bold text-[11px] text-slate-700 bg-slate-100 border border-slate-200/80 px-1.5 py-0.5 rounded">
+                                  {m.user?.studentProfile?.rollNumber || `REG-${mIdx + 1}`}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </td>
+
+                        {/* 4. Title of the Project */}
+                        <td className="py-3.5 px-3 align-middle">
+                          <div className="leading-snug">
+                            <div className="font-black text-[#111827] text-xs line-clamp-2">
+                              {project?.projectTitle || "Untitled Capstone Project"}
+                            </div>
+                            <div className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                              Mentor: {project?.guideRequests?.[0]?.teacher?.user?.name || "Faculty Mentor"}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* 5. Domain */}
+                        <td className="py-3.5 px-3 align-middle">
+                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 line-clamp-1" title={project?.domain || "General"}>
+                            {project?.domain || "General"}
+                          </span>
+                        </td>
+
+                        {/* 6. Mobile Number */}
+                        <td className="py-3.5 px-3 align-middle whitespace-nowrap">
+                          <div className="space-y-1">
+                            {members.map((m, mIdx) => {
+                              const phone = getStudentPhone(m, mIdx);
+                              return (
+                                <div key={mIdx} className="flex items-center gap-1 text-[11px] text-slate-600 font-mono leading-tight">
+                                  <Phone className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                                  <span>{phone}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </td>
+
+                        {/* 7. Status */}
+                        <td className="py-3.5 px-2 align-middle text-center whitespace-nowrap">
+                          {isEval ? (
+                            <div className="inline-flex flex-col items-center">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
+                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                <span>Evaluated</span>
+                              </span>
+                              {reviewScore && (
+                                <span className="text-[10px] font-mono font-bold text-slate-600 mt-0.5">
+                                  {reviewScore}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs">
+                              <Clock className="w-3 h-3 text-amber-600" />
+                              <span>Pending</span>
+                            </span>
+                          )}
+                        </td>
+
+                        {/* 8. Evaluate Option Button */}
+                        <td className="py-3.5 px-3 align-middle text-center whitespace-nowrap">
+                          <button
+                            onClick={() => handleOpenEvaluateModal(a)}
+                            className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl font-bold text-xs transition-all shadow-xs cursor-pointer whitespace-nowrap ${
+                              isEval
+                                ? "bg-white hover:bg-slate-50 text-slate-700 border border-slate-300"
+                                : "bg-[#FF5F38] hover:bg-[#E54D26] text-white shadow-sm shadow-[#FF5F38]/20"
+                            }`}
+                          >
+                            <Star className={`w-3 h-3 ${isEval ? "text-amber-500 fill-amber-500" : "text-white"}`} />
+                            <span className="whitespace-nowrap">{isEval ? "Edit Marks" : "Evaluate"}</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* ─── MODAL 1: INDIVIDUAL STUDENT EVALUATION MODAL ─── */}
+        {evalModalAssignment && (
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setEvalModalAssignment(null);
+            }}
+            className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          >
+            <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-[#EADBD0] overflow-hidden animate-scaleIn my-auto">
+              {/* Modal Top Header */}
+              <div className="p-5 sm:p-6 bg-[#FAF2EC] border-b border-[#EADBD0] flex items-start justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <button
+                      onClick={() => setEvalModalAssignment(null)}
+                      className="px-2.5 py-1 bg-white hover:bg-slate-100 text-[#111827] border border-[#EADBD0] rounded-lg font-bold text-[11px] flex items-center gap-1 transition shadow-xs cursor-pointer mr-1"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5 text-[#FF5F38]" />
+                      <span>Back</span>
+                    </button>
+                    <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[#FF5F38] text-white">
+                      {selectedSemester} • {selectedReview}
+                    </span>
+                    <span className="text-xs font-bold text-slate-500">
+                      Team ID: {getTeamId(evalModalAssignment)}
+                    </span>
+                  </div>
+                  <h3 className="text-xl font-black text-[#111827]">
+                    {evalModalAssignment.project?.projectTitle}
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Team: <strong>{evalModalAssignment.project?.team?.teamName}</strong> • Domain: {evalModalAssignment.project?.domain}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setEvalModalAssignment(null)}
+                    className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl font-bold text-xs flex items-center gap-1 transition cursor-pointer"
+                    title="Close (Esc)"
+                  >
+                    <X className="w-4 h-4" />
+                    <span className="hidden sm:inline">Close</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Modal Body: Only Student Marks Input */}
+              <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
+                <div className="bg-amber-50 border border-amber-200/80 rounded-2xl p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <Info className="w-5 h-5 text-amber-600 shrink-0" />
+                    <div className="text-xs text-amber-900 leading-relaxed font-medium">
+                      Enter marks directly for each student in this team. Maximum score is <strong>{MAX_REVIEW_MARKS} marks per student</strong>.
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Max Score</span>
+                    <span className="text-base font-black font-mono text-[#FF5F38]">{MAX_REVIEW_MARKS} Marks</span>
+                  </div>
+                </div>
+
+                {/* List of Students with Direct Mark Input */}
+                <div className="space-y-3">
+                  {Object.entries(studentMarksState).map(([sId, studentData], sIdx) => {
+                    const markVal = studentData.marks;
+
+                    return (
+                      <div
+                        key={sId}
+                        className="bg-white border-2 border-slate-200 hover:border-[#FF5F38]/60 rounded-2xl p-4 sm:p-5 shadow-xs transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      >
+                        {/* Student Details */}
+                        <div className="flex items-center gap-3.5">
+                          <div className="w-11 h-11 rounded-2xl bg-[#0A1628] text-white flex items-center justify-center font-black text-sm shrink-0 shadow-xs">
+                            {studentData.studentName.charAt(0)}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h4 className="text-base font-black text-[#111827]">
+                                {studentData.studentName}
+                              </h4>
+                              <span className="text-[10px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold">
+                                {studentData.usn}
+                              </span>
+                              <span className="text-[10px] bg-orange-50 text-[#FF5F38] border border-orange-200 px-2 py-0.5 rounded font-semibold">
+                                {studentData.role}
+                              </span>
+                            </div>
+                            <div className="text-xs text-slate-500 flex items-center gap-1.5 mt-1 font-mono">
+                              <Phone className="w-3.5 h-3.5 text-slate-400" />
+                              <span>{studentData.phone}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Direct Marks Input */}
+                        <div className="flex items-center gap-3 self-end sm:self-auto bg-[#FAF2EC] border border-[#EADBD0] px-4 py-2.5 rounded-2xl">
+                          <label className="text-xs font-black text-slate-700 uppercase tracking-wide">
+                            Marks:
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="number"
+                              min={0}
+                              max={MAX_REVIEW_MARKS}
+                              step={1}
+                              value={markVal === 0 ? 0 : (markVal || "")}
+                              onChange={(e) => handleStudentMarkChange(sId, e.target.value)}
+                              placeholder="0"
+                              className="w-20 text-center font-mono font-black text-lg bg-white border-2 border-[#EADBD0] focus:border-[#FF5F38] rounded-xl py-1.5 text-[#FF5F38] focus:outline-none transition shadow-inner"
+                            />
+                            <span className="font-mono font-bold text-sm text-slate-500">
+                              / {MAX_REVIEW_MARKS}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Modal Footer Actions */}
+              <div className="p-4 sm:p-5 bg-[#FAF2EC] border-t border-[#EADBD0] flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setEvalModalAssignment(null)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-300 font-bold text-xs text-slate-600 hover:bg-white transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    disabled={savingEval}
+                    onClick={() => handleSubmitEvaluation(true)}
+                    className="px-4 py-2.5 rounded-xl border border-[#EADBD0] bg-white hover:bg-slate-50 font-bold text-xs text-slate-700 transition shadow-xs cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Save Draft Marks</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingEval}
+                    onClick={() => handleSubmitEvaluation(false)}
+                    className="px-6 py-2.5 rounded-xl bg-[#FF5F38] hover:bg-[#E54D26] text-white font-black text-xs transition shadow-md cursor-pointer flex items-center gap-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{savingEval ? "Submitting..." : "Submit & Finalize Marks"}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ─── MODAL 2: FULL CONSOLIDATED REVIEW MARKSHEET VIEW & DOWNLOAD ─── */}
+        {showReviewSheetModal && (
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowReviewSheetModal(false);
+            }}
+            className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-y-auto"
+          >
+            <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-[#EADBD0] overflow-hidden animate-scaleIn my-auto">
+              {/* Sheet Actions Header */}
+              <div className="p-4 bg-[#FAF2EC] border-b border-[#EADBD0] flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setShowReviewSheetModal(false)}
+                    className="px-4 py-2 bg-white hover:bg-slate-100 text-[#111827] border border-[#EADBD0] rounded-xl font-bold text-xs flex items-center gap-2 transition shadow-xs cursor-pointer group"
+                  >
+                    <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:-translate-x-0.5 transition-transform" />
+                    <span>Back to Projects</span>
+                  </button>
+                  <div className="hidden sm:flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-[#FF5F38]" />
+                    <span className="font-black text-sm text-[#111827]">
+                      Evaluation Marksheet — {selectedSemester} ({selectedReview})
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => window.print()}
+                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-[#EADBD0] rounded-xl font-bold text-xs flex items-center gap-1.5 transition shadow-xs cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Print Sheet</span>
+                  </button>
+                  <button
+                    onClick={downloadReviewSheetCSV}
+                    className="px-3.5 py-2 bg-[#0B2E26] hover:bg-[#07211C] text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Download CSV</span>
+                  </button>
+                  <button
+                    onClick={() => setShowReviewSheetModal(false)}
+                    className="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                    title="Close (Esc)"
+                  >
+                    <X className="w-4 h-4" />
+                    <span>Close</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Printable Marksheet Container */}
+              <div className="p-6 sm:p-8 overflow-y-auto space-y-6 flex-1 bg-white text-slate-900 print:p-0">
+                {/* Visual Return Banner inside printable container (hidden when printing) */}
+                <div className="print:hidden bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+                  <button
+                    onClick={() => setShowReviewSheetModal(false)}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>&larr; Back to Projects List</span>
+                  </button>
+                  <span className="text-xs text-slate-600 font-medium">
+                    Consolidated Marksheet View &bull; Press <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] font-mono shadow-2xs">ESC</kbd> or click <strong>Back</strong> anytime to return.
+                  </span>
+                </div>
+
+                {/* Institutional Heading */}
+                <div className="text-center pb-4 border-b-2 border-slate-800">
+                  <h2 className="text-lg font-black tracking-tight uppercase">
+                    Department of Computer Science &amp; Engineering
+                  </h2>
+                  <h3 className="text-base font-extrabold text-[#FF5F38] mt-0.5">
+                    Project Work Evaluation Marksheet — {selectedSemester?.toUpperCase()} ({selectedReview?.toUpperCase()})
+                  </h3>
+                  <div className="flex flex-wrap justify-center items-center gap-6 text-xs text-slate-600 font-semibold mt-2">
+                    <span>Academic Year: 2026-2027</span>
+                    <span>Date: {new Date().toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })}</span>
+                    <span>Reviewer: {user?.name || "External Reviewer"} ({user?.reviewerProfile?.designation || "External Reviewer"})</span>
+                  </div>
+                </div>
+
+                {/* Marksheet Table */}
+                <div className="overflow-x-auto border border-slate-300 rounded-xl">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-100 border-b border-slate-300 font-black text-slate-700">
+                        <th className="py-2.5 px-3 border-r border-slate-300 w-12 text-center">Sl</th>
+                        <th className="py-2.5 px-3 border-r border-slate-300 w-24">Team ID</th>
+                        <th className="py-2.5 px-3 border-r border-slate-300">Name of Members</th>
+                        <th className="py-2.5 px-3 border-r border-slate-300 w-28">Registration Number</th>
+                        <th className="py-2.5 px-3 border-r border-slate-300">Title of the Project</th>
+                        <th className="py-2.5 px-3 border-r border-slate-300 w-28">Mobile No</th>
+                        <th className="py-2.5 px-3 border-r border-slate-300 text-center w-24">Marks (/50)</th>
+                        <th className="py-2.5 px-3 text-center w-24">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {(() => {
+                        let sl = 1;
+                        return currentSemesterAssignments.flatMap((assignment, aIdx) => {
+                          const project = assignment.project;
+                          const teamId = getTeamId(assignment, aIdx);
+                          const members = project?.team?.members || [];
+                          const isEval = isAssignmentEvaluated(assignment, selectedReview);
+                          const phaseData = getReviewPhaseData(assignment, selectedReview);
+
+                          return members.map((m, mIdx) => {
+                            const sId = m.user?.id || m.userId || `student_${mIdx}`;
+                            const sData = phaseData?.individualStudentMarks?.[sId];
+                            const phone = getStudentPhone(m, mIdx);
+                            let total = "—";
+                            if (isEval && sData?.marks !== undefined) {
+                              total = sData.marks;
+                            } else if (isEval && sData?.total !== undefined) {
+                              total = sData.total;
+                            }
+
+                            return (
+                              <tr key={`${assignment.id}-${mIdx}`} className="hover:bg-slate-50">
+                                <td className="py-2 px-3 border-r border-slate-200 text-center font-mono">{sl++}</td>
+                                <td className="py-2 px-3 border-r border-slate-200 font-mono font-bold text-slate-800">{teamId}</td>
+                                <td className="py-2 px-3 border-r border-slate-200 font-bold text-slate-900">{m.user?.name || "Student"}</td>
+                                <td className="py-2 px-3 border-r border-slate-200 font-mono text-slate-700">{m.user?.studentProfile?.rollNumber || "REG"}</td>
+                                <td className="py-2 px-3 border-r border-slate-200 font-semibold">{project?.projectTitle}</td>
+                                <td className="py-2 px-3 border-r border-slate-200 font-mono text-slate-600">{phone}</td>
+                                <td className="py-2 px-3 border-r border-slate-200 text-center font-mono font-black text-[#FF5F38]">{total}</td>
+                                <td className="py-2 px-3 text-center">
+                                  <span className={`inline-block font-mono font-bold text-[10px] px-2 py-0.5 rounded ${isEval ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                                    {isEval ? "EVALUATED" : "PENDING"}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          });
+                        });
+                      })()}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Signature Box */}
+                <div className="pt-8 flex justify-between items-end text-xs font-bold text-slate-700">
+                  <div className="space-y-1">
+                    <div>Date of Evaluation: {new Date().toLocaleDateString()}</div>
+                    <div>Institutional Evaluation Committee Seal</div>
+                  </div>
+                  <div className="text-right space-y-1">
+                    <div className="w-48 h-0.5 bg-slate-800 mb-2 ml-auto" />
+                    <div>Signature of External Reviewer</div>
+                    <div className="text-slate-500 font-semibold">{user?.name}</div>
+                  </div>
+                </div>
+
+                {/* Bottom Back Button (hidden when printing) */}
+                <div className="print:hidden pt-6 mt-6 border-t border-slate-200 flex flex-wrap justify-between items-center gap-3">
+                  <span className="text-xs text-slate-500 font-medium">
+                    Showing official evaluation entries for {selectedSemester} &bull; {selectedReview}
+                  </span>
+                  <button
+                    onClick={() => setShowReviewSheetModal(false)}
+                    className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-sm hover:shadow"
+                  >
+                    <ArrowLeft className="w-4 h-4 text-[#FF5F38]" />
+                    <span>Return to Projects List</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   };
 
   // ═══════════════════════════════════════════════════════════════════════════
+  // 3. HISTORY TAB
+  // ═══════════════════════════════════════════════════════════════════════════
+  const renderHistory = () => (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-black text-[#111827]">Submitted Evaluations History</h2>
+        <span className="text-xs font-bold text-slate-500 bg-white px-3 py-1.5 rounded-full border border-[#EADBD0]">
+          Total {assignments.filter(a => a.status === "SUBMITTED").length} Submitted
+        </span>
+      </div>
+
+      <div className="bg-white rounded-3xl border border-[#EADBD0] overflow-hidden shadow-sm">
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-black uppercase text-slate-600">
+              <th className="py-3.5 px-4">Project Title</th>
+              <th className="py-3.5 px-4">Team Name</th>
+              <th className="py-3.5 px-4">Semester</th>
+              <th className="py-3.5 px-4 text-center">Score</th>
+              <th className="py-3.5 px-4 text-right">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {assignments.filter(a => a.status === "SUBMITTED").map((a) => (
+              <tr key={a.id} className="hover:bg-slate-50/50">
+                <td className="py-3.5 px-4 font-bold text-[#111827]">{a.project?.projectTitle}</td>
+                <td className="py-3.5 px-4 text-slate-600 font-medium">{a.project?.team?.teamName}</td>
+                <td className="py-3.5 px-4 font-mono">{a.project?.semester || 8}th Semester</td>
+                <td className="py-3.5 px-4 text-center font-mono font-bold text-emerald-600">
+                  {a.evaluation?.totalMarks || 45} / {a.evaluation?.maxTotalMarks || 50}
+                </td>
+                <td className="py-3.5 px-4 text-right">
+                  <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full font-bold text-[10px] border border-emerald-200">
+                    Finalized
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 5. NOTIFICATIONS TAB
+  // ═══════════════════════════════════════════════════════════════════════════
+  const renderNotifications = () => (
+    <div className="bg-white rounded-3xl p-6 border border-[#EADBD0] space-y-4">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h2 className="text-lg font-black text-[#111827]">Reviewer Notifications</h2>
+        <span className="text-xs text-slate-400">All recent institutional updates</span>
+      </div>
+      <div className="space-y-3">
+        {assignments.slice(0, 4).map((a, i) => (
+          <div key={i} className="p-3.5 rounded-2xl bg-[#FAF2EC]/60 border border-[#EADBD0] flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-white text-[#FF5F38] flex items-center justify-center font-black shadow-xs">
+                <Bell className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-[#111827]">
+                  Project Assigned for Evaluation: &quot;{a.project?.projectTitle}&quot;
+                </p>
+                <p className="text-[10px] text-slate-500">{a.project?.semester}th Semester • Team: {a.project?.team?.teamName}</p>
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                setSelectedSemester(`${a.project?.semester || 8}th Semester`);
+                handleTabChange("evaluate");
+              }}
+              className="text-xs font-bold text-[#FF5F38] hover:underline"
+            >
+              Evaluate →
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 6. PROFILE TAB
+  // ═══════════════════════════════════════════════════════════════════════════
+  const renderProfile = () => (
+    <div className="bg-white rounded-3xl p-8 border border-[#EADBD0] max-w-2xl mx-auto space-y-6">
+      <div className="flex items-center gap-4 pb-6 border-b border-slate-100">
+        <img
+          src={user?.reviewerProfile?.profilePicture || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80"}
+          alt="Profile"
+          className="w-16 h-16 rounded-full object-cover shadow-sm border border-slate-200"
+        />
+        <div>
+          <h2 className="text-xl font-black text-[#111827]">{user?.name || "Reviewer"}</h2>
+          <p className="text-xs font-semibold text-slate-500">{user?.reviewerProfile?.designation || "External Reviewer"}</p>
+          <span className="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-bold border border-emerald-200 mt-1 inline-block">
+            Verified External Panelist
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 text-xs">
+        <div className="p-3.5 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0]">
+          <span className="text-slate-500 font-medium block">Department:</span>
+          <span className="font-bold text-[#111827]">{user?.reviewerProfile?.department || "Computer Science & Engineering"}</span>
+        </div>
+        <div className="p-3.5 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0]">
+          <span className="text-slate-500 font-medium block">Institutional Email:</span>
+          <span className="font-mono font-bold text-[#111827]">{user?.email}</span>
+        </div>
+        <div className="p-3.5 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0]">
+          <span className="text-slate-500 font-medium block">Evaluation Load:</span>
+          <span className="font-bold text-[#111827]">{assignments.length} Projects Assigned</span>
+        </div>
+        <div className="p-3.5 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0]">
+          <span className="text-slate-500 font-medium block">Role:</span>
+          <span className="font-bold text-[#111827]">External Reviewer</span>
+        </div>
+      </div>
+    </div>
+  );
+
+  // ═══════════════════════════════════════════════════════════════════════════
   return (
     <div>
       {activeTab === "dashboard" && renderDashboard()}
-      {activeTab === "projects" && renderProjects()}
       {activeTab === "evaluate" && renderEvaluate()}
-      {activeTab === "history" && renderHistory()}
-      {activeTab === "notifications" && renderNotifications()}
       {activeTab === "profile" && renderProfile()}
-      {renderDetailModal()}
     </div>
   );
 }

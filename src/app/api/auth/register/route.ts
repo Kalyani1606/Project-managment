@@ -7,7 +7,8 @@ import { sendAcademicEmail } from "@/lib/email";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { name, rollNumber, semester, collegeEmail, department, designation, password, role } = body;
+    const { name, rollNumber, semester, collegeEmail, department, designation, password, role, mobileNumber, phoneNumber, phone } = body;
+    const userPhone = (mobileNumber || phoneNumber || phone || "").trim();
     const isCoordinator = role === "COORDINATOR";
     const isMentor = role === "MENTOR" || role === "TEACHER";
     const isReviewer = role === "REVIEWER";
@@ -217,9 +218,9 @@ export async function POST(request: Request) {
     }
 
     // 2. Student Registration Flow
-    if (!name || !rollNumber || !semester || !collegeEmail) {
+    if (!name || !rollNumber || !semester || !collegeEmail || !userPhone) {
       return NextResponse.json(
-        { error: "Please provide all required fields: Name, Roll Number/USN, Semester, and College Email." },
+        { error: "Please provide all required fields: Name, Roll Number/USN, Semester, Mobile Number, and College Email." },
         { status: 400 }
       );
     }
@@ -268,11 +269,12 @@ export async function POST(request: Request) {
     const rawGeneratedPassword = password || generateSecureStudentPassword();
     const passwordHash = await hashPassword(rawGeneratedPassword);
 
-    // 5. Create User & StudentProfile in database
+    // 5. Create User & StudentProfile in database with mobile number
     const user = await prisma.user.create({
       data: {
         name: name.trim(),
         email: trimmedEmail,
+        phoneNumber: userPhone,
         passwordHash,
         role: "STUDENT",
         studentProfile: {
@@ -280,6 +282,7 @@ export async function POST(request: Request) {
             rollNumber: trimmedRoll,
             semester: parsedSemester,
             department: department?.trim() || "Computer Science & Engineering",
+            phoneNumber: userPhone,
             skills: JSON.stringify(["Python", "JavaScript", "React", "Git"]),
             bio: `Engineering student in Semester ${parsedSemester} eager to collaborate on high-impact projects.`,
           },

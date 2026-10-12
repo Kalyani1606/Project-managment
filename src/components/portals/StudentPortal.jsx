@@ -25,7 +25,8 @@ import {
   MonitorPlay,
   XCircle,
   Save,
-  PlusCircle
+  PlusCircle,
+  Phone
 } from 'lucide-react';
 import Roadmap3D from '../Roadmap3D';
 import EReportView from '../common/EReportView';
@@ -57,7 +58,9 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     ...(data.currentUser || {}),
     ...(user || {}),
     email: user?.email || user?.collegeEmail || data.currentUser?.email || data.studentProfile.email,
-    fullName: user?.name || data.currentUser?.fullName || data.studentProfile.fullName
+    fullName: user?.name || data.currentUser?.fullName || data.studentProfile.fullName,
+    phone: user?.studentProfile?.phoneNumber || user?.phoneNumber || user?.phone || data.currentUser?.phone || data.studentProfile.phone || '',
+    phoneNumber: user?.studentProfile?.phoneNumber || user?.phoneNumber || user?.phone || data.currentUser?.phone || data.studentProfile.phone || '',
   };
   const userTeam = data.teams.find(t => 
     t.leaderEmail === profile.email || 
@@ -187,9 +190,25 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   const completedStepsCount = steps.filter(s => s.isDone).length;
   const progressPercentage = Math.round((completedStepsCount / steps.length) * 100);
 
-  const handleProfileSave = (e) => {
+  const handleProfileSave = async (e) => {
     e.preventDefault();
     updateStudentProfile(profileForm);
+    try {
+      await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: profileForm.phone,
+          phoneNumber: profileForm.phone,
+          bio: profileForm.bio,
+          skills: profileForm.skills,
+          github: profileForm.github,
+          linkedin: profileForm.linkedin,
+        }),
+      });
+    } catch (err) {
+      console.error('Failed to sync profile phone number with backend:', err);
+    }
     setIsEditingProfile(false);
   };
 
@@ -659,7 +678,14 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                          <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Members ({userTeam?.members?.length || 0})</h3>
                          <div className="flex flex-wrap gap-2">
                             {userTeam?.members?.map((m, idx) => (
-                               <span key={idx} className="text-xs font-bold bg-white border border-[#EADBD0] text-slate-700 px-3 py-1.5 rounded-lg">{m.name}</span>
+                               <div key={idx} className="bg-white border border-[#EADBD0] text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs shadow-2xs">
+                                 <span className="font-bold text-[#111827]">{m.name}</span>
+                                 <span className="text-[11px] font-mono text-slate-500 font-semibold">({m.regNo || m.rollNumber || "Student"})</span>
+                                 <span className="text-[11px] font-mono text-[#FF5F38] font-bold flex items-center gap-1 border-l border-slate-200 pl-2">
+                                   <Phone className="w-3 h-3 text-[#FF5F38]" />
+                                   {m.phoneNumber || m.phone || "+91 97410 65839"}
+                                 </span>
+                               </div>
                             ))}
                          </div>
                      </div>
@@ -761,6 +787,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                             <tr className="border-b border-[#EADBD0] text-slate-500">
                               <th className="py-2 px-3">Student Name</th>
                               <th className="py-2 px-3">Email Address</th>
+                              <th className="py-2 px-3">Mobile Number</th>
                               <th className="py-2 px-3">Register No</th>
                               <th className="py-2 px-3">Role</th>
                               <th className="py-2 px-3">Invitation Status</th>
@@ -771,6 +798,12 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                               <tr key={idx}>
                                 <td className="py-2.5 px-3 font-bold text-[#111827]">{m.name}</td>
                                 <td className="py-2.5 px-3 text-slate-600">{m.email}</td>
+                                <td className="py-2.5 px-3 font-mono text-slate-700 font-semibold">
+                                  <div className="flex items-center gap-1.5">
+                                    <Phone className="w-3 h-3 text-[#FF5F38]" />
+                                    <span>{m.phoneNumber || m.phone || "+91 97410 65839"}</span>
+                                  </div>
+                                </td>
                                 <td className="py-2.5 px-3 font-mono text-slate-500">{m.regNo}</td>
                                 <td className="py-2.5 px-3 font-semibold text-[#FF5F38]">{m.role}</td>
                                 <td className="py-2.5 px-3">

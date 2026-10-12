@@ -26,6 +26,7 @@ import {
 import { NotificationDrawer } from "@/components/common/NotificationDrawer";
 import { DevMailboxModal } from "@/components/common/DevMailboxModal";
 import StudentProfilePage from "./profile/page";
+import StudentQueryChatbot from "@/components/chat/StudentQueryChatbot";
 
 export default function AppPortalLayout({
   children,
@@ -254,6 +255,9 @@ export default function AppPortalLayout({
           {children}
         </main>
         
+        {/* Floating Academic Doubts & Queries Chatbot */}
+        <StudentQueryChatbot />
+
         <DevMailboxModal isOpen={isMailboxOpen} onClose={() => setIsMailboxOpen(false)} />
       </div>
     </div>

@@ -48,11 +48,11 @@ export async function GET(req: Request, { params }: { params: { assignmentId: st
               members: [
                 {
                   role: "Team Leader",
-                  user: { name: "Alice Smith", studentProfile: { rollNumber: "1MS21CS001", department: "Computer Science" } }
+                  user: { name: "Alice Smith", phoneNumber: "+91 97410 65839", studentProfile: { phoneNumber: "+91 97410 65839", rollNumber: "1MS21CS001", department: "Computer Science" } }
                 },
                 {
                   role: "Member",
-                  user: { name: "Bob Jones", studentProfile: { rollNumber: "1MS21CS002", department: "Computer Science" } }
+                  user: { name: "Bob Jones", phoneNumber: "+91 98450 99821", studentProfile: { phoneNumber: "+91 98450 99821", rollNumber: "1MS21CS002", department: "Computer Science" } }
                 }
               ]
             },
@@ -114,11 +114,6 @@ export async function POST(req: Request, { params }: { params: { assignmentId: s
 
     if (!assignment || assignment.reviewerId !== user.id) {
       return NextResponse.json({ error: "Assignment not found or access denied" }, { status: 404 });
-    }
-
-    // Prevent re-submission if already submitted (not a draft)
-    if (assignment.evaluation && !assignment.evaluation.isDraft) {
-      return NextResponse.json({ error: "Evaluation already submitted. Contact coordinator for corrections." }, { status: 409 });
     }
 
     const body = await req.json();

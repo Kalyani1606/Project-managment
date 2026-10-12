@@ -124,7 +124,7 @@ export default function ProjectDetailsPage() {
                   {project?.id?.slice(0, 8).toUpperCase()}
                 </span>
                 <span className="text-xs font-medium text-orange-100 bg-[#FF5F38]/20 px-3 py-1 rounded-full border border-[#FF5F38]/30 backdrop-blur-sm">
-                  8th Semester · Final Year Project
+                  {project?.semester ? `${project.semester}th Semester · Project Evaluation` : "Project Evaluation"}
                 </span>
               </div>
               <h1 className="text-2xl md:text-3xl lg:text-4xl font-extrabold text-white leading-tight tracking-tight">

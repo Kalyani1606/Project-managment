@@ -44,13 +44,15 @@ export async function PUT(request: Request) {
     }
 
     const body = await request.json();
-    const { name, semester, department, bio, github, linkedin, skills, profilePicture } = body;
+    const { name, semester, department, bio, github, linkedin, skills, profilePicture, phoneNumber, phone } = body;
+    const userPhone = phoneNumber !== undefined ? phoneNumber : phone;
 
     // Update User and StudentProfile
     const updatedUser = await prisma.user.update({
       where: { id: session.id },
       data: {
         name: name !== undefined ? name.trim() : undefined,
+        phoneNumber: userPhone !== undefined ? (userPhone ? userPhone.trim() : null) : undefined,
         studentProfile: {
           update: {
             semester: semester !== undefined ? parseInt(semester, 10) : undefined,
@@ -60,6 +62,7 @@ export async function PUT(request: Request) {
             linkedin: linkedin !== undefined ? linkedin.trim() : undefined,
             skills: Array.isArray(skills) ? JSON.stringify(skills) : undefined,
             profilePicture: profilePicture !== undefined ? profilePicture : undefined,
+            phoneNumber: userPhone !== undefined ? (userPhone ? userPhone.trim() : null) : undefined,
           },
         },
       },

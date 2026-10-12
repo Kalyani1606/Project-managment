@@ -13,6 +13,7 @@ model User {
   email           String           @unique
   passwordHash    String
   role            String           @default("STUDENT") // STUDENT, TEACHER, HOD, COORDINATOR, REVIEWER
+  phoneNumber     String?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -42,6 +43,7 @@ model StudentProfile {
   linkedin       String?
   skills         String   @default("[]")
   profilePicture String?
+  phoneNumber    String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 }

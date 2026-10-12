@@ -17,17 +17,24 @@ import {
   IdCard,
   GraduationCap,
   Award,
-  Briefcase
+  Briefcase,
+  Phone
 } from "lucide-react";
 
 interface AnimatedAuthCardProps {
   initialTab?: "login" | "register";
+  initialRole?: "STUDENT" | "MENTOR" | "COORDINATOR" | "REVIEWER";
+  initialEmail?: string;
+  initialPassword?: string;
   isModal?: boolean;
   onCloseModal?: () => void;
 }
 
 export function AnimatedAuthCard({
   initialTab = "login",
+  initialRole,
+  initialEmail,
+  initialPassword,
   isModal = false,
   onCloseModal
 }: AnimatedAuthCardProps) {
@@ -36,17 +43,20 @@ export function AnimatedAuthCard({
   const { showToast } = useNotification();
 
   const [tab, setTab] = useState<"login" | "register" | "forgot">(initialTab);
-  const [role, setRole] = useState<"STUDENT" | "MENTOR" | "COORDINATOR" | "REVIEWER">("STUDENT");
+  const [role, setRole] = useState<"STUDENT" | "MENTOR" | "COORDINATOR" | "REVIEWER">(
+    initialRole || "STUDENT"
+  );
   const [showPassword, setShowPassword] = useState(false);
 
   // Form states
-  const [loginEmail, setLoginEmail] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
+  const [loginEmail, setLoginEmail] = useState(initialEmail || "");
+  const [loginPassword, setLoginPassword] = useState(initialPassword || "");
   const [keepSignedIn, setKeepSignedIn] = useState(true);
 
   const [regName, setRegName] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regRoll, setRegRoll] = useState("");
+  const [regPhone, setRegPhone] = useState("");
   const [regDept, setRegDept] = useState("Computer Science & Engineering");
   const [regDesignation, setRegDesignation] = useState("Assistant Professor");
   const [regPassword, setRegPassword] = useState("");
@@ -57,6 +67,12 @@ export function AnimatedAuthCard({
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    if (initialRole) setRole(initialRole);
+    if (initialEmail) setLoginEmail(initialEmail);
+    if (initialPassword) setLoginPassword(initialPassword);
+  }, [initialRole, initialEmail, initialPassword]);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,6 +124,8 @@ export function AnimatedAuthCard({
         semester: 6,
         department: "Computer Science & Engineering",
         collegeEmail: regEmail,
+        mobileNumber: regPhone,
+        phoneNumber: regPhone,
         password: regPassword || undefined,
       } : role === "MENTOR" ? {
         role: "MENTOR",
@@ -115,6 +133,8 @@ export function AnimatedAuthCard({
         department: regDept || "Computer Science & Engineering",
         designation: regDesignation || "Assistant Professor",
         collegeEmail: regEmail,
+        mobileNumber: regPhone,
+        phoneNumber: regPhone,
         password: regPassword || undefined,
       } : role === "REVIEWER" ? {
         role: "REVIEWER",
@@ -122,6 +142,8 @@ export function AnimatedAuthCard({
         department: regDept || "Computer Science & Engineering",
         designation: regDesignation || "External Reviewer",
         collegeEmail: regEmail,
+        mobileNumber: regPhone,
+        phoneNumber: regPhone,
         password: regPassword || undefined,
       } : {
         role: "COORDINATOR",
@@ -129,6 +151,8 @@ export function AnimatedAuthCard({
         department: regDept || "Computer Science & Engineering",
         designation: "Head of Department & Project Coordinator",
         collegeEmail: regEmail,
+        mobileNumber: regPhone,
+        phoneNumber: regPhone,
         password: regPassword || undefined,
       };
 
@@ -343,22 +367,41 @@ export function AnimatedAuthCard({
                       </div>
 
                       {role === "STUDENT" ? (
-                        <div>
-                          <label className="block text-xs font-semibold text-[#111827] mb-1">
-                            USN / Roll Number
-                          </label>
-                          <div className="relative">
-                            <input
-                              type="text"
-                              required
-                              placeholder="1MS21CS045"
-                              value={regRoll}
-                              onChange={(e) => setRegRoll(e.target.value.toUpperCase())}
-                              className="w-full px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-[#111827] text-sm uppercase placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-xs"
-                            />
-                            <IdCard className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <>
+                          <div>
+                            <label className="block text-xs font-semibold text-[#111827] mb-1">
+                              USN / Roll Number
+                            </label>
+                            <div className="relative">
+                              <input
+                                type="text"
+                                required
+                                placeholder="1MS21CS045"
+                                value={regRoll}
+                                onChange={(e) => setRegRoll(e.target.value.toUpperCase())}
+                                className="w-full px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-[#111827] text-sm uppercase placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-xs"
+                              />
+                              <IdCard className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            </div>
                           </div>
-                        </div>
+
+                          <div>
+                            <label className="block text-xs font-semibold text-[#111827] mb-1">
+                              Mobile Number <span className="text-[#FF5F38]">*</span>
+                            </label>
+                            <div className="relative">
+                              <input
+                                type="tel"
+                                required
+                                placeholder="+91 98765 43210"
+                                value={regPhone}
+                                onChange={(e) => setRegPhone(e.target.value)}
+                                className="w-full px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-[#111827] text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-xs"
+                              />
+                              <Phone className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            </div>
+                          </div>
+                        </>
                       ) : (
                         <div className="grid grid-cols-2 gap-2">
                           <div>
@@ -504,6 +547,134 @@ export function AnimatedAuthCard({
                         <ShieldCheck className={`w-3.5 h-3.5 ${role === "COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Coordinator</span>
                       </button>
+                    </div>
+
+                    {/* Quick Demo Credentials Autofill */}
+                    <div className="bg-[#FAF2EC] border border-[#EADBD0] rounded-xl p-2.5 mb-3 text-xs">
+                      <div className="flex items-center justify-between text-[11px] mb-1.5">
+                        <span className="font-bold text-slate-700 flex items-center gap-1">
+                          <span className="text-[#FF5F38]">⚡</span> Demo Account Fill:
+                        </span>
+                        <span className="text-[10px] bg-[#0A1628] text-white px-1.5 py-0.5 rounded font-mono">
+                          Password123
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {role === "STUDENT" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLoginEmail("24btice186@gcu.edu.in");
+                                setLoginPassword("Password123");
+                              }}
+                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                            >
+                              🎓 Kalyani (InnovateX)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLoginEmail("priya.patel@engg.college.edu");
+                                setLoginPassword("Password123");
+                              }}
+                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                            >
+                              🎓 Priya Patel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLoginEmail("aman.verma@engg.college.edu");
+                                setLoginPassword("Password123");
+                              }}
+                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                            >
+                              🎓 Aman Verma
+                            </button>
+                          </>
+                        )}
+                        {role === "MENTOR" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLoginEmail("kalyanivilas990@gcu.edu.in");
+                                setLoginPassword("Password123");
+                              }}
+                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                            >
+                              👨‍🏫 Prof. Kalyani (Lead Guide)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLoginEmail("dr.aris@engg.college.edu");
+                                setLoginPassword("Password123");
+                              }}
+                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                            >
+                              👨‍🏫 Dr. Aris Thorne (AI Lab)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLoginEmail("prof.sunita@engg.college.edu");
+                                setLoginPassword("Password123");
+                              }}
+                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                            >
+                              👨‍🏫 Prof. Sunita Menon
+                            </button>
+                          </>
+                        )}
+                        {role === "REVIEWER" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLoginEmail("455btit@gcu.edu.in");
+                                setLoginPassword("Password123");
+                              }}
+                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                            >
+                              📋 kal (Reviewer)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLoginEmail("reviewer@college.edu");
+                                setLoginPassword("Password123");
+                              }}
+                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                            >
+                              📋 Dr. Nalini Patil
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLoginEmail("robert.langford@review.college.edu");
+                                setLoginPassword("Password123");
+                              }}
+                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                            >
+                              📋 Prof. Robert Langford
+                            </button>
+                          </>
+                        )}
+                        {role === "COORDINATOR" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLoginEmail("coordinator@college.edu");
+                              setLoginPassword("Password123");
+                            }}
+                            className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                          >
+                            🏛️ Dr. Marcus Sterling (Coordinator & HOD)
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {error && (

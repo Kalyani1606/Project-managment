@@ -79,8 +79,8 @@ export const initialData = {
       mentorStatus: 'Accepted',
       currentSemester: '6th Semester',
       members: [
-        { name: 'Priya Patel', email: 'priya.patel@engg.college.edu', regNo: '1MS21CS045', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Aman Verma', email: 'aman.verma@engg.college.edu', regNo: '1MS21CS012', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
+        { name: 'Priya Patel', email: 'priya.patel@engg.college.edu', phone: '+91 97410 65839', phoneNumber: '+91 97410 65839', regNo: '1MS21CS045', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
+        { name: 'Aman Verma', email: 'aman.verma@engg.college.edu', phone: '+91 98450 99821', phoneNumber: '+91 98450 99821', regNo: '1MS21CS012', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
       ],
       tasks: [
         { id: 'TASK-101', description: 'Train YOLOv8 model on solar panel thermal dataset', assignedStudent: 'Priya Patel', dateAssigned: '2026-09-30', deadline: '2026-10-07', status: 'In Progress', mentorRemarks: 'Target mAP@0.5 above 90%.' },
@@ -124,8 +124,8 @@ export const initialData = {
       mentorStatus: 'Accepted',
       currentSemester: '6th Semester',
       members: [
-        { name: 'Kalyani', email: '24btice186@gcu.edu.in', regNo: '24BTCE186', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Priya Patel', email: 'priya.patel@engg.college.edu', regNo: '1MS21CS045', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
+        { name: 'Kalyani', email: '24btice186@gcu.edu.in', phone: '+91 98765 43210', phoneNumber: '+91 98765 43210', regNo: '24BTCE186', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
+        { name: 'Priya Patel', email: 'priya.patel@engg.college.edu', phone: '+91 97410 65839', phoneNumber: '+91 97410 65839', regNo: '1MS21CS045', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
       ],
       tasks: [
         { id: 'TASK-201', description: 'Implement digital diary review modal UI', assignedStudent: 'Kalyani', dateAssigned: '2026-09-25', deadline: '2026-10-04', status: 'In Progress', mentorRemarks: 'Keep clean typography.' }
@@ -167,10 +167,10 @@ export const initialData = {
       mentorStatus: 'Accepted',
       currentSemester: '7th Semester',
       members: [
-        { name: 'Ananya Sharma', email: 'ananya.sharma@university.edu', regNo: '20BCA012', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Rahul Verma', email: 'rahul.v@university.edu', regNo: '20BCA045', role: 'Hardware & ML Engineer', status: 'Accepted', attendanceRate: '95%' },
-        { name: 'Sneha Patel', email: 'sneha.p@university.edu', regNo: '20BCA063', role: 'Frontend & Visualizer', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Arjun Nair', email: 'arjun.n@university.edu', regNo: '20BCA088', role: 'Firmware Specialist', status: 'Accepted', attendanceRate: '90%' }
+        { name: 'Ananya Sharma', email: 'ananya.sharma@university.edu', phone: '+91 98451 22341', phoneNumber: '+91 98451 22341', regNo: '20BCA012', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
+        { name: 'Rahul Verma', email: 'rahul.v@university.edu', phone: '+91 97312 88490', phoneNumber: '+91 97312 88490', regNo: '20BCA045', role: 'Hardware & ML Engineer', status: 'Accepted', attendanceRate: '95%' },
+        { name: 'Sneha Patel', email: 'sneha.p@university.edu', phone: '+91 99001 54322', phoneNumber: '+91 99001 54322', regNo: '20BCA063', role: 'Frontend & Visualizer', status: 'Accepted', attendanceRate: '100%' },
+        { name: 'Arjun Nair', email: 'arjun.n@university.edu', phone: '+91 98860 12944', phoneNumber: '+91 98860 12944', regNo: '20BCA088', role: 'Firmware Specialist', status: 'Accepted', attendanceRate: '90%' }
       ],
       tasks: [
         { id: 'TASK-301', description: 'Optimize FFT bandpass filter for 50Hz mains hum reduction', assignedStudent: 'Rahul Verma', dateAssigned: '2026-09-28', deadline: '2026-10-06', status: 'In Progress', mentorRemarks: 'Test with synthetic noise samples.' },
@@ -213,9 +213,9 @@ export const initialData = {
       mentorStatus: 'Accepted',
       currentSemester: '7th Semester',
       members: [
-        { name: 'Kartik Deshmukh', email: 'kartik.deshmukh@university.edu', regNo: '20BCA029', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Meera Iyer', email: 'meera.i@university.edu', regNo: '20BCA051', role: 'Smart Contract Developer', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Devendra Joshi', email: 'devendra.j@university.edu', regNo: '20BCA077', role: 'IoT Firmware Developer', status: 'Accepted', attendanceRate: '85%' }
+        { name: 'Kartik Deshmukh', email: 'kartik.deshmukh@university.edu', phone: '+91 96112 39485', phoneNumber: '+91 96112 39485', regNo: '20BCA029', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
+        { name: 'Meera Iyer', email: 'meera.i@university.edu', phone: '+91 99804 77213', phoneNumber: '+91 99804 77213', regNo: '20BCA051', role: 'Smart Contract Developer', status: 'Accepted', attendanceRate: '100%' },
+        { name: 'Devendra Joshi', email: 'devendra.j@university.edu', phone: '+91 94481 12390', phoneNumber: '+91 94481 12390', regNo: '20BCA077', role: 'IoT Firmware Developer', status: 'Accepted', attendanceRate: '85%' }
       ],
       tasks: [
         { id: 'TASK-401', description: 'Verify MQTT packet latency under 50 concurrent smart meters', assignedStudent: 'Devendra Joshi', dateAssigned: '2026-09-25', deadline: '2026-10-05', status: 'In Progress', mentorRemarks: 'Ensure TLS encryption on broker.' }
@@ -257,10 +257,10 @@ export const initialData = {
       mentorStatus: 'Accepted',
       currentSemester: '8th Semester',
       members: [
-        { name: 'Tanvi Kulkarni', email: 'tanvi.kulkarni@university.edu', regNo: '19BCA008', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Vikramaditya Sen', email: 'vikram.sen@university.edu', regNo: '19BCA033', role: 'Computer Vision Engineer', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Ritu Ganguly', email: 'ritu.g@university.edu', regNo: '19BCA057', role: 'Embedded Systems Lead', status: 'Accepted', attendanceRate: '95%' },
-        { name: 'Pranav Menon', email: 'pranav.m@university.edu', regNo: '19BCA091', role: 'Flight Operations & QA', status: 'Accepted', attendanceRate: '100%' }
+        { name: 'Tanvi Kulkarni', email: 'tanvi.kulkarni@university.edu', phone: '+91 98450 99821', phoneNumber: '+91 98450 99821', regNo: '19BCA008', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
+        { name: 'Vikramaditya Sen', email: 'vikram.sen@university.edu', phone: '+91 97410 65839', phoneNumber: '+91 97410 65839', regNo: '19BCA033', role: 'Computer Vision Engineer', status: 'Accepted', attendanceRate: '100%' },
+        { name: 'Ritu Ganguly', email: 'ritu.g@university.edu', phone: '+91 98765 43210', phoneNumber: '+91 98765 43210', regNo: '19BCA057', role: 'Embedded Systems Lead', status: 'Accepted', attendanceRate: '95%' },
+        { name: 'Pranav Menon', email: 'pranav.m@university.edu', phone: '+91 98451 22341', phoneNumber: '+91 98451 22341', regNo: '19BCA091', role: 'Flight Operations & QA', status: 'Accepted', attendanceRate: '100%' }
       ],
       tasks: [
         { id: 'TASK-501', description: 'Prepare 15-minute final defense slide deck and video demonstration', assignedStudent: 'Tanvi Kulkarni', dateAssigned: '2026-09-29', deadline: '2026-10-10', status: 'In Progress', mentorRemarks: 'Include benchmarking against satellite latency.' },
@@ -453,6 +453,52 @@ export const initialData = {
   templates: [
     { id: 'T-01', name: 'Official 6th Sem Structured E-Report Format', type: 'PDF / Document Guide', size: '1.2 MB', updated: 'Sep 01, 2025', url: '#' },
     { id: 'T-02', name: 'Official Mid-Semester Presentation Deck (.pptx)', type: 'PowerPoint Template', size: '3.4 MB', updated: 'Sep 01, 2025', url: '#' }
+  ],
+
+  // Student Doubts & Queries
+  studentQueries: [
+    {
+      id: 'QRY-101',
+      studentName: 'Kalyani',
+      studentEmail: '24btice186@gcu.edu.in',
+      studentPhone: '+91 98765 43210',
+      teamId: 'TEAM-02',
+      teamName: 'InnovateX Team',
+      semester: '6th Semester',
+      targetRole: 'MENTOR',
+      targetName: 'Kalyani',
+      category: 'Research & Literature Survey',
+      subject: 'Clarification regarding Phase 1 Literature Survey formatting',
+      message: 'Hello Professor, our team has shortlisted 5 IEEE papers for the capstone hub. Do we need to summarize the methodology section separately for each paper in the review diary?',
+      status: 'ANSWERED',
+      createdAt: '2026-10-10T09:30:00.000Z',
+      replies: [
+        {
+          id: 'REP-101',
+          responderName: 'Kalyani',
+          responderRole: 'Faculty Mentor',
+          message: 'Yes, please summarize each paper with problem statement, methodology, and key limitations in the project diary table before our weekly review.',
+          createdAt: '2026-10-10T14:15:00.000Z',
+        }
+      ]
+    },
+    {
+      id: 'QRY-102',
+      studentName: 'Priya Patel',
+      studentEmail: 'priya.patel@engg.college.edu',
+      studentPhone: '+91 97410 65839',
+      teamId: 'TEAM-01',
+      teamName: 'Neural Vision Squad',
+      semester: '6th Semester',
+      targetRole: 'COORDINATOR',
+      targetName: 'Dr. Marcus Sterling',
+      category: 'Review Schedule & Guidelines',
+      subject: 'Query on CIA Review 2 Schedule & Hardware Demonstration',
+      message: 'Respected Coordinator, our autonomous drone prototype requires an outdoor flight demo. Can we present a live recorded video during the Seminar Hall 2 presentation?',
+      status: 'PENDING',
+      createdAt: '2026-10-11T11:00:00.000Z',
+      replies: []
+    }
   ]
 };
 
@@ -475,6 +521,9 @@ export const AppProvider = ({ children }) => {
             it => !parsed.teams?.some(pt => pt.id === it.id)
           );
           parsed.teams = [...(parsed.teams || []), ...missingTeams];
+        }
+        if (!parsed.studentQueries || parsed.studentQueries.length === 0) {
+          parsed.studentQueries = initialData.studentQueries;
         }
         setData(parsed);
       } catch (e) {
@@ -574,7 +623,15 @@ export const AppProvider = ({ children }) => {
       shortDescription: '',
       currentSemester: '6th Semester',
       members: [
-        { name: activeUser.fullName || activeUser.email.split('@')[0], email: activeUser.email, regNo: activeUser.registerNo || 'NEW-REG', role: 'Team Leader', status: 'Accepted' }
+        {
+          name: activeUser.fullName || activeUser.name || activeUser.email.split('@')[0],
+          email: activeUser.email,
+          phone: activeUser.phone || activeUser.phoneNumber || activeUser.studentProfile?.phoneNumber || null,
+          phoneNumber: activeUser.phoneNumber || activeUser.phone || activeUser.studentProfile?.phoneNumber || null,
+          regNo: activeUser.registerNo || activeUser.rollNumber || 'NEW-REG',
+          role: 'Team Leader',
+          status: 'Accepted'
+        }
       ],
       invitations: [],
       researchPapers: [],
@@ -1141,6 +1198,91 @@ export const AppProvider = ({ children }) => {
     setData(prev => ({ ...prev, notifications: [] }));
   };
 
+  const sendStudentQuery = (queryObj) => {
+    const newQuery = {
+      id: `QRY-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      status: 'PENDING',
+      replies: [],
+      ...queryObj
+    };
+
+    setData(prev => {
+      const updatedQueries = [newQuery, ...(prev.studentQueries || [])];
+      const targetRoleName = queryObj.targetRole === 'MENTOR' ? 'mentor' : 'coordinator';
+      const notificationText = queryObj.targetRole === 'MENTOR'
+        ? `❓ New doubt from ${queryObj.studentName} (${queryObj.teamName || 'Team'}): "${queryObj.subject}"`
+        : `🏛️ New query from ${queryObj.studentName} (${queryObj.teamName || 'Team'}) for Coordinator: "${queryObj.subject}"`;
+
+      return {
+        ...prev,
+        studentQueries: updatedQueries,
+        notifications: [
+          {
+            id: `N-${Date.now()}`,
+            text: notificationText,
+            time: 'Just now',
+            read: false,
+            role: targetRoleName
+          },
+          ...prev.notifications
+        ]
+      };
+    });
+
+    return newQuery;
+  };
+
+  const replyStudentQuery = (queryId, replyObj) => {
+    const newReply = {
+      id: `REP-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      ...replyObj
+    };
+
+    setData(prev => {
+      const qIndex = (prev.studentQueries || []).findIndex(q => q.id === queryId);
+      if (qIndex === -1) return prev;
+
+      const targetQ = prev.studentQueries[qIndex];
+      const updatedQ = {
+        ...targetQ,
+        status: 'ANSWERED',
+        replies: [...(targetQ.replies || []), newReply]
+      };
+
+      const updatedQueries = [...prev.studentQueries];
+      updatedQueries[qIndex] = updatedQ;
+
+      return {
+        ...prev,
+        studentQueries: updatedQueries,
+        notifications: [
+          {
+            id: `N-${Date.now()}`,
+            text: `💬 Reply from ${replyObj.responderName} (${replyObj.responderRole}) on your doubt: "${targetQ.subject}"`,
+            time: 'Just now',
+            read: false,
+            role: 'student'
+          },
+          ...prev.notifications
+        ]
+      };
+    });
+  };
+
+  const resolveStudentQuery = (queryId) => {
+    setData(prev => {
+      const updatedQueries = (prev.studentQueries || []).map(q => 
+        q.id === queryId ? { ...q, status: 'RESOLVED' } : q
+      );
+      return {
+        ...prev,
+        studentQueries: updatedQueries
+      };
+    });
+  };
+
   return (
     <AppContext.Provider value={{
       data,
@@ -1178,7 +1320,10 @@ export const AppProvider = ({ children }) => {
       updateMarksStatus,
       publishNotice,
       markNotificationRead,
-      clearAllNotifications
+      clearAllNotifications,
+      sendStudentQuery,
+      replyStudentQuery,
+      resolveStudentQuery
     }}>
       {children}
     </AppContext.Provider>

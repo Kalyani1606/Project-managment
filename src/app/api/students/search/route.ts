@@ -63,6 +63,8 @@ export async function GET(request: Request) {
       linkedin: s.studentProfile?.linkedin || null,
       skills: JSON.parse(s.studentProfile?.skills || "[]"),
       profilePicture: s.studentProfile?.profilePicture || null,
+      phoneNumber: s.studentProfile?.phoneNumber || s.phoneNumber || null,
+      phone: s.studentProfile?.phoneNumber || s.phoneNumber || null,
     }));
 
     return NextResponse.json({ students: formatted });

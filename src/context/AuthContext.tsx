@@ -12,7 +12,19 @@ interface AuthContextType {
   refreshUser: () => Promise<void>;
   isAuthModalOpen: boolean;
   authModalTab: "login" | "register" | "forgot";
-  openAuthModal: (tab?: "login" | "register" | "forgot") => void;
+  authModalPrefill?: {
+    role?: "STUDENT" | "MENTOR" | "COORDINATOR" | "REVIEWER";
+    email?: string;
+    password?: string;
+  };
+  openAuthModal: (
+    tab?: "login" | "register" | "forgot",
+    prefill?: {
+      role?: "STUDENT" | "MENTOR" | "COORDINATOR" | "REVIEWER";
+      email?: string;
+      password?: string;
+    }
+  ) => void;
   closeAuthModal: () => void;
 }
 
@@ -23,6 +35,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<"login" | "register" | "forgot">("login");
+  const [authModalPrefill, setAuthModalPrefill] = useState<{
+    role?: "STUDENT" | "MENTOR" | "COORDINATOR" | "REVIEWER";
+    email?: string;
+    password?: string;
+  } | undefined>(undefined);
   const router = useRouter();
 
   const refreshUser = async () => {
@@ -69,13 +86,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const openAuthModal = (tab: "login" | "register" | "forgot" = "login") => {
+  const openAuthModal = (
+    tab: "login" | "register" | "forgot" = "login",
+    prefill?: {
+      role?: "STUDENT" | "MENTOR" | "COORDINATOR" | "REVIEWER";
+      email?: string;
+      password?: string;
+    }
+  ) => {
     setAuthModalTab(tab);
+    setAuthModalPrefill(prefill);
     setIsAuthModalOpen(true);
   };
 
   const closeAuthModal = () => {
     setIsAuthModalOpen(false);
+    setAuthModalPrefill(undefined);
   };
 
   return (
@@ -88,6 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         refreshUser,
         isAuthModalOpen,
         authModalTab,
+        authModalPrefill,
         openAuthModal,
         closeAuthModal,
       }}

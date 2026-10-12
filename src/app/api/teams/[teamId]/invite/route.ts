@@ -126,6 +126,8 @@ export async function POST(
         receiverName: targetUser.name,
         receiverEmail: targetUser.email,
         receiverRoll: targetUser.studentProfile?.rollNumber || "N/A",
+        phone: targetUser.studentProfile?.phoneNumber || targetUser.phoneNumber || null,
+        phoneNumber: targetUser.studentProfile?.phoneNumber || targetUser.phoneNumber || null,
         skills: JSON.parse(targetUser.studentProfile?.skills || "[]"),
         status: "PENDING",
       },

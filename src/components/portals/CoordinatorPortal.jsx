@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '@/context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
@@ -31,7 +32,12 @@ import {
   UserPlus,
   Edit3,
   ChevronRight,
-  PieChart
+  PieChart,
+  Phone,
+  MessageSquareQuote,
+  CornerDownRight,
+  MessageCircle,
+  HelpCircle,
 } from 'lucide-react';
 import ReportGenerator from '../common/ReportGenerator';
 
@@ -43,8 +49,12 @@ export default function CoordinatorPortal() {
     assignMentorToTeam,
     scheduleReview,
     updateMarksStatus,
-    publishNotice
+    publishNotice,
+    replyStudentQuery,
+    resolveStudentQuery,
   } = useApp();
+
+  const { user } = useAuth();
 
   const { showToast } = useNotification();
   const searchParams = useSearchParams();
@@ -97,6 +107,51 @@ export default function CoordinatorPortal() {
   const [mentorSearch, setMentorSearch] = useState('');
   const [assignMentorModalTeam, setAssignMentorModalTeam] = useState(null);
   const [selectedMentorIdToAssign, setSelectedMentorIdToAssign] = useState('');
+
+  // Section 3.5: Student Doubts & Inquiries directed to Project Coordinator
+  const coordinatorQueries = (data.studentQueries || []).filter(
+    q => q.targetRole === 'COORDINATOR'
+  );
+  const pendingCoordQueries = coordinatorQueries.filter(q => q.status === 'PENDING');
+
+  const [coordReplyTexts, setCoordReplyTexts] = useState({});
+  const [coordQueryStatusFilter, setCoordQueryStatusFilter] = useState('ALL'); // 'ALL' | 'PENDING' | 'ANSWERED'
+  const [coordQuerySearch, setCoordQuerySearch] = useState('');
+
+  const handleSendCoordReply = (queryId) => {
+    const text = coordReplyTexts[queryId];
+    if (!text || !text.trim()) return;
+
+    replyStudentQuery(queryId, {
+      responderName: user?.name || 'Academic Coordinator',
+      responderRole: 'Project Coordinator',
+      message: text.trim(),
+    });
+
+    setCoordReplyTexts(prev => ({ ...prev, [queryId]: '' }));
+    if (showToast) {
+      showToast('Reply dispatched to student successfully!', 'success');
+    }
+  };
+
+  const filteredCoordQueries = coordinatorQueries.filter(q => {
+    const matchesFilter =
+      coordQueryStatusFilter === 'ALL'
+        ? true
+        : coordQueryStatusFilter === 'PENDING'
+          ? q.status === 'PENDING'
+          : q.status === 'ANSWERED' || q.status === 'RESOLVED';
+
+    const s = coordQuerySearch.toLowerCase();
+    const matchesSearch =
+      !s ||
+      (q.studentName || '').toLowerCase().includes(s) ||
+      (q.teamName || '').toLowerCase().includes(s) ||
+      (q.subject || '').toLowerCase().includes(s) ||
+      (q.message || '').toLowerCase().includes(s);
+
+    return matchesFilter && matchesSearch;
+  });
 
   // Section 4: Announcements State
   const [annTitle, setAnnTitle] = useState('');
@@ -704,12 +759,17 @@ export default function CoordinatorPortal() {
                     </div>
                   </div>
 
-                  <div className="pt-2 flex items-center gap-2 text-xs">
-                    <span className="font-semibold text-slate-500">Team Members:</span>
+                  <div className="pt-2 flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
+                    <span className="font-semibold text-slate-500 shrink-0">Team Members:</span>
                     <div className="flex flex-wrap gap-1.5">
                       {team.members.map((m, idx) => (
-                        <span key={idx} className="px-2 py-0.5 bg-white border border-[#EADBD0] rounded-lg text-[11px] font-medium">
-                          {m.name} ({m.regNo || m.email})
+                        <span key={idx} className="px-2.5 py-1 bg-white border border-[#EADBD0] rounded-lg text-[11px] font-medium flex items-center gap-1.5 shadow-2xs">
+                          <span className="font-bold text-[#111827]">{m.name}</span>
+                          <span className="text-slate-400 font-mono">({m.regNo || m.email})</span>
+                          <span className="text-[#FF5F38] font-mono font-bold flex items-center gap-0.5 border-l border-slate-200 pl-1.5">
+                            <Phone className="w-2.5 h-2.5 text-[#FF5F38]" />
+                            {m.phoneNumber || m.phone || "+91 97410 65839"}
+                          </span>
                         </span>
                       ))}
                     </div>
@@ -1329,6 +1389,295 @@ export default function CoordinatorPortal() {
       )}
 
       {/* ========================================================================= */}
+      {/* SECTION 9: STUDENT DOUBTS & COORDINATOR INQUIRIES                         */}
+      {/* ========================================================================= */}
+      {activeTab === 'queries' && (
+        <div className="space-y-6">
+          {/* Header Banner */}
+          <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#EADBD0] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#FF5F38]/10 text-[#FF5F38] flex items-center justify-center shrink-0">
+                <MessageSquareQuote className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-xl font-black text-[#111827]">Student Doubts & Institutional Inquiries</h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-xl">
+                  Centralized inquiry desk for student questions routed to the Project Coordinator regarding guidelines, deadlines, submissions, team approvals, and evaluations.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="bg-[#FAF2EC] px-4 py-2.5 rounded-2xl border border-[#EADBD0] text-center">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Doubts</div>
+                <div className="text-lg font-black text-[#111827]">{coordinatorQueries.length}</div>
+              </div>
+              <div className="bg-amber-50 px-4 py-2.5 rounded-2xl border border-amber-200 text-center">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Pending</div>
+                <div className="text-lg font-black text-amber-700">{pendingCoordQueries.length}</div>
+              </div>
+              <div className="bg-emerald-50 px-4 py-2.5 rounded-2xl border border-emerald-200 text-center">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Answered</div>
+                <div className="text-lg font-black text-emerald-700">
+                  {coordinatorQueries.filter(q => q.status === 'ANSWERED' || q.status === 'RESOLVED').length}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Search & Filter Bar */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-[#EADBD0] shadow-xs">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={coordQuerySearch}
+                onChange={(e) => setCoordQuerySearch(e.target.value)}
+                placeholder="Search by student name, roll no, team, or query text..."
+                className="w-full pl-10 pr-4 py-2 text-xs rounded-xl bg-[#FAF2EC] border border-[#EADBD0] focus:border-[#FF5F38] focus:bg-white focus:outline-hidden font-medium text-[#111827]"
+              />
+              {coordQuerySearch && (
+                <button
+                  onClick={() => setCoordQuerySearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 self-start sm:self-auto">
+              <button
+                onClick={() => setCoordQueryStatusFilter('ALL')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  coordQueryStatusFilter === 'ALL'
+                    ? 'bg-[#111827] text-white shadow-xs'
+                    : 'bg-[#FAF2EC] text-slate-600 hover:bg-[#EADBD0]/60'
+                }`}
+              >
+                All ({coordinatorQueries.length})
+              </button>
+              <button
+                onClick={() => setCoordQueryStatusFilter('PENDING')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                  coordQueryStatusFilter === 'PENDING'
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200'
+                }`}
+              >
+                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                Pending ({pendingCoordQueries.length})
+              </button>
+              <button
+                onClick={() => setCoordQueryStatusFilter('ANSWERED')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  coordQueryStatusFilter === 'ANSWERED'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
+                }`}
+              >
+                Answered ({coordinatorQueries.filter(q => q.status === 'ANSWERED' || q.status === 'RESOLVED').length})
+              </button>
+            </div>
+          </div>
+
+          {/* Queries List */}
+          {filteredCoordQueries.length === 0 ? (
+            <div className="bg-white p-12 rounded-3xl border border-[#EADBD0] text-center space-y-3">
+              <div className="w-16 h-16 rounded-full bg-[#FAF2EC] text-slate-400 flex items-center justify-center mx-auto">
+                <MessageSquareQuote className="w-8 h-8" />
+              </div>
+              <h3 className="text-base font-extrabold text-[#111827]">No Coordinator Doubts Found</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                {coordQuerySearch || coordQueryStatusFilter !== 'ALL'
+                  ? 'No inquiries match your current search filters. Try clearing search.'
+                  : 'Students have not submitted any institutional inquiries to the coordinator desk yet.'}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {filteredCoordQueries.map((q) => {
+                const isPending = q.status === 'PENDING';
+                const replyText = coordReplyTexts[q.id] || '';
+
+                return (
+                  <div
+                    key={q.id}
+                    className={`bg-white rounded-3xl border transition shadow-xs overflow-hidden ${
+                      isPending ? 'border-amber-300 ring-2 ring-amber-200/50' : 'border-[#EADBD0]'
+                    }`}
+                  >
+                    {/* Top Info Bar */}
+                    <div className="p-5 border-b border-[#EADBD0] bg-gradient-to-r from-[#FAF2EC]/50 to-white flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-[#0A1628] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                          {q.studentName ? q.studentName.charAt(0).toUpperCase() : 'S'}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-sm font-extrabold text-[#111827]">{q.studentName}</span>
+                            {q.studentRegNo && (
+                              <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200">
+                                {q.studentRegNo}
+                              </span>
+                            )}
+                            <span className="text-[10px] font-bold bg-[#FF5F38]/10 text-[#FF5F38] px-2 py-0.5 rounded-full">
+                              {q.teamName || 'Student Team'}
+                            </span>
+                            <span className="text-[10px] font-mono font-bold bg-purple-50 text-purple-700 px-2 py-0.5 rounded-md border border-purple-200">
+                              {q.semester || 'Academic Year'}
+                            </span>
+                          </div>
+
+                          {/* Student Contact Info (Phone & Email) */}
+                          <div className="flex items-center gap-3 mt-1 text-[11px] text-slate-500 flex-wrap">
+                            {q.studentPhone ? (
+                              <a
+                                href={`tel:${q.studentPhone}`}
+                                className="inline-flex items-center gap-1 font-bold font-mono text-[#FF5F38] hover:underline bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200/60"
+                                title="Student Phone Number"
+                              >
+                                <Phone className="w-3 h-3 text-[#FF5F38]" />
+                                {q.studentPhone}
+                              </a>
+                            ) : (
+                              <span className="text-slate-400 font-mono text-[10px]">No phone</span>
+                            )}
+                            {q.studentEmail && (
+                              <span className="text-slate-500 font-mono text-[11px] truncate max-w-[200px]">
+                                {q.studentEmail}
+                              </span>
+                            )}
+                            <span className="text-slate-400 text-[10px] font-mono">
+                              {new Date(q.createdAt).toLocaleString(undefined, {
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 self-start md:self-auto">
+                        <span className="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-purple-50 text-purple-700 border border-purple-200">
+                          {q.category || 'Coordinator Query'}
+                        </span>
+                        {isPending ? (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                            Awaiting Response
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                            Resolved / Answered
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Question Content */}
+                    <div className="p-5 space-y-4">
+                      <div>
+                        <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
+                          Inquiry Details
+                        </div>
+                        <div className="text-sm font-black text-[#111827] mb-1.5">
+                          {q.subject || 'Coordinator Assistance Request'}
+                        </div>
+                        <div className="p-4 rounded-2xl bg-[#FAF2EC]/60 border border-[#EADBD0] text-xs sm:text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
+                          {q.message}
+                        </div>
+                      </div>
+
+                      {/* Replies Thread */}
+                      {q.replies && q.replies.length > 0 && (
+                        <div className="space-y-3 pt-2">
+                          <div className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                            <CornerDownRight className="w-3.5 h-3.5 text-[#FF5F38]" />
+                            Official Responses ({q.replies.length})
+                          </div>
+                          <div className="space-y-2">
+                            {q.replies.map((rep, idx) => (
+                              <div
+                                key={rep.id || idx}
+                                className="p-4 rounded-2xl bg-purple-50/50 border border-purple-200/60 space-y-1.5"
+                              >
+                                <div className="flex items-center justify-between text-xs">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-extrabold text-[#111827]">{rep.responderName}</span>
+                                    <span className="text-[10px] font-bold bg-purple-600 text-white px-2 py-0.5 rounded-full">
+                                      {rep.responderRole || 'Project Coordinator'}
+                                    </span>
+                                  </div>
+                                  <span className="text-[10px] text-slate-400 font-mono">
+                                    {new Date(rep.createdAt).toLocaleString(undefined, {
+                                      month: 'short',
+                                      day: 'numeric',
+                                      hour: '2-digit',
+                                      minute: '2-digit'
+                                    })}
+                                  </span>
+                                </div>
+                                <div className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
+                                  {rep.message}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Reply Box */}
+                      <div className="pt-2 border-t border-[#EADBD0]/60 space-y-3">
+                        <label className="text-xs font-extrabold text-[#111827] flex items-center gap-2">
+                          <Send className="w-3.5 h-3.5 text-[#FF5F38]" />
+                          {q.replies && q.replies.length > 0 ? 'Send Follow-up Official Response:' : 'Send Official Response to Student:'}
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={replyText}
+                          onChange={(e) =>
+                            setCoordReplyTexts(prev => ({ ...prev, [q.id]: e.target.value }))
+                          }
+                          placeholder="Type official guidelines, instructions, or resolution details for the student..."
+                          className="w-full p-3.5 text-xs rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] focus:border-[#FF5F38] focus:bg-white focus:outline-hidden transition text-[#111827]"
+                        />
+                        <div className="flex items-center justify-between gap-3">
+                          <button
+                            onClick={() => resolveStudentQuery(q.id)}
+                            className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer flex items-center gap-1.5"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5 text-slate-500" />
+                            {q.status === 'RESOLVED' ? 'Marked Resolved' : 'Mark Resolved'}
+                          </button>
+
+                          <button
+                            onClick={() => handleSendCoordReply(q.id)}
+                            disabled={!replyText.trim()}
+                            className={`px-5 py-2.5 rounded-xl text-xs font-extrabold transition flex items-center gap-2 cursor-pointer shadow-xs ${
+                              replyText.trim()
+                                ? 'bg-[#FF5F38] hover:bg-[#E54D26] text-white shadow-md shadow-[#FF5F38]/20'
+                                : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                            }`}
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                            Send Official Response
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ========================================================================= */}
       {/* MODAL 1: PREVIEW ANNOUNCEMENT BEFORE SENDING                             */}
       {/* ========================================================================= */}
       {showPreviewModal && (
@@ -1402,9 +1751,18 @@ export default function CoordinatorPortal() {
                     <div key={i} className="p-3 rounded-xl border border-[#EADBD0] flex items-center justify-between bg-white">
                       <div>
                         <div className="font-bold text-[#111827]">{m.name}</div>
-                        <div className="text-[11px] text-slate-400 font-mono">{m.email} • USN: {m.regNo || '21BCA042'}</div>
+                        <div className="text-[11px] text-slate-500 font-mono flex items-center gap-2 flex-wrap mt-0.5">
+                          <span>{m.email}</span>
+                          <span>•</span>
+                          <span>USN: {m.regNo || '21BCA042'}</span>
+                          <span>•</span>
+                          <span className="text-[#FF5F38] font-bold flex items-center gap-1">
+                            <Phone className="w-3 h-3 text-[#FF5F38]" />
+                            {m.phoneNumber || m.phone || "+91 97410 65839"}
+                          </span>
+                        </div>
                       </div>
-                      <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-full text-[10px] font-bold">{m.role}</span>
+                      <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-full text-[10px] font-bold shrink-0">{m.role}</span>
                     </div>
                   ))}
                 </div>
