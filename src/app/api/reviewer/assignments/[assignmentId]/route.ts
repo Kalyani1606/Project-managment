@@ -35,31 +35,40 @@ export async function GET(req: Request, { params }: { params: { assignmentId: st
           },
           project: {
             id: isProj123 ? "proj_12345" : "proj_67890",
-            projectTitle: isProj123 ? "AI Traffic Optimization System" : "Blockchain Credential Verification",
-            domain: isProj123 ? "Artificial Intelligence" : "Cybersecurity",
-            problemStatement: isProj123 ? "Traffic congestion causes major delays in urban areas." : "Fake credentials in the job market are a major issue.",
-            description: isProj123 ? "Using CV and ML to optimize traffic lights in real-time based on camera feeds." : "A decentralized app to issue, verify, and revoke academic credentials on the blockchain.",
+            projectTitle: isProj123 ? "Autonomous Drone Defect Detection using YOLOv9" : "Smart Academic & Project Management Hub",
+            domain: isProj123 ? "Computer Vision & Edge AI" : "Web Applications & Cloud Platforms",
+            problemStatement: isProj123 ? "Inspecting solar panel arrays manually on large solar farms is hazardous and time-consuming." : "Manual management of engineering projects leads to submission delays and lack of guide visibility.",
+            description: isProj123 ? "Computer vision pipeline deployed on autonomous drones for thermal anomaly identification." : "An integrated web portal for automated team formation, project tracking, and mentor evaluations.",
             status: "APPROVED",
             createdAt: new Date(Date.now() - 86400000 * 30).toISOString(),
-            technologies: JSON.stringify(isProj123 ? ["Python", "TensorFlow", "OpenCV", "FastAPI"] : ["Solidity", "Next.js", "Ethereum", "Web3.js"]),
+            technologies: JSON.stringify(isProj123 ? ["Python", "PyTorch", "YOLOv8", "OpenCV", "ROS"] : ["Next.js", "React", "TypeScript", "SQLite", "Prisma", "TailwindCSS"]),
             team: {
-              id: "TEAM_1",
-              teamName: isProj123 ? "TrafficAI" : "CryptoSec",
-              members: [
+              id: isProj123 ? "TEAM_1" : "TEAM_2",
+              teamName: isProj123 ? "Neural Vision Squad" : "InnovateX Team",
+              members: isProj123 ? [
                 {
                   role: "Team Leader",
-                  user: { name: "Alice Smith", phoneNumber: "+91 97410 65839", studentProfile: { phoneNumber: "+91 97410 65839", rollNumber: "1MS21CS001", department: "Computer Science" } }
+                  user: { name: "Priya Patel", phoneNumber: "+91 97410 65839", studentProfile: { phoneNumber: "+91 97410 65839", rollNumber: "1MS21CS045", department: "Computer Science & Engineering" } }
                 },
                 {
                   role: "Member",
-                  user: { name: "Bob Jones", phoneNumber: "+91 98450 99821", studentProfile: { phoneNumber: "+91 98450 99821", rollNumber: "1MS21CS002", department: "Computer Science" } }
+                  user: { name: "Aman Verma", phoneNumber: "+91 98450 99821", studentProfile: { phoneNumber: "+91 98450 99821", rollNumber: "1MS21CS012", department: "Computer Science & Engineering" } }
+                }
+              ] : [
+                {
+                  role: "Team Leader",
+                  user: { name: "Kalyani", phoneNumber: "+91 98765 43210", studentProfile: { phoneNumber: "+91 98765 43210", rollNumber: "24BTCE186", department: "Computer Science & Engineering" } }
+                },
+                {
+                  role: "Member",
+                  user: { name: "Priya Patel", phoneNumber: "+91 97410 65839", studentProfile: { phoneNumber: "+91 97410 65839", rollNumber: "1MS21CS045", department: "Computer Science & Engineering" } }
                 }
               ]
             },
             guideRequests: [
               {
                 status: "ACCEPTED",
-                teacher: { user: { name: isProj123 ? "Dr. Smith" : "Prof. Alan", email: "mentor@college.edu" } }
+                teacher: { user: { name: isProj123 ? "Dr. Aris Thorne" : "Prof. Kalyani", email: isProj123 ? "dr.aris@engg.college.edu" : "kalyanivilas990@gcu.edu.in" } }
               }
             ]
           }

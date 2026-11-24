@@ -46,7 +46,8 @@ import {
   RotateCcw,
   PieChart,
   ShieldAlert,
-  UserX
+  UserX,
+  MessageSquareQuote
 } from 'lucide-react';
 import ReportGenerator from '../common/ReportGenerator';
 
@@ -60,7 +61,9 @@ export default function CoordinatorPortal() {
     unassignReviewerFromTeam,
     scheduleReview,
     updateMarksStatus,
-    publishNotice
+    publishNotice,
+    replyStudentQuery,
+    resolveStudentQuery
   } = useApp();
 
   const { showToast } = useNotification();
@@ -111,6 +114,35 @@ export default function CoordinatorPortal() {
   const [selectedSemFilter, setSelectedSemFilter] = useState('ALL');
   const [selectedTeamModal, setSelectedTeamModal] = useState(null);
   const [teamViewMode, setTeamViewMode] = useState('table');
+
+  // Student Doubts & Queries
+  const [queryReplyTexts, setQueryReplyTexts] = useState({});
+  const [queryStatusFilter, setQueryStatusFilter] = useState('ALL');
+  const [querySearchTerm, setQuerySearchTerm] = useState('');
+
+  const handleCoordinatorSendReply = (queryId) => {
+    const text = queryReplyTexts[queryId];
+    if (!text || !text.trim()) {
+      showToast('Please type a reply message first.', 'warning');
+      return;
+    }
+    if (replyStudentQuery) {
+      replyStudentQuery(queryId, {
+        responderName: profile?.fullName || 'Dr. Marcus Sterling',
+        responderRole: 'Academic Coordinator',
+        message: text.trim()
+      });
+      showToast('Official reply sent to student.', 'success');
+      setQueryReplyTexts(prev => ({ ...prev, [queryId]: '' }));
+    }
+  };
+
+  const handleCoordinatorResolveQuery = (queryId) => {
+    if (resolveStudentQuery) {
+      resolveStudentQuery(queryId);
+      showToast('Doubt marked as resolved.', 'success');
+    }
+  };
 
   const getMemberPhone = (m, teamIdx = 0, memberIdx = 0) => {
     if (m?.phone) return m.phone;
@@ -1132,49 +1164,51 @@ export default function CoordinatorPortal() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
 
-      {/* Top Banner Greeting (Matching Student Page Aesthetics) */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] via-[#FFE8D4] to-[#FFF4EC] border border-[#FF5F38]/30 rounded-3xl p-8 shadow-lg">
-        <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-4 max-w-xl">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#FF5F38] animate-pulse"></span>
-              <span className="text-[#FF5F38] text-[11px] font-black uppercase tracking-widest">Coordinator Portal</span>
-              <span className="text-slate-400 font-mono text-[11px] ml-1">· Academic Year 2025–2026</span>
-            </div>
-
-            <div>
-              <p className="text-sm font-bold text-[#FF5F38]/70 uppercase tracking-widest mb-1">Welcome back,</p>
-              <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-none">
-                <span className="bg-gradient-to-r from-[#111827] via-[#2d1a0e] to-[#111827] bg-clip-text text-transparent">
-                  {profile.fullName}
-                </span>
-              </h1>
-              <div className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 bg-[#FF5F38]/10 border border-[#FF5F38]/20 rounded-full">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#FF5F38]" />
-                <span className="text-xs font-extrabold text-[#FF5F38]">
-                  {profile.designation || 'Head of Department & Project Coordinator'}
-                </span>
+      {/* Top Banner Greeting (ONLY ON MASTER DASHBOARD) */}
+      {activeTab === 'dashboard' && (
+        <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] via-[#FFE8D4] to-[#FFF4EC] border border-[#FF5F38]/30 rounded-3xl p-8 shadow-lg">
+          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="space-y-4 max-w-xl">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#FF5F38] animate-pulse"></span>
+                <span className="text-[#FF5F38] text-[11px] font-black uppercase tracking-widest">Coordinator Portal</span>
+                <span className="text-slate-400 font-mono text-[11px] ml-1">· Academic Year 2025–2026</span>
               </div>
+
+              <div>
+                <p className="text-sm font-bold text-[#FF5F38]/70 uppercase tracking-widest mb-1">Welcome back,</p>
+                <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-none">
+                  <span className="bg-gradient-to-r from-[#111827] via-[#2d1a0e] to-[#111827] bg-clip-text text-transparent">
+                    {profile.fullName}
+                  </span>
+                </h1>
+                <div className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 bg-[#FF5F38]/10 border border-[#FF5F38]/20 rounded-full">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#FF5F38]" />
+                  <span className="text-xs font-extrabold text-[#FF5F38]">
+                    {profile.designation || 'Head of Department & Project Coordinator'}
+                  </span>
+                </div>
+              </div>
+
+              <p className="text-slate-500 font-medium text-xs leading-relaxed max-w-lg">
+                {profile.department || 'Department of Computer Applications'} · Manage student project progress, mentor allocations, announcements, and evaluation marks across all semesters.
+              </p>
+
             </div>
 
-            <p className="text-slate-500 font-medium text-xs leading-relaxed max-w-lg">
-              {profile.department || 'Department of Computer Applications'} · Manage student project progress, mentor allocations, announcements, and evaluation marks across all semesters.
-            </p>
-
+            <div className="hidden md:flex flex-shrink-0 relative mr-40">
+              <div className="absolute inset-0 bg-[#FF5F38]/15 blur-3xl rounded-full scale-150" />
+              <span className="text-[120px] filter drop-shadow-2xl relative z-10 animate-[bounce_3s_ease-in-out_infinite]">👨‍🏫</span>
+            </div>
           </div>
 
-          <div className="hidden md:flex flex-shrink-0 relative mr-40">
-            <div className="absolute inset-0 bg-[#FF5F38]/15 blur-3xl rounded-full scale-150" />
-            <span className="text-[120px] filter drop-shadow-2xl relative z-10 animate-[bounce_3s_ease-in-out_infinite]">👨‍🏫</span>
-          </div>
+          {/* Decorative background watermarks */}
+          <div className="absolute top-1/2 -translate-y-1/2 right-36 text-[220px] text-[#FF5F38]/8 transform -rotate-6 pointer-events-none select-none">🏛️</div>
+          <div className="absolute bottom-6 left-1/2 w-4 h-4 rounded-full bg-[#FF5F38]/20" />
+          <div className="absolute top-6 right-1/3 w-2 h-2 rounded-full bg-[#FF5F38]/40" />
+          <div className="absolute top-1/2 left-10 w-20 h-20 rounded-full bg-[#FF5F38]/5 blur-2xl pointer-events-none" />
         </div>
-
-        {/* Decorative background watermarks */}
-        <div className="absolute top-1/2 -translate-y-1/2 right-36 text-[220px] text-[#FF5F38]/8 transform -rotate-6 pointer-events-none select-none">🏛️</div>
-        <div className="absolute bottom-6 left-1/2 w-4 h-4 rounded-full bg-[#FF5F38]/20" />
-        <div className="absolute top-6 right-1/3 w-2 h-2 rounded-full bg-[#FF5F38]/40" />
-        <div className="absolute top-1/2 left-10 w-20 h-20 rounded-full bg-[#FF5F38]/5 blur-2xl pointer-events-none" />
-      </div>
+      )}
 
       {/* ========================================================================= */}
       {/* SECTION 1: MASTER DASHBOARD                                               */}
@@ -1453,10 +1487,18 @@ export default function CoordinatorPortal() {
       {/* ========================================================================= */}
       {(activeTab === 'sem6' || activeTab === 'sem7' || activeTab === 'sem8' || activeTab === 'students') && (
         <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EADBD0] pb-4">
+          {/* Header Box with Simple Design and Stat Badges */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#EADBD0] pb-5">
             <div>
-              <h2 className="text-base font-extrabold text-[#111827] flex items-center gap-2">
-                <Users className="w-5 h-5 text-[#FF5F38]" />{' '}
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  {activeTab === 'sem6' ? 'SEMESTER 6' : activeTab === 'sem7' ? 'SEMESTER 7' : activeTab === 'sem8' ? 'SEMESTER 8' : 'ALL SEMESTERS'}
+                </span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Academic Directory</span>
+              </div>
+              <h2 className="text-xl font-black text-[#111827] flex items-center gap-2 mt-1">
+                <Users className="w-6 h-6 text-[#FF5F38]" />{' '}
                 {activeTab === 'sem6'
                   ? '6th Semester Teams & Projects'
                   : activeTab === 'sem7'
@@ -1465,16 +1507,36 @@ export default function CoordinatorPortal() {
                       ? '8th Semester Teams & Thesis'
                       : 'Student & Team Directory'}
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Monitor student profiles, team compositions, assigned mentors, and project progress.
+              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+                Monitor student profiles, team compositions, assigned mentors, and project progress across academic cohorts.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="px-3 py-1 bg-[#FAF2EC] border border-[#EADBD0] rounded-full text-xs font-mono font-bold text-slate-700">
-                {filteredTeams.length} Teams Found
-              </span>
+            {/* Stats badges with number and name */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-center min-w-[85px]">
+                <div className="text-base font-black font-mono text-[#111827]">{filteredTeams.length}</div>
+                <div className="text-[10px] font-bold text-slate-500">Teams</div>
+              </div>
+              <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl text-center min-w-[85px]">
+                <div className="text-base font-black font-mono text-emerald-700">
+                  {filteredTeams.reduce((acc, t) => acc + (t.members ? t.members.length : 0), 0)}
+                </div>
+                <div className="text-[10px] font-bold text-emerald-600">Students</div>
+              </div>
+              <div className="px-3 py-2 bg-amber-50 border border-amber-200 rounded-2xl text-center min-w-[85px]">
+                <div className="text-base font-black font-mono text-amber-700">
+                  {filteredTeams.filter(t => t.mentorName && t.mentorName !== 'Unassigned').length}
+                </div>
+                <div className="text-[10px] font-bold text-amber-600">Mentored</div>
+              </div>
+            </div>
+          </div>
 
+          {/* Sub-bar: View Mode switcher & quick count */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-500">View layout:</span>
               <div className="flex items-center bg-[#FAF2EC] p-1 rounded-2xl border border-[#EADBD0]">
                 <button
                   type="button"
@@ -1839,19 +1901,19 @@ export default function CoordinatorPortal() {
                 </p>
               </div>
 
-              {/* Stats badges */}
+              {/* Stats badges matching reference design */}
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-center min-w-[85px]">
                   <div className="text-base font-black font-mono text-[#111827]">{activeReviewers.length}</div>
                   <div className="text-[10px] font-bold text-slate-500">Reviewers</div>
                 </div>
                 <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl text-center min-w-[85px]">
-                  <div className="text-base font-black font-mono text-emerald-700">{totalAssignedCount}</div>
-                  <div className="text-[10px] font-bold text-emerald-600">Assigned</div>
+                  <div className="text-base font-black font-mono text-emerald-700">{data.mentors?.length || 6}</div>
+                  <div className="text-[10px] font-bold text-emerald-600">Mentors</div>
                 </div>
-                <div className="px-3 py-2 bg-amber-50 border border-amber-200 rounded-2xl text-center min-w-[85px]">
-                  <div className="text-base font-black font-mono text-amber-700">{totalPendingCount}</div>
-                  <div className="text-[10px] font-bold text-amber-600">Unassigned</div>
+                <div className="px-3 py-2 bg-sky-50 border border-sky-200 rounded-2xl text-center min-w-[85px]">
+                  <div className="text-base font-black font-mono text-sky-700">{totalAssignedCount}</div>
+                  <div className="text-[10px] font-bold text-sky-600">Assigned</div>
                 </div>
               </div>
             </div>
@@ -2141,16 +2203,50 @@ export default function CoordinatorPortal() {
       {activeTab === 'mentors' && (
         <div className="space-y-6">
           <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EADBD0] pb-4">
+            {/* Header Box with Simple Design and Stat Badges */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#EADBD0] pb-5">
               <div>
-                <h2 className="text-base font-extrabold text-[#111827] flex items-center gap-2">
-                  <UserCheck className="w-5 h-5 text-emerald-600" /> Mentor & Faculty Staff Management
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+                    <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    Faculty Supervision
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Academic Panel</span>
+                </div>
+                <h2 className="text-xl font-black text-[#111827] flex items-center gap-2 mt-1">
+                  <UserCheck className="w-6 h-6 text-[#FF5F38]" /> Mentor &amp; Faculty Staff Directory
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Monitor faculty mentor workloads, assign mentors to unassigned teams, and inspect expertise.
+                <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+                  Monitor faculty mentor supervisory workloads, department allocations, research domains, and project capacities.
                 </p>
               </div>
 
+              {/* Stats badges */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-center min-w-[85px]">
+                  <div className="text-base font-black font-mono text-[#111827]">{filteredMentors.length}</div>
+                  <div className="text-[10px] font-bold text-slate-500">Mentors</div>
+                </div>
+                <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl text-center min-w-[85px]">
+                  <div className="text-base font-black font-mono text-emerald-700">
+                    {data.teams.filter(t => t.mentorName && t.mentorName !== 'Unassigned').length}
+                  </div>
+                  <div className="text-[10px] font-bold text-emerald-600">Assigned</div>
+                </div>
+                <div className="px-3 py-2 bg-amber-50 border border-amber-200 rounded-2xl text-center min-w-[85px]">
+                  <div className="text-base font-black font-mono text-amber-700">
+                    {data.teams.filter(t => !t.mentorName || t.mentorName === 'Unassigned').length}
+                  </div>
+                  <div className="text-[10px] font-bold text-amber-600">Unassigned</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Filter & Search Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+              <span className="text-xs font-bold text-slate-500">
+                Displaying {filteredMentors.length} academic guides &amp; supervisors
+              </span>
               <div className="relative max-w-xs w-full">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -2158,7 +2254,7 @@ export default function CoordinatorPortal() {
                   placeholder="Search mentor by name or expertise..."
                   value={mentorSearch}
                   onChange={(e) => setMentorSearch(e.target.value)}
-                  className="w-full bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl pl-9 pr-4 py-2 text-xs text-[#111827] focus:outline-none"
+                  className="w-full bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl pl-9 pr-4 py-2 text-xs text-[#111827] focus:outline-none focus:border-[#FF5F38]"
                 />
               </div>
             </div>
@@ -2267,7 +2363,41 @@ export default function CoordinatorPortal() {
       {/* SECTION 4: ANNOUNCEMENTS & NOTIFICATIONS SYSTEM                          */}
       {/* ========================================================================= */}
       {activeTab === 'announcements' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="space-y-6">
+          {/* Header Box with Simple Design and Stat Badges */}
+          <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold uppercase bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1">
+                    <Megaphone className="w-3.5 h-3.5 text-amber-600" />
+                    Institutional Circulars
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Official Broadcast</span>
+                </div>
+                <h2 className="text-xl font-black text-[#111827] flex items-center gap-2 mt-1">
+                  <Megaphone className="w-6 h-6 text-[#FF5F38]" /> Announcements &amp; Notice Board
+                </h2>
+                <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+                  Publish and broadcast important academic deadlines, review schedules, and project guidelines to students and faculty mentors.
+                </p>
+              </div>
+
+              {/* Stats badges */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-center min-w-[85px]">
+                  <div className="text-base font-black font-mono text-[#111827]">{data.notices?.length || 0}</div>
+                  <div className="text-[10px] font-bold text-slate-500">Notices</div>
+                </div>
+                <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl text-center min-w-[85px]">
+                  <div className="text-base font-black font-mono text-emerald-700">3</div>
+                  <div className="text-[10px] font-bold text-emerald-600">Semesters</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Compose Announcement Form */}
           <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
@@ -2477,6 +2607,7 @@ export default function CoordinatorPortal() {
             </div>
           </div>
         </div>
+      </div>
       )}
 
       {/* ========================================================================= */}
@@ -2491,28 +2622,38 @@ export default function CoordinatorPortal() {
           /* VIEW A: SEMESTERS SELECTION HUB (6th, 7th, 8th Gateway Cards)         */
           /* ===================================================================== */
           <div className="space-y-6">
-            {/* Page Header */}
-            <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            {/* Page Header Box with Simple Design and Stat Badges */}
+            <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider bg-[#FF5F38]/10 text-[#FF5F38] px-2.5 py-0.5 rounded-full border border-[#FF5F38]/20">
-                      Department Evaluation Hub
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+                      <BarChart3 className="w-3.5 h-3.5 text-emerald-600" />
+                      Evaluation Hub
                     </span>
-                    <span className="text-xs font-mono text-slate-400">Academic Year 2025–2026</span>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Academic Year 2025–2026</span>
                   </div>
-                  <h2 className="text-2xl font-black text-[#111827] tracking-tight">
-                    Final Reviews & Evaluation Marks
+                  <h2 className="text-xl font-black text-[#111827] flex items-center gap-2 mt-1">
+                    <BarChart3 className="w-6 h-6 text-[#FF5F38]" /> Final Reviews &amp; Evaluation Marks
                   </h2>
                   <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
                     Select an academic semester below to open its dedicated evaluation portal, review assigned faculty reviewers, inspect Review 1 &amp; Review 2 rubrics, and download official marksheets.
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <div className="text-right hidden sm:block">
-                    <span className="text-[11px] font-bold text-slate-400 block">Available Semesters</span>
-                    <span className="text-xs font-mono font-black text-[#111827]">6th • 7th • 8th</span>
+                {/* Stats badges */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-center min-w-[85px]">
+                    <div className="text-base font-black font-mono text-[#111827]">3</div>
+                    <div className="text-[10px] font-bold text-slate-500">Semesters</div>
+                  </div>
+                  <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl text-center min-w-[85px]">
+                    <div className="text-base font-black font-mono text-emerald-700">{data.reviewers?.length || 3}</div>
+                    <div className="text-[10px] font-bold text-emerald-600">Reviewers</div>
+                  </div>
+                  <div className="px-3 py-2 bg-amber-50 border border-amber-200 rounded-2xl text-center min-w-[85px]">
+                    <div className="text-base font-black font-mono text-amber-700">{data.teams?.length || 11}</div>
+                    <div className="text-[10px] font-bold text-amber-600">Teams</div>
                   </div>
                 </div>
               </div>
@@ -3293,13 +3434,37 @@ export default function CoordinatorPortal() {
       {/* ========================================================================= */}
       {activeTab === 'progress' && (
         <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm space-y-6">
-          <div className="border-b border-[#EADBD0] pb-4">
-            <h2 className="text-base font-extrabold text-[#111827] flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-[#FF5F38]" /> Centralized Project Progress Monitoring
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Track project milestones, diary records, and completion percentages across all semesters.
-            </p>
+          {/* Header Box with Simple Design and Stat Badges */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#EADBD0] pb-5">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+                  <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
+                  Milestone Audit
+                </span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Progress Tracking</span>
+              </div>
+              <h2 className="text-xl font-black text-[#111827] flex items-center gap-2 mt-1">
+                <TrendingUp className="w-6 h-6 text-[#FF5F38]" /> Centralized Project Progress Monitoring
+              </h2>
+              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+                Track project milestones, diary records, and completion percentages across all semesters in real-time.
+              </p>
+            </div>
+
+            {/* Stats badges */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-center min-w-[85px]">
+                <div className="text-base font-black font-mono text-[#111827]">{data.teams.length}</div>
+                <div className="text-[10px] font-bold text-slate-500">Teams</div>
+              </div>
+              <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl text-center min-w-[85px]">
+                <div className="text-base font-black font-mono text-emerald-700">
+                  {Math.round(data.teams.reduce((acc, t) => acc + (t.progress || 60), 0) / (data.teams.length || 1))}%
+                </div>
+                <div className="text-[10px] font-bold text-emerald-600">Avg Progress</div>
+              </div>
+            </div>
           </div>
 
           <div className="space-y-4">
@@ -3343,19 +3508,38 @@ export default function CoordinatorPortal() {
       {/* ========================================================================= */}
       {activeTab === 'reports' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between bg-white border border-[#EADBD0] p-4 rounded-3xl shadow-sm">
-            <div>
-              <h3 className="text-sm font-extrabold text-[#111827]">Institutional Reports & Export Center</h3>
-              <p className="text-xs text-slate-500">Generate formatted academic PDF reports or download Excel/CSV data files.</p>
-            </div>
+          {/* Header Box with Simple Design and Stat Badges */}
+          <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold uppercase bg-indigo-100 text-indigo-800 border border-indigo-200 flex items-center gap-1">
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-600" />
+                    Academic Archive
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Reports &amp; Audits</span>
+                </div>
+                <h2 className="text-xl font-black text-[#111827] flex items-center gap-2 mt-1">
+                  <FileSpreadsheet className="w-6 h-6 text-[#FF5F38]" /> Institutional Reports &amp; Export Center
+                </h2>
+                <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+                  Generate formatted academic PDF reports or download Excel/CSV data files for department records and university compliance.
+                </p>
+              </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => handleExportCSV('teams')}
-                className="px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" /> Download Teams CSV
-              </button>
+              {/* Stats badges & Download CTA */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-center min-w-[85px]">
+                  <div className="text-base font-black font-mono text-[#111827]">{data.teams.length}</div>
+                  <div className="text-[10px] font-bold text-slate-500">Teams</div>
+                </div>
+                <button
+                  onClick={() => handleExportCSV('teams')}
+                  className="px-4 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-xs rounded-2xl shadow-xs transition flex items-center gap-2 cursor-pointer self-center"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download Teams CSV
+                </button>
+              </div>
             </div>
           </div>
 
@@ -3367,14 +3551,36 @@ export default function CoordinatorPortal() {
       {/* SECTION 8: NOTIFICATIONS & ACTIVITY CENTRE                               */}
       {/* ========================================================================= */}
       {activeTab === 'activity' && (
-        <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm space-y-4">
-          <div className="border-b border-[#EADBD0] pb-4">
-            <h2 className="text-base font-extrabold text-[#111827] flex items-center gap-2">
-              <BellRing className="w-5 h-5 text-[#FF5F38]" /> Real-time Institutional Activity Feed
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Live updates on student registrations, team formations, mentor assignments, and reviewer evaluations.
-            </p>
+        <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm space-y-6">
+          {/* Header Box with Simple Design and Stat Badges */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#EADBD0] pb-5">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+                  <BellRing className="w-3.5 h-3.5 text-emerald-600" />
+                  System Audit
+                </span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Live Activity Stream</span>
+              </div>
+              <h2 className="text-xl font-black text-[#111827] flex items-center gap-2 mt-1">
+                <BellRing className="w-6 h-6 text-[#FF5F38]" /> Real-time Institutional Activity Feed
+              </h2>
+              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+                Live chronological updates on student registrations, team formations, mentor assignments, and reviewer evaluations.
+              </p>
+            </div>
+
+            {/* Stats badges */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-center min-w-[85px]">
+                <div className="text-base font-black font-mono text-[#111827]">{(data.notifications || []).length}</div>
+                <div className="text-[10px] font-bold text-slate-500">Activities</div>
+              </div>
+              <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl text-center min-w-[85px]">
+                <div className="text-base font-black font-mono text-emerald-700">{data.teams.length}</div>
+                <div className="text-[10px] font-bold text-emerald-600">Active Teams</div>
+              </div>
+            </div>
           </div>
 
           <div className="space-y-3">
@@ -3904,6 +4110,230 @@ export default function CoordinatorPortal() {
         </div>
       )}
 
+
+      {/* ========================================================================= */}
+      {/* SECTION 9: STUDENT QUERIES & DOUBTS                                      */}
+      {/* ========================================================================= */}
+      {activeTab === 'queries' && (() => {
+        const allQueries = data.studentQueries || [];
+        const filteredQueries = allQueries.filter(q => {
+          const matchesStatus = queryStatusFilter === 'ALL' || q.status === queryStatusFilter;
+          const searchLower = querySearchTerm.toLowerCase();
+          const matchesSearch =
+            !querySearchTerm ||
+            (q.subject && q.subject.toLowerCase().includes(searchLower)) ||
+            (q.studentName && q.studentName.toLowerCase().includes(searchLower)) ||
+            (q.teamName && q.teamName.toLowerCase().includes(searchLower)) ||
+            (q.studentEmail && q.studentEmail.toLowerCase().includes(searchLower));
+          return matchesStatus && matchesSearch;
+        });
+
+        const pendingCount = allQueries.filter(q => q.status === 'PENDING').length;
+        const resolvedCount = allQueries.filter(q => q.status === 'RESOLVED').length;
+
+        return (
+          <div className="space-y-6">
+            {/* Header Box with Simple Design and Stat Badges */}
+            <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold uppercase bg-sky-100 text-sky-800 border border-sky-200 flex items-center gap-1">
+                      <MessageSquareQuote className="w-3.5 h-3.5 text-sky-600" />
+                      Student Helpdesk
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Doubt Resolution</span>
+                  </div>
+                  <h2 className="text-xl font-black text-[#111827] flex items-center gap-2 mt-1">
+                    <MessageSquareQuote className="w-6 h-6 text-[#FF5F38]" /> Student Queries &amp; Doubts
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+                    Review and respond to technical doubts, project questions, and administrative inquiries submitted by students across cohorts.
+                  </p>
+                </div>
+
+                {/* Stats badges */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-center min-w-[85px]">
+                    <div className="text-base font-black font-mono text-[#111827]">{allQueries.length}</div>
+                    <div className="text-[10px] font-bold text-slate-500">Total Doubts</div>
+                  </div>
+                  <div className="px-3 py-2 bg-amber-50 border border-amber-200 rounded-2xl text-center min-w-[85px]">
+                    <div className="text-base font-black font-mono text-amber-700">{pendingCount}</div>
+                    <div className="text-[10px] font-bold text-amber-600">Pending</div>
+                  </div>
+                  <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl text-center min-w-[85px]">
+                    <div className="text-base font-black font-mono text-emerald-700">{resolvedCount}</div>
+                    <div className="text-[10px] font-bold text-emerald-600">Resolved</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Filter and Search Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-2 bg-white p-1 rounded-2xl border border-[#EADBD0]">
+                {['ALL', 'PENDING', 'RESOLVED'].map(st => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setQueryStatusFilter(st)}
+                    className={`px-4 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      queryStatusFilter === st
+                        ? 'bg-[#FF5F38] text-white shadow-xs'
+                        : 'text-slate-600 hover:text-[#111827]'
+                    }`}
+                  >
+                    {st === 'ALL' ? 'All Doubts' : st === 'PENDING' ? 'Pending' : 'Resolved'}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative max-w-xs w-full">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search doubts by student, team, or subject..."
+                  value={querySearchTerm}
+                  onChange={(e) => setQuerySearchTerm(e.target.value)}
+                  className="w-full bg-white border border-[#EADBD0] rounded-2xl pl-9 pr-4 py-2 text-xs text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+                />
+              </div>
+            </div>
+
+            {/* Doubts List */}
+            <div className="space-y-4">
+              {filteredQueries.length === 0 ? (
+                <div className="bg-white border border-[#EADBD0] rounded-3xl p-12 text-center">
+                  <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
+                    <MessageSquareQuote className="w-6 h-6" />
+                  </div>
+                  <h4 className="text-sm font-bold text-[#111827]">No Student Doubts Found</h4>
+                  <p className="text-xs text-slate-500 mt-1">There are currently no queries matching your search filter.</p>
+                </div>
+              ) : (
+                filteredQueries.map(q => {
+                  const isPending = q.status === 'PENDING';
+                  const replyText = queryReplyTexts[q.id] || '';
+
+                  return (
+                    <div
+                      key={q.id}
+                      className={`bg-white rounded-3xl border transition shadow-xs overflow-hidden ${
+                        isPending ? 'border-amber-300 ring-2 ring-amber-200/50' : 'border-[#EADBD0]'
+                      }`}
+                    >
+                      {/* Top Info Bar */}
+                      <div className="p-5 border-b border-[#EADBD0] bg-gradient-to-r from-[#FAF2EC]/50 to-white flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-2xl bg-[#0A1628] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                            {q.studentName ? q.studentName.charAt(0).toUpperCase() : 'S'}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h4 className="text-xs font-black text-[#111827]">{q.studentName}</h4>
+                              {q.teamName && (
+                                <span className="px-2 py-0.5 rounded-md bg-[#FF5F38]/10 text-[#FF5F38] text-[10px] font-bold border border-[#FF5F38]/20">
+                                  {q.teamName}
+                                </span>
+                              )}
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                {new Date(q.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3 text-[11px] text-slate-500 mt-0.5 flex-wrap">
+                              <span>Email: {q.studentEmail}</span>
+                              {q.studentPhone && <span>Phone: {q.studentPhone}</span>}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 self-start md:self-center">
+                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-extrabold uppercase border flex items-center gap-1 ${
+                            isPending
+                              ? 'bg-amber-100 text-amber-800 border-amber-200'
+                              : 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                          }`}>
+                            {isPending ? '⏳ Awaiting Reply' : '✓ Resolved'}
+                          </span>
+                          {isPending && (
+                            <button
+                              type="button"
+                              onClick={() => handleCoordinatorResolveQuery(q.id)}
+                              className="px-3 py-1 bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition cursor-pointer"
+                            >
+                              Mark Resolved
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Doubt Question Content */}
+                      <div className="p-5 space-y-4">
+                        <div>
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                            Subject: <span className="text-[#111827] normal-case font-black text-xs">{q.subject}</span>
+                          </div>
+                          <p className="text-xs text-slate-700 leading-relaxed bg-[#FAF2EC]/50 p-3.5 rounded-2xl border border-[#EADBD0]/60">
+                            {q.message}
+                          </p>
+                        </div>
+
+                        {/* Existing Replies Thread */}
+                        {q.replies && q.replies.length > 0 && (
+                          <div className="space-y-2.5 pt-1">
+                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+                              Official Feedback &amp; Responses ({q.replies.length})
+                            </span>
+                            {q.replies.map((rep, rIdx) => (
+                              <div key={rIdx} className="p-3 bg-emerald-50/60 rounded-2xl border border-emerald-100 space-y-1">
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span className="font-extrabold text-emerald-900 flex items-center gap-1">
+                                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                                    {rep.responderName} ({rep.responderRole})
+                                  </span>
+                                  <span className="text-[10px] text-slate-400 font-mono">
+                                    {new Date(rep.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-slate-700">{rep.message}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Coordinator Reply Box */}
+                        <div className="pt-2 flex flex-col sm:flex-row gap-2">
+                          <input
+                            type="text"
+                            placeholder="Type official coordinator reply to this doubt..."
+                            value={replyText}
+                            onChange={(e) => setQueryReplyTexts(prev => ({ ...prev, [q.id]: e.target.value }))}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleCoordinatorSendReply(q.id);
+                              }
+                            }}
+                            className="flex-1 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl px-3.5 py-2 text-xs text-[#111827] placeholder-slate-400 focus:outline-none focus:border-[#FF5F38]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleCoordinatorSendReply(q.id)}
+                            className="px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                          >
+                            <Send className="w-3.5 h-3.5" /> Send Reply
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
