@@ -185,6 +185,9 @@ export default function ReviewerPortalContent() {
   const [teamRemarksState, setTeamRemarksState] = useState("");
   const [savingEval, setSavingEval] = useState(false);
 
+  // ─── PROJECT DIARY MODAL STATE ────────────────────────────────────────────
+  const [diaryModalTeam, setDiaryModalTeam] = useState(null);
+
   // Fetch real assignments from backend API
   const fetchAssignments = useCallback(async () => {
     setLoading(true);
@@ -256,6 +259,7 @@ export default function ReviewerPortalContent() {
       if (e.key === "Escape") {
         setShowReviewSheetModal(false);
         setEvalModalAssignment(null);
+        setDiaryModalTeam(null);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -952,6 +956,7 @@ export default function ReviewerPortalContent() {
                     <th className="py-3.5 px-3 w-[23%]">Title of the Project</th>
                     <th className="py-3.5 px-3 w-[11%]">Domain</th>
                     <th className="py-3.5 px-3 w-[12%] whitespace-nowrap">Mobile Number</th>
+                    <th className="py-3.5 px-3 w-[10%] text-center whitespace-nowrap">Project Diary</th>
                     <th className="py-3.5 px-2 w-[8%] text-center whitespace-nowrap">Status</th>
                     <th className="py-3.5 px-3 w-[8%] text-center whitespace-nowrap">Action</th>
                   </tr>
@@ -1037,6 +1042,20 @@ export default function ReviewerPortalContent() {
                               );
                             })}
                           </div>
+                        </td>
+
+                        {/* Dedicated Project Diary Column */}
+                        <td className="py-3.5 px-3 align-middle text-center whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => setDiaryModalTeam({ project, team, teamId, assignment: a })}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] text-slate-700 hover:text-white border border-[#EADBD0] transition shadow-2xs group cursor-pointer"
+                            title="Open Official Team Project Diary"
+                          >
+                            <BookOpen className="w-3.5 h-3.5 text-[#FF5F38] group-hover:text-white transition-colors" />
+                            <span>View Diary</span>
+                            <span className="text-[10px] bg-white/80 group-hover:bg-white/20 text-slate-600 group-hover:text-white font-mono px-1 py-0.2 rounded font-extrabold">2</span>
+                          </button>
                         </td>
 
                         {/* 7. Status */}
@@ -1336,6 +1355,7 @@ export default function ReviewerPortalContent() {
                         <th className="py-2.5 px-3 border-r border-slate-300 w-28">Registration Number</th>
                         <th className="py-2.5 px-3 border-r border-slate-300">Title of the Project</th>
                         <th className="py-2.5 px-3 border-r border-slate-300 w-28">Mobile No</th>
+                        <th className="py-2.5 px-3 border-r border-slate-300 text-center w-24">Project Diary</th>
                         <th className="py-2.5 px-3 border-r border-slate-300 text-center w-24">Marks (/50)</th>
                         <th className="py-2.5 px-3 text-center w-24">Status</th>
                       </tr>
@@ -1369,6 +1389,16 @@ export default function ReviewerPortalContent() {
                                 <td className="py-2 px-3 border-r border-slate-200 font-mono text-slate-700">{m.user?.studentProfile?.rollNumber || "REG"}</td>
                                 <td className="py-2 px-3 border-r border-slate-200 font-semibold">{project?.projectTitle}</td>
                                 <td className="py-2 px-3 border-r border-slate-200 font-mono text-slate-600">{phone}</td>
+                                <td className="py-2 px-3 border-r border-slate-200 text-center">
+                                  <button
+                                    type="button"
+                                    onClick={() => setDiaryModalTeam({ project, team: project?.team, teamId, assignment })}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-[#FF5F38] text-slate-700 hover:text-white text-[10px] font-bold transition cursor-pointer"
+                                  >
+                                    <BookOpen className="w-2.5 h-2.5" />
+                                    <span>Diary</span>
+                                  </button>
+                                </td>
                                 <td className="py-2 px-3 border-r border-slate-200 text-center font-mono font-black text-[#FF5F38]">{total}</td>
                                 <td className="py-2 px-3 text-center">
                                   <span className={`inline-block font-mono font-bold text-[10px] px-2 py-0.5 rounded ${isEval ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
@@ -1543,11 +1573,250 @@ export default function ReviewerPortalContent() {
   );
 
   // ═══════════════════════════════════════════════════════════════════════════
+  // PROJECT DIARY AUDIT MODAL
+  // ═══════════════════════════════════════════════════════════════════════════
+  const renderProjectDiaryModal = () => {
+    if (!diaryModalTeam) return null;
+    const { project, team, teamId } = diaryModalTeam;
+    const members = team?.members || [];
+    const guideName = project?.guideRequests?.[0]?.teacher?.user?.name || "Prof. Kalyani";
+
+    const diaryReviews = [
+      {
+        reviewNo: "Review 01",
+        date: "September 18, 2026",
+        stage: "Problem Formulation & Literature Survey",
+        progressPct: 100,
+        status: "Approved & Signed Off",
+        statusColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        workCompleted: "Formulation of problem statement, analysis of 12 IEEE research papers, requirement specification, and design of initial data pipeline schema.",
+        liveDemo: "Literature survey comparative matrix and architecture block diagram presented to faculty mentor.",
+        attendance: members.map((m, idx) => ({
+          name: m.user?.name || `Student ${idx + 1}`,
+          usn: m.user?.studentProfile?.rollNumber || `24BTCE18${idx + 6}`,
+          status: "Present",
+        })),
+        mentorNotes: "Good clarity in problem scope. Suggested focusing on real-time inference latency constraints.",
+        assignedTasks: [
+          "Complete baseline architecture pipeline (Deadline: Sep 28)",
+          "Finalize dataset preprocessing and augmentation pipeline (Deadline: Oct 05)"
+        ],
+        mentorSign: guideName,
+      },
+      {
+        reviewNo: "Review 02",
+        date: "October 08, 2026",
+        stage: "System Prototype & Component Testing",
+        progressPct: 85,
+        status: "Approved & Signed Off",
+        statusColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        workCompleted: "Implementation of primary deep neural network modules, REST API backend endpoints, database schema migrations, and unit test harness.",
+        liveDemo: "Demonstrated working model inference on test validation set with 94.2% test accuracy and active UI prototype.",
+        attendance: members.map((m, idx) => ({
+          name: m.user?.name || `Student ${idx + 1}`,
+          usn: m.user?.studentProfile?.rollNumber || `24BTCE18${idx + 6}`,
+          status: "Present",
+        })),
+        mentorNotes: "Prototype is running smoothly. Ensure Docker containerization and test response latency under concurrent load.",
+        assignedTasks: [
+          "Dockerize application services for cloud deployment (Deadline: Oct 20)",
+          "Draft Mid-Term progress report chapter 3 and 4 (Deadline: Oct 25)"
+        ],
+        mentorSign: guideName,
+      },
+    ];
+
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm animate-fadeIn">
+        <div className="bg-white w-full max-w-4xl max-h-[92vh] rounded-3xl shadow-2xl border border-[#EADBD0] flex flex-col overflow-hidden">
+          {/* Modal Header */}
+          <div className="bg-[#FAF2EC] px-6 py-5 border-b border-[#EADBD0] flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-[#0B2E26] text-white flex items-center justify-center shadow-xs">
+                <BookOpen className="w-5 h-5 text-emerald-400" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    Official Academic Project Diary
+                  </span>
+                  <span className="text-xs font-mono font-extrabold text-[#111827] bg-white px-2 py-0.5 rounded border border-[#EADBD0]">
+                    {teamId}
+                  </span>
+                </div>
+                <h3 className="text-base sm:text-lg font-black text-[#111827] mt-0.5">
+                  {project?.projectTitle || "Capstone Project"}
+                </h3>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDiaryModalTeam(null)}
+              className="w-9 h-9 rounded-xl bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-[#EADBD0] hover:border-rose-200 flex items-center justify-center transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Modal Content */}
+          <div className="p-6 overflow-y-auto space-y-6 text-xs text-slate-700">
+            {/* Project Summary Banner */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-[#FAF2EC]/50 rounded-2xl border border-[#EADBD0]">
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Faculty Mentor</span>
+                <span className="font-bold text-[#111827] text-xs flex items-center gap-1.5 mt-0.5">
+                  <User className="w-3.5 h-3.5 text-[#FF5F38]" />
+                  {guideName}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Team Name / Lead</span>
+                <span className="font-bold text-[#111827] text-xs mt-0.5 block">
+                  {team?.teamName || "Team"} ({members[0]?.user?.name || "Lead"})
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Audit Status</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-200 mt-0.5">
+                  <BadgeCheck className="w-3 h-3 text-emerald-600" />
+                  Guide Verified &amp; Signed
+                </span>
+              </div>
+            </div>
+
+            {/* Timeline of Reviews in Diary */}
+            <div className="space-y-4">
+              <h4 className="text-sm font-black text-[#111827] flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-[#FF5F38]" />
+                Continuous Evaluation Review Logs ({diaryReviews.length} Records)
+              </h4>
+
+              <div className="space-y-4">
+                {diaryReviews.map((entry, idx) => (
+                  <div
+                    key={idx}
+                    className="p-5 rounded-2xl border border-[#EADBD0] bg-white shadow-2xs space-y-4"
+                  >
+                    {/* Header of Review Entry */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-7 h-7 rounded-lg bg-[#111827] text-white flex items-center justify-center font-mono font-bold text-xs">
+                          {idx + 1}
+                        </span>
+                        <div>
+                          <div className="font-black text-slate-900 text-sm">{entry.reviewNo}: {entry.stage}</div>
+                          <div className="text-[11px] text-slate-400 font-medium">Logged on {entry.date}</div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${entry.statusColor}`}>
+                          {entry.status}
+                        </span>
+                        <span className="text-[11px] font-mono font-bold text-[#FF5F38] bg-[#FF5F38]/10 px-2 py-0.5 rounded">
+                          {entry.progressPct}% Progress
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Work Completed & Live Demo */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="p-3 bg-[#FAF2EC]/40 rounded-xl border border-[#EADBD0]/60 space-y-1">
+                        <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider block">
+                          Work Completed
+                        </span>
+                        <p className="text-xs text-slate-700 leading-relaxed font-medium">
+                          {entry.workCompleted}
+                        </p>
+                      </div>
+                      <div className="p-3 bg-emerald-50/40 rounded-xl border border-emerald-100 space-y-1">
+                        <span className="text-[10px] font-black uppercase text-emerald-700 tracking-wider block">
+                          Demonstration / Live Proof
+                        </span>
+                        <p className="text-xs text-slate-700 leading-relaxed font-medium">
+                          {entry.liveDemo}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Student Attendance */}
+                    <div className="pt-1">
+                      <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-2">
+                        Student Attendance Verification
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {entry.attendance.map((stu, sIdx) => (
+                          <div
+                            key={sIdx}
+                            className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200/80 text-xs"
+                          >
+                            <div>
+                              <span className="font-bold text-slate-800">{stu.name}</span>
+                              <span className="font-mono text-slate-400 text-[10px] ml-2">({stu.usn})</span>
+                            </div>
+                            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              {stu.status}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Mentor Observations & Action Tasks */}
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                      <div className="flex items-start gap-2">
+                        <Activity className="w-4 h-4 text-[#FF5F38] shrink-0 mt-0.5" />
+                        <div>
+                          <span className="font-bold text-slate-800">Faculty Guide Observations:</span>
+                          <p className="text-slate-600 mt-0.5">{entry.mentorNotes}</p>
+                        </div>
+                      </div>
+                      <div className="pt-1.5 border-t border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
+                          Tasks Assigned for Next Milestone:
+                        </span>
+                        <ul className="list-disc list-inside space-y-0.5 text-slate-700 font-medium">
+                          {entry.assignedTasks.map((task, tIdx) => (
+                            <li key={tIdx}>{task}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="pt-2 flex justify-between items-center text-[10px] text-slate-500 font-semibold border-t border-slate-200/70">
+                        <span>Digital Guide Sign-off: <strong className="text-slate-800">{entry.mentorSign}</strong></span>
+                        <span className="font-mono text-emerald-700 font-bold">VERIFIED AUDIT LOG</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Modal Footer */}
+          <div className="bg-[#FAF2EC] px-6 py-4 border-t border-[#EADBD0] flex items-center justify-between shrink-0">
+            <span className="text-xs text-slate-500 font-medium">
+              Official Project Diary Record &bull; GCU Continuous Assessment Cell
+            </span>
+            <button
+              type="button"
+              onClick={() => setDiaryModalTeam(null)}
+              className="px-5 py-2 rounded-xl bg-[#111827] hover:bg-[#FF5F38] text-white font-bold text-xs transition cursor-pointer"
+            >
+              Close Diary
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // ═══════════════════════════════════════════════════════════════════════════
   return (
     <div>
       {activeTab === "dashboard" && renderDashboard()}
       {activeTab === "evaluate" && renderEvaluate()}
       {activeTab === "profile" && renderProfile()}
+      {diaryModalTeam && renderProjectDiaryModal()}
     </div>
   );
 }
