@@ -20,8 +20,7 @@ import {
   UserCheck,
   Calendar,
   Lightbulb,
-  FileText,
-  Search
+  FileText
 } from "lucide-react";
 import { NotificationDrawer } from "@/components/common/NotificationDrawer";
 import { DevMailboxModal } from "@/components/common/DevMailboxModal";
@@ -165,7 +164,7 @@ export default function AppPortalLayout({
         
         {/* NEW TOP HEADER */}
         <header className="sticky top-0 z-40 bg-[#FAF2EC]/95 backdrop-blur-md py-4 px-6 md:px-10 flex items-center justify-between">
-          <div className="flex items-center gap-4 flex-1">
+          <div className="flex items-center gap-4">
              {/* Mobile Menu Toggle */}
              <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -173,16 +172,6 @@ export default function AppPortalLayout({
               >
                 {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
               </button>
-
-             {/* Search Bar */}
-             <div className="hidden md:flex relative max-w-lg w-full">
-               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-               <input 
-                 type="text" 
-                 placeholder="Search teams, mentors, notices..." 
-                 className="w-full bg-slate-100/80 border border-slate-200 rounded-full pl-11 pr-4 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition-all"
-               />
-             </div>
           </div>
 
           <div className="flex items-center gap-6">
