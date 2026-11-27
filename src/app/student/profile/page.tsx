@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
+import { useApp } from "@/context/AppContext";
 import {
   User,
   Mail,
@@ -11,79 +12,66 @@ import {
   Building2,
   Github,
   Linkedin,
-  Sparkles,
+  Phone,
+  Pencil,
   Save,
-  CheckCircle2,
-  Plus,
+  Check,
   X,
   ExternalLink,
-  Info,
-  FileText,
-  Check,
-  FileUp,
-  File,
+  Plus,
+  Sparkles,
+  Camera,
   Calendar,
-  ChevronDown
+  BookOpen,
+  ShieldCheck
 } from "lucide-react";
 
 export default function StudentProfilePage() {
   const { user, refreshUser } = useAuth();
   const { showToast } = useNotification();
+  const { data, updateStudentProfile } = useApp();
 
+  const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // Form Fields
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [rollNumber, setRollNumber] = useState("");
   const [semester, setSemester] = useState(6);
   const [department, setDepartment] = useState("Computer Science & Engineering");
+  const [academicYear, setAcademicYear] = useState("2025 - 2026");
   const [bio, setBio] = useState("");
   const [github, setGithub] = useState("");
   const [linkedin, setLinkedin] = useState("");
   const [skills, setSkills] = useState<string[]>([]);
   const [newSkillInput, setNewSkillInput] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(null);
 
-  const mockSemester6Papers = [
-    { id: "p1", title: "Blockchain based E-Voting System" },
-    { id: "p2", title: "IoT Smart Home Automation Security" },
-    { id: "p3", title: "Machine Learning for Crop Prediction" },
-    { id: "p4", title: "Automated Traffic Management using Computer Vision" },
-    { id: "p5", title: "Decentralized File Storage Network" }
-  ];
-
-  const [selectedPaper, setSelectedPaper] = useState("");
-  const [review1Date, setReview1Date] = useState("");
-  const [review1Faculty, setReview1Faculty] = useState("");
-  const [review2Date, setReview2Date] = useState("");
-  const [review2Faculty, setReview2Faculty] = useState("");
-  const [projectTitle, setProjectTitle] = useState("");
-  const [projectGuide, setProjectGuide] = useState("");
-  const [projectStatus, setProjectStatus] = useState("Not Started");
-  const [projectDescription, setProjectDescription] = useState("");
-  const [uploads, setUploads] = useState<Record<string, string>>({});
-
-  const handleFileUpload = (docType: string) => {
-    setUploads(prev => ({ ...prev, [docType]: `${docType.toLowerCase().replace(/ /g, '_')}.pdf` }));
-  };
-
-  // Sync form state when user changes
+  // Populate data on load
   useEffect(() => {
-    if (user) {
-      setName(user.name || "");
-      if (user.studentProfile) {
-        setSemester(user.studentProfile.semester || 6);
-        setDepartment(user.studentProfile.department || "Computer Science & Engineering");
-        setBio(user.studentProfile.bio || "");
-        setGithub(user.studentProfile.github || "");
-        setLinkedin(user.studentProfile.linkedin || "");
-        setSkills(user.studentProfile.skills || []);
+    const studentData = data?.studentProfile;
+    const authProfile = user?.studentProfile;
 
-        const complete = user.studentProfile.github && user.studentProfile.linkedin;
-        setIsEditing(!complete);
-      } else {
-        setIsEditing(true);
-      }
-    }
-  }, [user]);
+    setName(user?.name || studentData?.fullName || "Kalyani");
+    setEmail(user?.email || studentData?.email || "24btce186@gcu.edu.in");
+    setPhone(user?.phoneNumber || studentData?.phone || "+91 98765 43210");
+    setRollNumber(authProfile?.rollNumber || studentData?.registerNo || "24BTCE186");
+    setSemester(authProfile?.semester || (typeof studentData?.semester === 'number' ? studentData.semester : 6));
+    setDepartment(authProfile?.department || studentData?.department || "Computer Science & Engineering");
+    setAcademicYear(studentData?.academicYear || "2025 - 2026");
+    setBio(authProfile?.bio || studentData?.bio || "Final year engineering student focusing on distributed architectures, secure verifiable computation, and intelligent cloud systems.");
+    setGithub(authProfile?.github || "https://github.com/kalyani-capstone");
+    setLinkedin(authProfile?.linkedin || "https://linkedin.com/in/kalyani-engineering");
+
+    const initialSkills = Array.isArray(authProfile?.skills)
+      ? authProfile.skills
+      : (typeof authProfile?.skills === 'string' ? JSON.parse(authProfile.skills || '[]') : ["React", "Next.js", "Python", "PostgreSQL", "Docker", "Tailwind CSS"]);
+    setSkills(initialSkills.length > 0 ? initialSkills : ["React", "Next.js", "Python", "PostgreSQL", "Docker", "Tailwind CSS"]);
+
+    setProfileImage(authProfile?.profilePicture || studentData?.photo || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80");
+  }, [user, data?.studentProfile]);
 
   const handleAddSkill = (skillToAdd?: string) => {
     const val = (skillToAdd || newSkillInput).trim();
@@ -97,332 +85,488 @@ export default function StudentProfilePage() {
     setSkills(skills.filter((s) => s !== skillToRemove));
   };
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveProfile = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setSaving(true);
 
     try {
-      const res = await fetch("/api/profile", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          semester,
-          department,
-          bio,
-          github,
-          linkedin,
-          skills,
-          profilePicture: profileImage || undefined,
-        }),
-      });
-
-      const data = await res.json();
-      if (res.ok) {
-        showToast("Profile successfully updated and synced!", "success");
+      // 1. Update backend DB if authenticated
+      if (user) {
+        await fetch("/api/profile", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            semester,
+            department,
+            bio,
+            github,
+            linkedin,
+            skills,
+            phone,
+            profilePicture: profileImage || undefined,
+          }),
+        });
         await refreshUser();
-        setIsEditing(false);
-      } else {
-        showToast(data.error || "Failed to update profile", "error");
       }
+
+      // 2. Synchronize to AppContext & localStorage
+      if (updateStudentProfile) {
+        updateStudentProfile({
+          fullName: name,
+          email,
+          phone,
+          department,
+          semester: `${semester}th Semester`,
+          academicYear,
+          photo: profileImage || undefined,
+          bio
+        });
+      }
+
+      showToast("Student profile updated successfully!", "success");
+      setIsEditing(false);
     } catch (err) {
-      showToast("Network error saving profile", "error");
+      showToast("Error updating profile. Please try again.", "error");
     } finally {
       setSaving(false);
     }
   };
 
   const popularSkills = [
-    "Python",
-    "React",
-    "Next.js",
-    "Node.js",
-    "PyTorch",
-    "TensorFlow",
-    "Docker",
-    "FastAPI",
-    "PostgreSQL",
-    "Embedded C",
-    "IoT",
-    "Cybersecurity",
-    "Rust",
-    "Go",
-    "Kubernetes",
-    "Figma",
+    "Python", "React", "Next.js", "Node.js", "TypeScript", "PostgreSQL", 
+    "Docker", "PyTorch", "TensorFlow", "FastAPI", "Cybersecurity", "Cloud Computing"
   ];
 
   return (
-    <div className="max-w-4xl mx-auto flex flex-col gap-5 animate-fadeIn">
-      {/* Header Banner */}
-      <div className="p-6 bg-white border border-slate-200 hover:border-[#5044e4] transition-colors rounded-3xl flex flex-col sm:flex-row gap-6 shadow-sm hover:shadow-md cursor-default">
-        {/* Profile Avatar Corner */}
-        <div className="relative shrink-0 flex self-start sm:self-center">
-          <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full border-4 sm:border-[6px] border-white shadow-sm overflow-hidden bg-slate-100">
-             <img src={profileImage || user?.studentProfile?.profilePicture || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80"} alt="Profile" className="w-full h-full object-cover object-top" />
+    <div className="max-w-4xl mx-auto space-y-6 pb-12 animate-fadeIn font-sans text-[#111827]">
+      
+      {/* ========================================================================= */}
+      {/* 1. CENTERED PROFILE HEADER CARD                                           */}
+      {/* ========================================================================= */}
+      <div className="bg-white border border-[#EADBD0] rounded-3xl p-8 sm:p-10 shadow-sm relative text-center overflow-hidden">
+        {/* Subtle Warm Cream / Peach Gradient Accent */}
+        <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-[#FFDAC5]/50 to-transparent pointer-events-none" />
+
+        {/* Top-Right Edit Profile Button */}
+        <div className="absolute top-6 right-6 z-20">
+          {!isEditing ? (
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className="px-4 py-2 bg-white hover:bg-slate-50 text-[#0B2E26] font-bold text-xs sm:text-sm rounded-xl border border-[#EADBD0] shadow-sm hover:shadow-md transition-all flex items-center gap-2 cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5 text-[#FF5F38]" />
+              <span>Edit Profile</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsEditing(false)}
+                className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSaveProfile()}
+                disabled={saving}
+                className="px-4 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {saving ? (
+                  <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
+                <span>Save</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Center Photo */}
+        <div className="relative mx-auto w-32 h-32 sm:w-36 sm:h-36 z-10 mt-2">
+          <div className="w-full h-full rounded-full border-4 border-white shadow-xl overflow-hidden ring-4 ring-[#FF5F38]/20 bg-slate-100 mx-auto">
+            <img
+              src={profileImage || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80"}
+              alt={name}
+              className="w-full h-full object-cover object-top"
+            />
           </div>
+
+          {/* Change Photo Overlay if Editing */}
           {isEditing && (
-            <label className="absolute bottom-2 right-1 sm:bottom-2 sm:right-2 flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 bg-white border border-slate-200 rounded-full shadow-sm hover:bg-slate-50 transition-colors cursor-pointer z-10" title="Upload New Photo">
-              <User className="w-5 h-5 sm:w-6 sm:h-6 text-[#5044e4]" />
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => {
-                 if (e.target.files && e.target.files[0]) {
-                   const file = e.target.files[0];
-                   const reader = new FileReader();
-                   reader.onloadend = () => {
-                     setProfileImage(reader.result as string);
-                     showToast("Profile photo selected for upload", "success");
-                   };
-                   reader.readAsDataURL(file);
-                 }
-              }} />
+            <label
+              className="absolute bottom-1 right-1 flex items-center justify-center w-10 h-10 bg-[#FF5F38] hover:bg-[#E54D26] text-white rounded-full shadow-lg border-2 border-white cursor-pointer transition transform hover:scale-105 z-20"
+              title="Upload New Photo"
+            >
+              <Camera className="w-4 h-4" />
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files && e.target.files[0]) {
+                    const file = e.target.files[0];
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                      setProfileImage(reader.result as string);
+                      showToast("Profile photo selected for upload", "success");
+                    };
+                    reader.readAsDataURL(file);
+                  }
+                }}
+              />
             </label>
           )}
         </div>
 
-        <div className="flex-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-[13px] font-bold text-[#5044e4] mb-1">
-              <span>👋 Welcome back,</span>
-            </div>
-            <h1 className="text-[28px] font-extrabold text-[#111827] tracking-tight">Student Profile</h1>
-            <p className="text-[13px] text-slate-500 mt-1.5 max-w-md">
-              Manage your academic information, profile and showcase your skills all in one place.
-            </p>
-          </div>
+        {/* Center Name */}
+        <h1 className="text-2xl sm:text-3xl font-black text-[#111827] mt-5 relative z-10 tracking-tight">
+          {name}
+        </h1>
 
-          <div className="p-4 bg-[#f6f5ff] rounded-2xl flex items-center gap-4 max-w-md text-[13px] text-slate-700 shadow-sm border border-[#ebe8ff]/50">
-            <div className="p-2.5 bg-[#ebe8ff] rounded-full shrink-0">
-              <GraduationCap className="w-5 h-5 text-[#5044e4]" />
-            </div>
-            <span className="font-medium leading-relaxed">
-              Keep your academic, professional and personal details up to date for a better learning and placement experience.
-            </span>
-          </div>
+        {/* Center Email */}
+        <div className="flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 mt-1 relative z-10 font-mono">
+          <Mail className="w-4 h-4 text-[#FF5F38]" />
+          <span>{email}</span>
         </div>
+
+        {/* Center Badges */}
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-4 relative z-10">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FF5F38]/10 text-[#FF5F38] border border-[#FF5F38]/20">
+            <GraduationCap className="w-3.5 h-3.5" />
+            <span>Student Leader</span>
+          </span>
+
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
+            <Hash className="w-3.5 h-3.5 text-slate-400" />
+            <span>USN: {rollNumber}</span>
+          </span>
+
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <Building2 className="w-3.5 h-3.5 text-emerald-600" />
+            <span>{department} &bull; Semester {semester}</span>
+          </span>
+        </div>
+
+        {/* Center Social Links (if present) */}
+        {(github || linkedin) && !isEditing && (
+          <div className="flex items-center justify-center gap-4 mt-5 relative z-10">
+            {github && (
+              <a
+                href={github.startsWith("http") ? github : `https://${github}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-50 hover:bg-[#0B2E26] text-slate-700 hover:text-white border border-slate-200 text-xs font-bold transition shadow-xs"
+              >
+                <Github className="w-3.5 h-3.5" />
+                <span>GitHub</span>
+                <ExternalLink className="w-3 h-3 opacity-60" />
+              </a>
+            )}
+            {linkedin && (
+              <a
+                href={linkedin.startsWith("http") ? linkedin : `https://${linkedin}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-50 hover:bg-[#0284C7] text-slate-700 hover:text-white border border-slate-200 text-xs font-bold transition shadow-xs"
+              >
+                <Linkedin className="w-3.5 h-3.5" />
+                <span>LinkedIn</span>
+                <ExternalLink className="w-3 h-3 opacity-60" />
+              </a>
+            )}
+          </div>
+        )}
       </div>
 
-      {!isEditing && (
-        <div className="flex justify-end z-10 relative -my-1">
-          <button onClick={() => setIsEditing(true)} className="px-5 py-2 hover:bg-slate-100 border border-slate-200 bg-white text-slate-700 font-bold rounded-xl text-sm transition shadow-sm flex items-center gap-2">
-             Edit Profile
-          </button>
-        </div>
-      )}
-
-      {isEditing ? (
-      <form onSubmit={handleSaveProfile} className="p-6 md:p-8 bg-white border border-slate-200 hover:border-[#5044e4] transition-colors rounded-3xl shadow-sm hover:shadow-md cursor-default flex flex-col gap-8">
-        {/* Section 1: Basic Academic Information */}
-        <div className="space-y-5">
-          <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <User className="w-4 h-4 text-indigo-500" />
-            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              1. Basic Academic Information
-            </h2>
+      {/* ========================================================================= */}
+      {/* 2. DOWN THE DETAILS OF IT (Academic, Contact, Profiles, Bio, Skills)       */}
+      {/* ========================================================================= */}
+      <form onSubmit={handleSaveProfile} className="space-y-6">
+        
+        {/* Section A: Academic & Institutional Information */}
+        <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
+          <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-6">
+            <div className="w-8 h-8 rounded-xl bg-[#FF5F38]/10 text-[#FF5F38] flex items-center justify-center">
+              <GraduationCap className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-[#111827]">Academic &amp; Institutional Details</h2>
+              <p className="text-xs text-slate-500">Official university registration and enrolment information</p>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Full Name
-              </label>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Full Name</label>
               <input
                 type="text"
-                required
+                disabled={!isEditing}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 text-sm focus:outline-none focus:border-[#5044e4] focus:ring-1 focus:ring-[#5044e4] transition shadow-sm"
+                className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Roll Number / USN (Institutional Identifier)
-              </label>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Roll Number / USN</label>
               <div className="relative">
                 <Hash className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="text"
                   disabled
-                  value={user?.studentProfile?.rollNumber || "1MS21CS001"}
-                  className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-sm font-mono cursor-not-allowed"
+                  value={rollNumber}
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-600 cursor-not-allowed"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                College Email (Verified)
-              </label>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">College Email Address</label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="email"
                   disabled
-                  value={user?.email || ""}
-                  className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-sm font-mono cursor-not-allowed"
+                  value={email}
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-600 cursor-not-allowed"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Current Semester
-              </label>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Phone Number</label>
               <div className="relative">
-                <GraduationCap className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <select
-                  value={semester}
-                  onChange={(e) => setSemester(parseInt(e.target.value, 10))}
-                  className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 text-sm focus:outline-none focus:border-[#5044e4] focus:ring-1 focus:ring-[#5044e4] transition shadow-sm"
-                >
-                  <option value={5}>Semester 5 (Mini Project)</option>
-                  <option value={6}>Semester 6 (Academic Project)</option>
-                  <option value={7}>Semester 7 (Major Project - Phase 1)</option>
-                  <option value={8}>Semester 8 (Final Capstone)</option>
-                  <option value={1}>Semester 1</option>
-                  <option value={2}>Semester 2</option>
-                  <option value={3}>Semester 3</option>
-                  <option value={4}>Semester 4</option>
-                </select>
+                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="text"
+                  disabled={!isEditing}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                />
               </div>
             </div>
 
-            <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Department / Branch
-              </label>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Department / Branch</label>
               <div className="relative">
                 <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <select
+                  disabled={!isEditing}
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 text-sm focus:outline-none focus:border-[#5044e4] focus:ring-1 focus:ring-[#5044e4] transition shadow-sm"
+                  className="w-full pl-10 pr-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
                 >
                   <option value="Computer Science & Engineering">Computer Science & Engineering</option>
                   <option value="Information Science & Engineering">Information Science & Engineering</option>
                   <option value="Artificial Intelligence & Data Science">Artificial Intelligence & Data Science</option>
                   <option value="Electronics & Communication">Electronics & Communication</option>
-                  <option value="Electrical & Electronics">Electrical & Electronics</option>
-                  <option value="Mechanical Engineering">Mechanical Engineering</option>
+                  <option value="Department of Computer Applications">Department of Computer Applications</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Current Academic Semester</label>
+              <div className="relative">
+                <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <select
+                  disabled={!isEditing}
+                  value={semester}
+                  onChange={(e) => setSemester(parseInt(e.target.value, 10))}
+                  className="w-full pl-10 pr-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                >
+                  <option value={5}>5th Semester (Mini Project)</option>
+                  <option value={6}>6th Semester (Academic Project)</option>
+                  <option value={7}>7th Semester (Major Project - Phase 1)</option>
+                  <option value={8}>8th Semester (Final Capstone Thesis)</option>
                 </select>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Section 2: Professional Information */}
-        <div className="space-y-5 pt-4 border-t border-slate-100">
-          <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <Github className="w-4 h-4 text-[#5044e4]" />
-            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              2. Professional Profiles & Portfolio
-            </h2>
+        {/* Section B: Professional Profiles & Links */}
+        <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
+          <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-6">
+            <div className="w-8 h-8 rounded-xl bg-[#0B2E26]/10 text-[#0B2E26] flex items-center justify-center">
+              <Github className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-[#111827]">Professional Links &amp; Profiles</h2>
+              <p className="text-xs text-slate-500">Public code repositories and professional career networks</p>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-slate-700">GitHub Profile URL</label>
-                {github && (
-                  <a
-                    href={github.startsWith("http") ? github : `https://${github}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[11px] text-[#5044e4] hover:text-[#4237d1] flex items-center gap-1"
-                  >
-                    <span>Test Link</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-              </div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">GitHub Repository URL</label>
               <div className="relative">
                 <Github className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="url"
+                  disabled={!isEditing}
                   placeholder="https://github.com/yourhandle"
                   value={github}
                   onChange={(e) => setGithub(e.target.value)}
-                  className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[#5044e4] focus:ring-1 focus:ring-[#5044e4] transition shadow-sm"
+                  className="w-full pl-10 pr-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
                 />
               </div>
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-slate-700">LinkedIn Profile URL</label>
-                {linkedin && (
-                  <a
-                    href={linkedin.startsWith("http") ? linkedin : `https://${linkedin}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[11px] text-[#5044e4] hover:text-[#4237d1] flex items-center gap-1"
-                  >
-                    <span>Test Link</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-              </div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">LinkedIn Profile URL</label>
               <div className="relative">
                 <Linkedin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="url"
+                  disabled={!isEditing}
                   placeholder="https://linkedin.com/in/yourhandle"
                   value={linkedin}
                   onChange={(e) => setLinkedin(e.target.value)}
-                  className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[#5044e4] focus:ring-1 focus:ring-[#5044e4] transition shadow-sm"
+                  className="w-full pl-10 pr-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
                 />
               </div>
             </div>
           </div>
         </div>
 
-        {/* Action Button */}
-        <div className="mt-2 pt-4">
-          <button
-            type="submit"
-            disabled={saving}
-            className="w-full py-3.5 bg-[#4f46e5] hover:bg-[#4338ca] text-white font-bold rounded-xl text-sm shadow-md flex items-center justify-center gap-2 transition disabled:opacity-50"
-          >
-            {saving ? (
-              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            ) : (
-              <>
+        {/* Section C: Technical Skills & Specializations */}
+        <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
+          <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-6">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-[#111827]">Technical Skills &amp; Domain Strengths</h2>
+              <p className="text-xs text-slate-500">Frameworks, languages, and technical proficiencies for capstone evaluation</p>
+            </div>
+          </div>
+
+          {/* Current Skills List */}
+          <div className="flex flex-wrap gap-2 mb-4">
+            {skills.map((skill) => (
+              <span
+                key={skill}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF2EC] text-[#0B2E26] font-bold text-xs border border-[#EADBD0] shadow-xs"
+              >
+                <span>{skill}</span>
+                {isEditing && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveSkill(skill)}
+                    className="w-4 h-4 rounded-full hover:bg-rose-100 hover:text-rose-600 flex items-center justify-center transition"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+
+          {/* Add Skill Controls when Editing */}
+          {isEditing && (
+            <div className="space-y-3 pt-3 border-t border-[#EADBD0]">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Type a new skill (e.g. GraphQL, PyTorch)..."
+                  value={newSkillInput}
+                  onChange={(e) => setNewSkillInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddSkill();
+                    }
+                  }}
+                  className="flex-1 px-4 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-xs font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleAddSkill()}
+                  className="px-4 py-2 bg-[#0B2E26] hover:bg-[#07211C] text-emerald-300 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
+
+              {/* Popular Skill Quick-Add Pills */}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                <span className="font-bold text-[11px] text-slate-400">Quick add:</span>
+                {popularSkills.filter(s => !skills.includes(s)).slice(0, 6).map((pop) => (
+                  <button
+                    key={pop}
+                    type="button"
+                    onClick={() => handleAddSkill(pop)}
+                    className="px-2.5 py-0.5 rounded-lg bg-slate-100 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] text-[11px] font-semibold text-slate-600 transition cursor-pointer"
+                  >
+                    + {pop}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Section D: Academic Statement & Bio */}
+        <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
+          <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-5">
+            <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 flex items-center justify-center">
+              <BookOpen className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-[#111827]">Academic Statement &amp; Bio</h2>
+              <p className="text-xs text-slate-500">Personal summary, capstone research interests, and career ambitions</p>
+            </div>
+          </div>
+
+          {isEditing ? (
+            <textarea
+              rows={4}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Tell your mentor and reviewers about your project interests, engineering goals..."
+              className="w-full p-4 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-sm font-medium text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition leading-relaxed"
+            />
+          ) : (
+            <p className="text-sm text-slate-700 leading-relaxed font-medium bg-[#FAF2EC]/50 p-5 rounded-2xl border border-[#EADBD0]/60 whitespace-pre-wrap">
+              {bio || "No biography provided yet. Click 'Edit Profile' above to add your academic statement."}
+            </p>
+          )}
+        </div>
+
+        {/* Bottom Save Changes Bar (when editing) */}
+        {isEditing && (
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setIsEditing(false)}
+              className="px-6 py-3 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm rounded-xl border border-[#EADBD0] transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-7 py-3 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-sm rounded-xl shadow-lg shadow-[#FF5F38]/25 transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              {saving ? (
+                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
                 <Save className="w-4 h-4" />
-                <span>Save Profile Changes</span>
-              </>
-            )}
-          </button>
-        </div>
+              )}
+              <span>Save Profile Changes</span>
+            </button>
+          </div>
+        )}
+
       </form>
-      ) : (
-        <div className="space-y-4">
-           <div className="px-8 pt-8 pb-6 bg-white border border-slate-200 hover:border-[#5044e4] transition-colors rounded-3xl shadow-sm hover:shadow-md text-center relative overflow-hidden cursor-default">
-             
-             <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-r from-blue-100 to-[#5044e4]/10 rounded-t-3xl" />
-             
-             <div className="w-28 h-28 mx-auto bg-slate-200 rounded-full overflow-hidden border-[5px] border-white shadow-md mb-3 relative z-10 mt-2">
-               <img src={user?.studentProfile?.profilePicture || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80"} alt="Profile" className="w-full h-full object-cover object-top" />
-             </div>
-             
-             <h2 className="text-2xl font-black text-slate-900 relative z-10">{name}</h2>
-             <p className="text-[#5044e4] font-bold mt-1 text-sm relative z-10">{department} &bull; Semester {semester}</p>
-             <p className="text-slate-500 font-medium text-xs mt-1 relative z-10">{user?.studentProfile?.rollNumber} &bull; {user?.email}</p>
-             
-             <div className="mt-6 flex items-center justify-center gap-4 relative z-10">
-               {github && <a href={github.startsWith('http') ? github : `https://${github}`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-50 hover:-translate-y-0.5 border border-slate-200 rounded-2xl text-slate-700 hover:bg-[#5044e4] hover:border-[#5044e4] hover:text-white transition-all shadow-sm text-sm font-bold w-40"><Github className="w-4 h-4"/> GitHub</a>}
-               {linkedin && <a href={linkedin.startsWith('http') ? linkedin : `https://${linkedin}`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-50 hover:-translate-y-0.5 border border-slate-200 rounded-2xl text-slate-700 hover:bg-[#5044e4] hover:border-[#5044e4] hover:text-white transition-all shadow-sm text-sm font-bold w-40"><Linkedin className="w-4 h-4"/> LinkedIn</a>}
-             </div>
-           </div>
-           
-           <div className="p-6 md:p-8 bg-white border border-slate-200 hover:border-[#5044e4] transition-colors rounded-3xl shadow-sm hover:shadow-md cursor-default">
-             <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 border-b border-slate-100 pb-3 flex items-center gap-2">
-               <User className="w-4 h-4 text-[#5044e4]"/> Academic Statement & Bio
-             </h3>
-             <p className="text-slate-600 leading-relaxed text-[15px] whitespace-pre-wrap">
-               {bio || "No biography provided yet."}
-             </p>
-           </div>
-        </div>
-      )}
+
     </div>
   );
 }

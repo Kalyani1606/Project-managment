@@ -47,7 +47,11 @@ import {
   PieChart,
   ShieldAlert,
   UserX,
-  MessageSquareQuote
+  MessageSquareQuote,
+  Pencil,
+  Building2,
+  User,
+  Hash
 } from 'lucide-react';
 import ReportGenerator from '../common/ReportGenerator';
 
@@ -63,7 +67,8 @@ export default function CoordinatorPortal() {
     updateMarksStatus,
     publishNotice,
     replyStudentQuery,
-    resolveStudentQuery
+    resolveStudentQuery,
+    updateCoordinatorProfile
   } = useApp();
 
   const { showToast } = useNotification();
@@ -1160,6 +1165,28 @@ export default function CoordinatorPortal() {
   });
 
   const profile = data.coordinatorProfile;
+
+  const [isEditingCoordinatorProfile, setIsEditingCoordinatorProfile] = useState(false);
+  const [coordinatorProfileForm, setCoordinatorProfileForm] = useState({
+    fullName: profile?.fullName || 'Dr. Marcus Sterling',
+    employeeId: profile?.employeeId || 'EMP-1001',
+    email: profile?.email || 'm.sterling@university.edu',
+    phone: profile?.phone || '+91 98860 11223',
+    department: profile?.department || 'Department of Computer Applications',
+    designation: profile?.designation || 'Head of Department & Academic Coordinator',
+    officeLocation: profile?.officeLocation || 'Academic Block A, Dean Wing Room 402',
+    academicDuties: profile?.academicDuties || 'Curriculum oversight, Reviewer panel appointments, Continuous Internal Evaluation (CIE) audits, and Capstone thesis certifications.',
+    bio: profile?.bio || 'Distinguished Professor and Academic Dean coordinating institution-wide capstone engineering initiatives, industry viva assessments, and outcome-based engineering education.'
+  });
+
+  const handleCoordinatorProfileSave = (e) => {
+    if (e) e.preventDefault();
+    if (updateCoordinatorProfile) {
+      updateCoordinatorProfile(coordinatorProfileForm);
+    }
+    showToast('Coordinator profile updated successfully!', 'success');
+    setIsEditingCoordinatorProfile(false);
+  };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -4334,6 +4361,274 @@ export default function CoordinatorPortal() {
           </div>
         );
       })()}
+
+      {/* ========================================================================= */}
+      {/* SECTION 10: COORDINATOR PROFILE TAB (Centered Design)                     */}
+      {/* ========================================================================= */}
+      {activeTab === 'profile' && (
+        <div className="max-w-4xl mx-auto space-y-6 pb-12 animate-fadeIn font-sans text-[#111827]">
+          {/* Centered Profile Header Card */}
+          <div className="bg-white border border-[#EADBD0] rounded-3xl p-8 sm:p-10 shadow-sm relative text-center overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-[#FFDAC5]/50 to-transparent pointer-events-none" />
+
+            {/* Top-Right Edit Button */}
+            <div className="absolute top-6 right-6 z-20">
+              {!isEditingCoordinatorProfile ? (
+                <button
+                  type="button"
+                  onClick={() => setIsEditingCoordinatorProfile(true)}
+                  className="px-4 py-2 bg-white hover:bg-slate-50 text-[#0B2E26] font-bold text-xs sm:text-sm rounded-xl border border-[#EADBD0] shadow-sm hover:shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5 text-[#FF5F38]" />
+                  <span>Edit Profile</span>
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingCoordinatorProfile(false)}
+                    className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCoordinatorProfileSave}
+                    className="px-4 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Save</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Center Photo */}
+            <div className="relative mx-auto w-32 h-32 sm:w-36 sm:h-36 z-10 mt-2">
+              <div className="w-full h-full rounded-full border-4 border-white shadow-xl overflow-hidden ring-4 ring-[#FF5F38]/20 bg-[#0A1628] flex items-center justify-center mx-auto text-white">
+                {profile?.photo ? (
+                  <img
+                    src={profile.photo}
+                    alt={coordinatorProfileForm.fullName}
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-[#0A1628] text-white flex flex-col items-center justify-center font-black text-3xl">
+                    {coordinatorProfileForm.fullName.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'C'}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Center Name */}
+            <h1 className="text-2xl sm:text-3xl font-black text-[#111827] mt-5 relative z-10 tracking-tight">
+              {coordinatorProfileForm.fullName}
+            </h1>
+
+            {/* Center Email */}
+            <div className="flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 mt-1 relative z-10 font-mono">
+              <Mail className="w-4 h-4 text-[#FF5F38]" />
+              <span>{coordinatorProfileForm.email}</span>
+            </div>
+
+            {/* Center Badges */}
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-4 relative z-10">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FF5F38]/10 text-[#FF5F38] border border-[#FF5F38]/20">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Head of Department &amp; Academic Coordinator</span>
+              </span>
+
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                <Hash className="w-3.5 h-3.5 text-slate-400" />
+                <span>Emp ID: {coordinatorProfileForm.employeeId}</span>
+              </span>
+
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <Building2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span>{coordinatorProfileForm.department}</span>
+              </span>
+            </div>
+          </div>
+
+          {/* Details Form / View */}
+          <form onSubmit={handleCoordinatorProfileSave} className="space-y-6">
+            <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
+              <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-6">
+                <div className="w-8 h-8 rounded-xl bg-[#0B2E26]/10 text-[#0B2E26] flex items-center justify-center">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-base font-extrabold text-[#111827]">Academic &amp; Administrative Credentials</h2>
+                  <p className="text-xs text-slate-500">Official institutional appointment and department leadership oversight</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Full Name</label>
+                  <input
+                    type="text"
+                    disabled={!isEditingCoordinatorProfile}
+                    className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                    value={coordinatorProfileForm.fullName}
+                    onChange={(e) => setCoordinatorProfileForm({ ...coordinatorProfileForm, fullName: e.target.value })}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Employee ID</label>
+                  <input
+                    type="text"
+                    disabled
+                    className="w-full px-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-600 cursor-not-allowed"
+                    value={coordinatorProfileForm.employeeId}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Official Coordinator Email</label>
+                  <input
+                    type="email"
+                    disabled={!isEditingCoordinatorProfile}
+                    className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed font-mono"
+                    value={coordinatorProfileForm.email}
+                    onChange={(e) => setCoordinatorProfileForm({ ...coordinatorProfileForm, email: e.target.value })}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Phone Number</label>
+                  <input
+                    type="text"
+                    disabled={!isEditingCoordinatorProfile}
+                    className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                    value={coordinatorProfileForm.phone}
+                    onChange={(e) => setCoordinatorProfileForm({ ...coordinatorProfileForm, phone: e.target.value })}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Department</label>
+                  <input
+                    type="text"
+                    disabled={!isEditingCoordinatorProfile}
+                    className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                    value={coordinatorProfileForm.department}
+                    onChange={(e) => setCoordinatorProfileForm({ ...coordinatorProfileForm, department: e.target.value })}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Designation</label>
+                  <input
+                    type="text"
+                    disabled={!isEditingCoordinatorProfile}
+                    className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                    value={coordinatorProfileForm.designation}
+                    onChange={(e) => setCoordinatorProfileForm({ ...coordinatorProfileForm, designation: e.target.value })}
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Office / Dean Wing Location</label>
+                  <input
+                    type="text"
+                    disabled={!isEditingCoordinatorProfile}
+                    className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                    value={coordinatorProfileForm.officeLocation}
+                    onChange={(e) => setCoordinatorProfileForm({ ...coordinatorProfileForm, officeLocation: e.target.value })}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section B: Academic Responsibilities */}
+            <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
+              <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-6">
+                <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-base font-extrabold text-[#111827]">Academic Responsibilities &amp; Cohort Oversight</h2>
+                  <p className="text-xs text-slate-500">Continuous Internal Evaluation, reviewer panel oversight, and project certifications</p>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Scope of Department Responsibilities</label>
+                <input
+                  type="text"
+                  disabled={!isEditingCoordinatorProfile}
+                  className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                  value={coordinatorProfileForm.academicDuties}
+                  onChange={(e) => setCoordinatorProfileForm({ ...coordinatorProfileForm, academicDuties: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5">
+                <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex flex-col justify-between">
+                  <span className="text-xs font-bold text-slate-600">6th Semester Cohort</span>
+                  <span className="font-mono font-black text-sm text-[#FF5F38] mt-1">Mini Projects &amp; Allocations</span>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex flex-col justify-between">
+                  <span className="text-xs font-bold text-slate-600">7th Semester Cohort</span>
+                  <span className="font-mono font-black text-sm text-[#FF5F38] mt-1">Phase 1 Architecture Viva</span>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex flex-col justify-between">
+                  <span className="text-xs font-bold text-slate-600">8th Semester Cohort</span>
+                  <span className="font-mono font-black text-sm text-[#0B2E26] mt-1">Final Capstone &amp; Marks Sign-Off</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Section C: Biography */}
+            <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
+              <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-5">
+                <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 flex items-center justify-center">
+                  <BookOpen className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-base font-extrabold text-[#111827]">Academic Leadership Bio &amp; Vision</h2>
+                  <p className="text-xs text-slate-500">Department executive statement and engineering education initiatives</p>
+                </div>
+              </div>
+
+              {isEditingCoordinatorProfile ? (
+                <textarea
+                  rows={3}
+                  value={coordinatorProfileForm.bio}
+                  onChange={(e) => setCoordinatorProfileForm({ ...coordinatorProfileForm, bio: e.target.value })}
+                  className="w-full p-4 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-sm font-medium text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition leading-relaxed"
+                />
+              ) : (
+                <p className="text-sm text-slate-700 leading-relaxed font-medium bg-[#FAF2EC]/50 p-5 rounded-2xl border border-[#EADBD0]/60 whitespace-pre-wrap">
+                  {coordinatorProfileForm.bio}
+                </p>
+              )}
+            </div>
+
+            {isEditingCoordinatorProfile && (
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditingCoordinatorProfile(false)}
+                  className="px-6 py-2.5 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl border border-[#EADBD0] transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-7 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-xs rounded-xl shadow-md transition cursor-pointer"
+                >
+                  Save Profile Changes
+                </button>
+              </div>
+            )}
+          </form>
+        </div>
+      )}
     </div>
   );
 }

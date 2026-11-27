@@ -1603,46 +1603,231 @@ export default function MentorPortal() {
             </div>
           )}
 
-          {/* 8. MENTOR PROFILE TAB (Registration Details) */}
+          {/* 8. MENTOR PROFILE TAB (Centered Layout) */}
           {activeTab === 'profile' && (
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#EADBD0] shadow-sm max-w-xl mx-auto space-y-6">
-              <div className="flex items-center justify-between border-b border-[#EADBD0] pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[#0A1628] text-[#FF5F38] flex items-center justify-center font-black text-lg shadow-xs">
-                    {profile.fullName.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'M'}
+            <div className="max-w-4xl mx-auto space-y-6 animate-fadeIn font-sans">
+              
+              {/* Centered Profile Header Card */}
+              <div className="bg-white border border-[#EADBD0] rounded-3xl p-8 sm:p-10 shadow-sm relative text-center overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-[#FFDAC5]/50 to-transparent pointer-events-none" />
+
+                {/* Top-Right Edit Button */}
+                <div className="absolute top-6 right-6 z-20">
+                  {!editingProfile ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileForm({ ...profile });
+                        setEditingProfile(true);
+                      }}
+                      className="px-4 py-2 bg-white hover:bg-slate-50 text-[#0B2E26] font-bold text-xs sm:text-sm rounded-xl border border-[#EADBD0] shadow-sm hover:shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5 text-[#FF5F38]" />
+                      <span>Edit Profile</span>
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingProfile(false)}
+                        className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleProfileSave}
+                        className="px-4 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>Save</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Center Photo */}
+                <div className="relative mx-auto w-32 h-32 sm:w-36 sm:h-36 z-10 mt-2">
+                  <div className="w-full h-full rounded-full border-4 border-white shadow-xl overflow-hidden ring-4 ring-[#FF5F38]/20 bg-[#0A1628] flex items-center justify-center mx-auto text-white">
+                    {profile.photo ? (
+                      <img
+                        src={profile.photo}
+                        alt={profile.fullName}
+                        className="w-full h-full object-cover object-top"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-[#0A1628] text-white flex flex-col items-center justify-center font-black text-3xl">
+                        {profile.fullName.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'M'}
+                      </div>
+                    )}
                   </div>
-                  <div>
-                    <h2 className="text-base font-extrabold text-[#111827]">{profile.fullName}</h2>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 mt-0.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      Faculty Mentor
-                    </span>
-                  </div>
+                </div>
+
+                {/* Center Name */}
+                <h1 className="text-2xl sm:text-3xl font-black text-[#111827] mt-5 relative z-10 tracking-tight">
+                  {profile.fullName}
+                </h1>
+
+                {/* Center Email */}
+                <div className="flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 mt-1 relative z-10 font-mono">
+                  <Mail className="w-4 h-4 text-[#FF5F38]" />
+                  <span>{profile.email}</span>
+                </div>
+
+                {/* Center Badges */}
+                <div className="flex flex-wrap items-center justify-center gap-2 mt-4 relative z-10">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Faculty Mentor</span>
+                  </span>
+
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                    <span>ID: {profile.employeeId || 'EMP-8042'}</span>
+                  </span>
+
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FF5F38]/10 text-[#FF5F38] border border-[#FF5F38]/20">
+                    <Building2 className="w-3.5 h-3.5" />
+                    <span>{profile.department}</span>
+                  </span>
                 </div>
               </div>
 
-              <div className="space-y-3 text-xs">
-                <div className="p-3.5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-between">
-                  <span className="text-slate-500 font-bold uppercase text-[10px]">Full Name</span>
-                  <span className="font-extrabold text-[#111827]">{profile.fullName}</span>
+              {/* Details Form / View */}
+              <form onSubmit={handleProfileSave} className="space-y-6">
+                <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
+                  <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-6">
+                    <div className="w-8 h-8 rounded-xl bg-[#0B2E26]/10 text-[#0B2E26] flex items-center justify-center">
+                      <ShieldCheck className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-extrabold text-[#111827]">Faculty Institutional Credentials</h2>
+                      <p className="text-xs text-slate-500">Official academic appointment and supervision department details</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">Full Name</label>
+                      <input
+                        type="text"
+                        disabled={!editingProfile}
+                        className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                        value={profileForm.fullName}
+                        onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">Faculty / Employee ID</label>
+                      <input
+                        type="text"
+                        disabled
+                        className="w-full px-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-600 cursor-not-allowed"
+                        value={profileForm.employeeId || 'EMP-8042'}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">Faculty Email Address</label>
+                      <input
+                        type="email"
+                        disabled={!editingProfile}
+                        className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed font-mono"
+                        value={profileForm.email}
+                        onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">Phone Number</label>
+                      <input
+                        type="text"
+                        disabled={!editingProfile}
+                        className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                        value={profileForm.phone || '+91 98450 12345'}
+                        onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">Department</label>
+                      <input
+                        type="text"
+                        disabled={!editingProfile}
+                        className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                        value={profileForm.department}
+                        onChange={(e) => setProfileForm({ ...profileForm, department: e.target.value })}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">Designation</label>
+                      <input
+                        type="text"
+                        disabled={!editingProfile}
+                        className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                        value={profileForm.designation}
+                        onChange={(e) => setProfileForm({ ...profileForm, designation: e.target.value })}
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-between">
-                  <span className="text-slate-500 font-bold uppercase text-[10px]">Faculty Email</span>
-                  <span className="font-bold text-[#111827] font-mono">{profile.email}</span>
+
+                {/* Section B: Supervision & Research Expertise */}
+                <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
+                  <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-6">
+                    <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-extrabold text-[#111827]">Areas of Research &amp; Mentorship Expertise</h2>
+                      <p className="text-xs text-slate-500">Domain specializations for capstone project allocation and guidance</p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Specialization Keywords / Research Domains</label>
+                    <input
+                      type="text"
+                      disabled={!editingProfile}
+                      className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                      value={profileForm.areaOfExpertise || 'Artificial Intelligence, Deep Learning, Computer Vision, Cloud Systems'}
+                      onChange={(e) => setProfileForm({ ...profileForm, areaOfExpertise: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+                    <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-600">Active Supervised Teams</span>
+                      <span className="font-mono font-black text-sm text-[#FF5F38]">{assignedTeams.length} Teams</span>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-600">Supervisory Cohort</span>
+                      <span className="font-bold text-xs text-[#0B2E26]">6th, 7th &amp; 8th Semesters</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-between">
-                  <span className="text-slate-500 font-bold uppercase text-[10px]">Department</span>
-                  <span className="font-bold text-[#111827]">{profile.department}</span>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-between">
-                  <span className="text-slate-500 font-bold uppercase text-[10px]">Designation</span>
-                  <span className="font-bold text-[#111827]">{profile.designation}</span>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-between">
-                  <span className="text-slate-500 font-bold uppercase text-[10px]">Role</span>
-                  <span className="font-bold text-[#111827]">{profile.role}</span>
-                </div>
-              </div>
+
+                {editingProfile && (
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingProfile(false)}
+                      className="px-6 py-2.5 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl border border-[#EADBD0] transition cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-7 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-xs rounded-xl shadow-md transition cursor-pointer"
+                    >
+                      Save Profile Changes
+                    </button>
+                  </div>
+                )}
+              </form>
+
             </div>
           )}
 

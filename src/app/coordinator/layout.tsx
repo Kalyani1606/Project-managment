@@ -23,6 +23,7 @@ import {
   ChevronDown,
   MessageSquareQuote,
   ChevronRight,
+  User,
 } from "lucide-react";
 import { NotificationDrawer } from "@/components/common/NotificationDrawer";
 import { AppProvider } from "@/context/AppContext";
@@ -140,6 +141,24 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
           >
             <BarChart3 className="w-4 h-4 text-slate-400" /> Final Review & Marks
           </Link>
+
+          <div className="pt-3 pb-1 px-3">
+            <span className="text-[10px] font-black tracking-widest uppercase text-[#FF5F38] border-l-2 border-[#FF5F38] pl-2">
+              My Account
+            </span>
+          </div>
+
+          <Link
+            href="/coordinator?tab=profile"
+            className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+              searchParams.get("tab") === "profile"
+                ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
+                : "text-slate-600 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+            }`}
+          >
+            <User className={`w-4 h-4 ${searchParams.get("tab") === "profile" ? "text-white" : "text-slate-400"}`} />
+            Coordinator Profile
+          </Link>
         </nav>
 
         <div className="p-6 mt-auto">
@@ -187,7 +206,7 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
 
             <div className="h-6 w-px bg-[#EADBD0] mx-1" />
 
-            <div className="flex items-center gap-2.5 cursor-pointer">
+            <Link href="/coordinator?tab=profile" className="flex items-center gap-2.5 cursor-pointer hover:opacity-85 transition">
               <div className="w-9 h-9 rounded-full bg-[#0A1628] text-white flex items-center justify-center font-bold text-xs shadow-sm">
                 {user.name ? user.name.charAt(0) : "K"}
               </div>
@@ -196,7 +215,7 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
                 <span className="text-[10px] font-bold text-[#FF5F38] leading-tight">Academic Coordinator</span>
               </div>
               <ChevronDown className="w-3.5 h-3.5 text-slate-500 ml-0.5" />
-            </div>
+            </Link>
           </div>
         </header>
 

@@ -1308,6 +1308,20 @@ export const AppProvider = ({ children }) => {
     }));
   };
 
+  const updateReviewerProfile = (updatedFields) => {
+    setData(prev => ({
+      ...prev,
+      reviewerProfile: { ...prev.reviewerProfile, ...updatedFields }
+    }));
+  };
+
+  const updateCoordinatorProfile = (updatedFields) => {
+    setData(prev => ({
+      ...prev,
+      coordinatorProfile: { ...prev.coordinatorProfile, ...updatedFields }
+    }));
+  };
+
   // Reviewer Actions
   const submitReviewerMarks = (teamId, reviewName, scores, comments) => {
     const totalScore = Object.values(scores).reduce((a, b) => Number(a) + Number(b), 0);
@@ -1591,6 +1605,8 @@ export const AppProvider = ({ children }) => {
       updateMentorTaskStatus,
       uploadTeamProjectDocument,
       updateMentorProfile,
+      updateReviewerProfile,
+      updateCoordinatorProfile,
       submitReviewerMarks,
       submitStudentReviewLog,
       approveStudentReviewLog,

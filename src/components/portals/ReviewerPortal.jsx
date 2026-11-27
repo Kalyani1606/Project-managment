@@ -12,7 +12,7 @@ import {
   Send, RotateCcw, ChevronDown, BookOpen, Users,
   Briefcase, Mail, Phone, Building, BadgeCheck,
   ClipboardCheck, FileCheck, Info, Activity, Printer,
-  ArrowLeft, Check, Layers, Sparkles
+  ArrowLeft, Check, Layers, Sparkles, Pencil, Building2, ShieldCheck
 } from "lucide-react";
 
 // ─── 3 Semester Boxes Configuration (Identical to Student & Teacher Portals) ───
@@ -187,6 +187,38 @@ export default function ReviewerPortalContent() {
 
   // ─── PROJECT DIARY MODAL STATE ────────────────────────────────────────────
   const [diaryModalTeam, setDiaryModalTeam] = useState(null);
+
+  // ─── REVIEWER PROFILE EDIT STATE ──────────────────────────────────────────
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    name: user?.name || "Prof. Robert Langford",
+    email: user?.email || "r.langford@university.edu",
+    phone: user?.reviewerProfile?.contactNumber || "+91 98451 98765",
+    department: user?.reviewerProfile?.department || "Department of Information Technology",
+    designation: user?.reviewerProfile?.designation || "Senior External Reviewer & Professor",
+    staffId: user?.reviewerProfile?.staffId || "REV-7109",
+    institution: "National Institute of Engineering & Technology",
+    areasOfExpertise: "Distributed Systems, Cloud Security, Machine Learning, Verification",
+    bio: "Senior external examiner and professor with over 18 years of academic review experience in major capstone evaluation and viva panels."
+  });
+
+  const handleReviewerProfileSave = async (e) => {
+    if (e) e.preventDefault();
+    try {
+      await fetch("/api/reviewer/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contactNumber: profileForm.phone,
+          areasOfExpertise: profileForm.areasOfExpertise.split(",").map(s => s.trim())
+        })
+      });
+      if (showToast) showToast("Reviewer profile saved successfully!", "success");
+      setIsEditingProfile(false);
+    } catch (err) {
+      if (showToast) showToast("Failed to save profile changes.", "error");
+    }
+  };
 
   // Fetch real assignments from backend API
   const fetchAssignments = useCallback(async () => {
@@ -1532,43 +1564,247 @@ export default function ReviewerPortalContent() {
   );
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 6. PROFILE TAB
+  // 6. PROFILE TAB (Centered Design)
   // ═══════════════════════════════════════════════════════════════════════════
   const renderProfile = () => (
-    <div className="bg-white rounded-3xl p-8 border border-[#EADBD0] max-w-2xl mx-auto space-y-6">
-      <div className="flex items-center gap-4 pb-6 border-b border-slate-100">
-        <img
-          src={user?.reviewerProfile?.profilePicture || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80"}
-          alt="Profile"
-          className="w-16 h-16 rounded-full object-cover shadow-sm border border-slate-200"
-        />
-        <div>
-          <h2 className="text-xl font-black text-[#111827]">{user?.name || "Reviewer"}</h2>
-          <p className="text-xs font-semibold text-slate-500">{user?.reviewerProfile?.designation || "External Reviewer"}</p>
-          <span className="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-bold border border-emerald-200 mt-1 inline-block">
-            Verified External Panelist
+    <div className="max-w-4xl mx-auto space-y-6 pb-12 animate-fadeIn font-sans text-[#111827]">
+      {/* Centered Profile Header Card */}
+      <div className="bg-white border border-[#EADBD0] rounded-3xl p-8 sm:p-10 shadow-sm relative text-center overflow-hidden">
+        <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-[#FFDAC5]/50 to-transparent pointer-events-none" />
+
+        {/* Top-Right Edit Button */}
+        <div className="absolute top-6 right-6 z-20">
+          {!isEditingProfile ? (
+            <button
+              type="button"
+              onClick={() => setIsEditingProfile(true)}
+              className="px-4 py-2 bg-white hover:bg-slate-50 text-[#0B2E26] font-bold text-xs sm:text-sm rounded-xl border border-[#EADBD0] shadow-sm hover:shadow-md transition-all flex items-center gap-2 cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5 text-[#FF5F38]" />
+              <span>Edit Profile</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsEditingProfile(false)}
+                className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleReviewerProfileSave}
+                className="px-4 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>Save</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Center Photo */}
+        <div className="relative mx-auto w-32 h-32 sm:w-36 sm:h-36 z-10 mt-2">
+          <div className="w-full h-full rounded-full border-4 border-white shadow-xl overflow-hidden ring-4 ring-[#FF5F38]/20 bg-slate-100 mx-auto">
+            <img
+              src={user?.reviewerProfile?.profilePicture || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80"}
+              alt={profileForm.name}
+              className="w-full h-full object-cover object-top"
+            />
+          </div>
+        </div>
+
+        {/* Center Name */}
+        <h1 className="text-2xl sm:text-3xl font-black text-[#111827] mt-5 relative z-10 tracking-tight">
+          {profileForm.name}
+        </h1>
+
+        {/* Center Email */}
+        <div className="flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 mt-1 relative z-10 font-mono">
+          <Mail className="w-4 h-4 text-[#FF5F38]" />
+          <span>{profileForm.email}</span>
+        </div>
+
+        {/* Center Badges */}
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-4 relative z-10">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <span>External Reviewer Panel</span>
+          </span>
+
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
+            <span>Staff ID: {profileForm.staffId}</span>
+          </span>
+
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FF5F38]/10 text-[#FF5F38] border border-[#FF5F38]/20">
+            <Building2 className="w-3.5 h-3.5" />
+            <span>{profileForm.department}</span>
           </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 text-xs">
-        <div className="p-3.5 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0]">
-          <span className="text-slate-500 font-medium block">Department:</span>
-          <span className="font-bold text-[#111827]">{user?.reviewerProfile?.department || "Computer Science & Engineering"}</span>
+      {/* Down the Details of it */}
+      <form onSubmit={handleReviewerProfileSave} className="space-y-6">
+        <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
+          <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-6">
+            <div className="w-8 h-8 rounded-xl bg-[#0B2E26]/10 text-[#0B2E26] flex items-center justify-center">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-[#111827]">External Reviewer Credentials</h2>
+              <p className="text-xs text-slate-500">Official university empanelment and evaluation panel appointment</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Full Name</label>
+              <input
+                type="text"
+                disabled={!isEditingProfile}
+                className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                value={profileForm.name}
+                onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Staff / Reviewer ID</label>
+              <input
+                type="text"
+                disabled
+                className="w-full px-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-600 cursor-not-allowed"
+                value={profileForm.staffId}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Institutional Email</label>
+              <input
+                type="email"
+                disabled={!isEditingProfile}
+                className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed font-mono"
+                value={profileForm.email}
+                onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Phone Number</label>
+              <input
+                type="text"
+                disabled={!isEditingProfile}
+                className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                value={profileForm.phone}
+                onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Department</label>
+              <input
+                type="text"
+                disabled={!isEditingProfile}
+                className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                value={profileForm.department}
+                onChange={(e) => setProfileForm({ ...profileForm, department: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Designation</label>
+              <input
+                type="text"
+                disabled={!isEditingProfile}
+                className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+                value={profileForm.designation}
+                onChange={(e) => setProfileForm({ ...profileForm, designation: e.target.value })}
+              />
+            </div>
+          </div>
         </div>
-        <div className="p-3.5 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0]">
-          <span className="text-slate-500 font-medium block">Institutional Email:</span>
-          <span className="font-mono font-bold text-[#111827]">{user?.email}</span>
+
+        {/* Section B: Evaluation Workload & Research Areas */}
+        <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
+          <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-6">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-[#111827]">Areas of Evaluation &amp; Technical Expertise</h2>
+              <p className="text-xs text-slate-500">Domain specializations for viva defense and project marks assessment</p>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1.5">Specialization Keywords / Technical Domains</label>
+            <input
+              type="text"
+              disabled={!isEditingProfile}
+              className="w-full px-4 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition disabled:opacity-85 disabled:cursor-not-allowed"
+              value={profileForm.areasOfExpertise}
+              onChange={(e) => setProfileForm({ ...profileForm, areasOfExpertise: e.target.value })}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+            <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-600">Assigned Evaluation Load</span>
+              <span className="font-mono font-black text-sm text-[#FF5F38]">{assignments.length} Projects Assigned</span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-600">Assigned Review Semesters</span>
+              <span className="font-bold text-xs text-[#0B2E26]">6th, 7th &amp; 8th Sem Viva Panels</span>
+            </div>
+          </div>
         </div>
-        <div className="p-3.5 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0]">
-          <span className="text-slate-500 font-medium block">Evaluation Load:</span>
-          <span className="font-bold text-[#111827]">{assignments.length} Projects Assigned</span>
+
+        {/* Section C: Biography */}
+        <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
+          <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-5">
+            <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 flex items-center justify-center">
+              <BookOpen className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-[#111827]">Reviewer Biography &amp; Academic Background</h2>
+              <p className="text-xs text-slate-500">Academic credentials and evaluation committee experience</p>
+            </div>
+          </div>
+
+          {isEditingProfile ? (
+            <textarea
+              rows={3}
+              value={profileForm.bio}
+              onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
+              className="w-full p-4 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-sm font-medium text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition leading-relaxed"
+            />
+          ) : (
+            <p className="text-sm text-slate-700 leading-relaxed font-medium bg-[#FAF2EC]/50 p-5 rounded-2xl border border-[#EADBD0]/60 whitespace-pre-wrap">
+              {profileForm.bio}
+            </p>
+          )}
         </div>
-        <div className="p-3.5 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0]">
-          <span className="text-slate-500 font-medium block">Role:</span>
-          <span className="font-bold text-[#111827]">External Reviewer</span>
-        </div>
-      </div>
+
+        {isEditingProfile && (
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setIsEditingProfile(false)}
+              className="px-6 py-2.5 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl border border-[#EADBD0] transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-7 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-xs rounded-xl shadow-md transition cursor-pointer"
+            >
+              Save Profile Changes
+            </button>
+          </div>
+        )}
+      </form>
     </div>
   );
 
