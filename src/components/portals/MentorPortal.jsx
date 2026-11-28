@@ -1042,31 +1042,29 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
           {activeTab === 'teams' && selectedSemester && (
             <div className="space-y-6">
               
-              {/* Header Navigation Bar with "← Back to Semesters" */}
-              <div className="p-4 sm:p-5 bg-white rounded-3xl border border-[#EADBD0] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
+              {/* Header Navigation Bar with Back Button on Top and Semester Details Below */}
+              <div className="p-5 sm:p-6 bg-white rounded-3xl border border-[#EADBD0] shadow-sm space-y-4">
+                <div>
                   <button
                     onClick={() => setSelectedSemester(null)}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] text-xs font-extrabold transition-all cursor-pointer group shadow-xs border border-[#EADBD0]"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] text-xs font-extrabold transition-all cursor-pointer group shadow-xs border border-[#EADBD0]"
                   >
                     <ChevronLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white group-hover:-translate-x-0.5 transition-all" />
                     <span>Back to Semesters</span>
                   </button>
+                </div>
 
-                  <div className="h-6 w-[1px] bg-[#EADBD0] hidden sm:block" />
-
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-2xl bg-[#0A1628] text-[#FF5F38] flex items-center justify-center font-bold text-xs shadow-xs">
-                      {selectedSemester.replace(' Semester', '')}
-                    </div>
-                    <div>
-                      <h2 className="text-base sm:text-lg font-black text-[#111827]">
-                        {selectedSemester} Assigned Teams & Students
-                      </h2>
-                      <p className="text-[11px] text-slate-500 font-medium">
-                        {filteredTeams.length} {filteredTeams.length === 1 ? 'team' : 'teams'} assigned • {filteredTeams.reduce((sum, t) => sum + (t.members?.length || 0), 0)} student mentees
-                      </p>
-                    </div>
+                <div className="flex items-center gap-3 pt-3 border-t border-[#EADBD0]/60">
+                  <div className="w-10 h-10 rounded-2xl bg-[#0A1628] text-[#FF5F38] flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
+                    {selectedSemester.replace(' Semester', '')}
+                  </div>
+                  <div>
+                    <h2 className="text-base sm:text-lg font-black text-[#111827]">
+                      {selectedSemester} Assigned Teams & Students
+                    </h2>
+                    <p className="text-[11px] text-slate-500 font-medium">
+                      {filteredTeams.length} {filteredTeams.length === 1 ? 'team' : 'teams'} assigned • {filteredTeams.reduce((sum, t) => sum + (t.members?.length || 0), 0)} student mentees
+                    </p>
                   </div>
                 </div>
               </div>
