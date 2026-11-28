@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { useRouter } from "next/navigation";
@@ -31,6 +31,27 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
   const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const profileDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target as Node)) {
+        setProfileDropdownOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setProfileDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -184,27 +205,49 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
                 />
              </div>
 
-             {/* Profile Section (Matches Screenshot Exactly) */}
-             <Link
-               href="/reviewer?tab=profile"
-               onClick={() => setActiveTab("profile")}
-               className="flex items-center gap-3 p-1.5 rounded-2xl hover:bg-white border border-transparent hover:border-[#EADBD0] transition-colors cursor-pointer"
-             >
-               <img
-                 src={user?.reviewerProfile?.profilePicture || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80"}
-                 alt="Profile"
-                 className="w-10 h-10 shrink-0 rounded-full object-cover object-top shadow-sm border border-slate-200 bg-slate-50"
-               />
-               <div className="hidden sm:block text-right">
-                 <div className="text-sm font-bold text-[#111827]">{user?.name || "Kalyani"}</div>
-                 <div className="text-xs font-semibold text-slate-500">
-                    {user?.reviewerProfile?.designation || "External Reviewer"}
-                  </div>
-                 <div className="text-[10px] bg-[#FF5F38] text-white px-2.5 py-0.5 rounded-full font-bold mt-1 inline-block hover:bg-[#E54D26] shadow-sm">
-                   Complete Profile
+             {/* Profile Icon with Dropdown */}
+             <div className="relative" ref={profileDropdownRef}>
+               <button
+                 type="button"
+                 onClick={() => setProfileDropdownOpen(prev => !prev)}
+                 className="w-10 h-10 rounded-full overflow-hidden border border-[#EADBD0] hover:ring-2 hover:ring-[#FF5F38]/30 transition-all cursor-pointer flex items-center justify-center bg-white shadow-xs"
+                 title="Profile Options"
+                 aria-label="Profile Options"
+               >
+                 <img
+                   src={user?.reviewerProfile?.profilePicture || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80"}
+                   alt="Profile"
+                   className="w-full h-full object-cover object-top"
+                 />
+               </button>
+
+               {profileDropdownOpen && (
+                 <div className="absolute right-0 top-12 w-48 bg-white border border-[#EADBD0] rounded-2xl shadow-xl z-50 p-1.5 animate-in fade-in zoom-in-95 duration-150">
+                   <Link
+                     href="/reviewer?tab=profile"
+                     onClick={() => {
+                       setActiveTab("profile");
+                       setProfileDropdownOpen(false);
+                     }}
+                     className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#111827] hover:bg-[#FAF2EC] hover:text-[#FF5F38] transition cursor-pointer"
+                   >
+                     <User className="w-4 h-4 text-[#FF5F38]" />
+                     <span>View Full Profile</span>
+                   </Link>
+                   <button
+                     type="button"
+                     onClick={() => {
+                       setProfileDropdownOpen(false);
+                       logout();
+                     }}
+                     className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer text-left"
+                   >
+                     <LogOut className="w-4 h-4 text-rose-500" />
+                     <span>Logout</span>
+                   </button>
                  </div>
-               </div>
-             </Link>
+               )}
+             </div>
           </div>
         </header>
 

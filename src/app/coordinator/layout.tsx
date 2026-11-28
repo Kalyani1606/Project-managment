@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -37,6 +37,27 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
 
   const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const profileDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target as Node)) {
+        setProfileDropdownOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setProfileDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -206,16 +227,42 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
 
             <div className="h-6 w-px bg-[#EADBD0] mx-1" />
 
-            <Link href="/coordinator?tab=profile" className="flex items-center gap-2.5 cursor-pointer hover:opacity-85 transition">
-              <div className="w-9 h-9 rounded-full bg-[#0A1628] text-white flex items-center justify-center font-bold text-xs shadow-sm">
-                {user.name ? user.name.charAt(0) : "K"}
-              </div>
-              <div className="hidden sm:flex flex-col text-left">
-                <span className="text-xs font-extrabold text-[#111827] leading-tight">{user.name || "Kalyani"}</span>
-                <span className="text-[10px] font-bold text-[#FF5F38] leading-tight">Academic Coordinator</span>
-              </div>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-500 ml-0.5" />
-            </Link>
+            {/* Profile Icon with Dropdown */}
+            <div className="relative" ref={profileDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setProfileDropdownOpen(prev => !prev)}
+                className="w-10 h-10 rounded-full overflow-hidden border border-[#EADBD0] hover:ring-2 hover:ring-[#FF5F38]/30 transition-all cursor-pointer flex items-center justify-center bg-[#0A1628] text-white font-bold text-xs shadow-xs"
+                title="Profile Options"
+                aria-label="Profile Options"
+              >
+                {user.name ? user.name.charAt(0).toUpperCase() : "K"}
+              </button>
+
+              {profileDropdownOpen && (
+                <div className="absolute right-0 top-12 w-48 bg-white border border-[#EADBD0] rounded-2xl shadow-xl z-50 p-1.5 animate-in fade-in zoom-in-95 duration-150">
+                  <Link
+                    href="/coordinator?tab=profile"
+                    onClick={() => setProfileDropdownOpen(false)}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#111827] hover:bg-[#FAF2EC] hover:text-[#FF5F38] transition cursor-pointer"
+                  >
+                    <User className="w-4 h-4 text-[#FF5F38]" />
+                    <span>View Full Profile</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileDropdownOpen(false);
+                      logout();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer text-left"
+                  >
+                    <LogOut className="w-4 h-4 text-rose-500" />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 

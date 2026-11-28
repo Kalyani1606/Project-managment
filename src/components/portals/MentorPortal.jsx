@@ -91,7 +91,7 @@ const SEMESTERS_CONFIG = [
   }
 ];
 
-export default function MentorPortal() {
+export default function MentorPortal({ initialTab = 'dashboard' }) {
   const {
     data,
     respondToMentorRequest,
@@ -130,7 +130,18 @@ export default function MentorPortal() {
     employeeId: user?.teacherProfile?.designation || data.mentorProfile?.employeeId || 'EMP-FACULTY',
   };
 
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState(initialTab || 'dashboard');
+
+  // Check URL parameters for active tab
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get("tab");
+      if (tab) {
+        setActiveTab(tab);
+      }
+    }
+  }, []);
   const [selectedSemester, setSelectedSemester] = useState(null);
   const [selectedTeamId, setSelectedTeamId] = useState(data.teams[0]?.id || '');
   const [showReviewModal, setShowReviewModal] = useState(false);
@@ -410,14 +421,23 @@ export default function MentorPortal() {
         {/* Mentor Mini Badge */}
         <div 
           onClick={() => {
-            setShowProfileDropdown(prev => !prev);
-            setShowNotificationDropdown(false);
+            setActiveTab('profile');
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              url.searchParams.set('tab', 'profile');
+              window.history.pushState({}, '', url.toString());
+            }
+            setMobileSidebarOpen(false);
           }}
           className="p-4 mx-4 my-4 rounded-2xl bg-white border border-[#EADBD0] flex items-center gap-3 shadow-xs cursor-pointer hover:border-[#FF5F38]/50 transition group"
-          title="Click to view registration details"
+          title="Click to view Faculty Profile"
         >
-          <div className="w-10 h-10 rounded-xl bg-[#0A1628] text-[#FF5F38] flex items-center justify-center font-black text-sm group-hover:scale-105 transition-transform">
-            {profile.fullName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'M'}
+          <div className="w-10 h-10 rounded-xl bg-[#0A1628] text-[#FF5F38] flex items-center justify-center font-black text-sm group-hover:scale-105 transition-transform overflow-hidden">
+            {profile.photo ? (
+              <img src={profile.photo} alt={profile.fullName} className="w-full h-full object-cover object-top" />
+            ) : (
+              profile.fullName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'M'
+            )}
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-xs font-bold text-[#111827] truncate">{profile.fullName}</div>
@@ -434,16 +454,15 @@ export default function MentorPortal() {
               <button
                 key={item.id}
                 onClick={() => {
-                  if (item.id === 'profile') {
-                    setShowProfileDropdown(true);
-                    setShowNotificationDropdown(false);
-                    setMobileSidebarOpen(false);
-                    return;
-                  }
                   if (item.id === 'teams') {
                     setSelectedSemester(null);
                   }
                   setActiveTab(item.id);
+                  if (typeof window !== 'undefined') {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('tab', item.id);
+                    window.history.pushState({}, '', url.toString());
+                  }
                   setMobileSidebarOpen(false);
                 }}
                 className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
@@ -718,7 +737,7 @@ export default function MentorPortal() {
               )}
             </div>
 
-            {/* Top Corner Profile Option & Small Window */}
+            {/* Top Corner Profile Icon & Simple Dropdown */}
             <div className="relative" ref={profileDropdownRef}>
               <button
                 type="button"
@@ -726,117 +745,53 @@ export default function MentorPortal() {
                   setShowProfileDropdown(prev => !prev);
                   setShowNotificationDropdown(false);
                 }}
-                className={`flex items-center gap-2 p-1 sm:px-2.5 sm:py-1.5 rounded-2xl border transition-all cursor-pointer ${
-                  showProfileDropdown
-                    ? 'bg-white border-[#FF5F38] shadow-md ring-2 ring-[#FF5F38]/10'
-                    : 'bg-white hover:bg-white/90 border-[#EADBD0] shadow-xs'
-                }`}
-                title="Faculty Profile & Registration Details"
+                className="w-10 h-10 rounded-full overflow-hidden border border-[#EADBD0] hover:ring-2 hover:ring-[#FF5F38]/30 transition-all cursor-pointer flex items-center justify-center bg-white shadow-xs"
+                title="Profile Options"
                 aria-label="Faculty Profile"
               >
-                <div className="w-8 h-8 rounded-xl bg-[#0A1628] text-[#FF5F38] flex items-center justify-center font-black text-xs shadow-xs shrink-0">
-                  {profile.fullName.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'M'}
-                </div>
-                <div className="hidden sm:flex flex-col text-left">
-                  <span className="text-xs font-bold text-[#111827] leading-tight max-w-[120px] truncate">
-                    {profile.fullName}
-                  </span>
-                  <span className="text-[10px] text-slate-500 font-medium leading-tight max-w-[120px] truncate">
-                    {profile.designation}
-                  </span>
-                </div>
-                <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${showProfileDropdown ? 'rotate-180' : ''}`} />
+                {profile.photo ? (
+                  <img
+                    src={profile.photo}
+                    alt={profile.fullName}
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-[#0A1628] text-white flex items-center justify-center font-black text-xs">
+                    {profile.fullName.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'M'}
+                  </div>
+                )}
               </button>
 
-              {/* Profile Small Window (Details entered while registering, nothing extra) */}
+              {/* Simple Profile Dropdown: View Full Profile & Logout */}
               {showProfileDropdown && (
-                <div className="absolute right-0 top-12 w-80 sm:w-88 bg-white border border-[#EADBD0] rounded-3xl shadow-2xl z-50 p-5 animate-in fade-in zoom-in-95 duration-150">
-                  {/* Popover Header */}
-                  <div className="flex items-center justify-between pb-3.5 border-b border-[#EADBD0]">
-                    <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-2xl bg-[#0A1628] text-[#FF5F38] flex items-center justify-center font-black text-base shadow-xs">
-                        {profile.fullName.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'M'}
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-extrabold text-[#111827] leading-tight">{profile.fullName}</h4>
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 mt-1">
-                          <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                          Faculty Mentor
-                        </span>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => setShowProfileDropdown(false)}
-                      className="p-1 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-[#FAF2EC] transition cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {/* Registered Details (Name, Email, Dept, Designation, Role) */}
-                  <div className="py-3.5 space-y-2.5">
-                    <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#FAF2EC]/70 border border-[#EADBD0]/60">
-                      <div className="w-7 h-7 rounded-xl bg-white flex items-center justify-center text-[#FF5F38] shadow-xs shrink-0">
-                        <User className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Full Name</div>
-                        <div className="text-xs font-extrabold text-[#111827] truncate">{profile.fullName}</div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#FAF2EC]/70 border border-[#EADBD0]/60">
-                      <div className="w-7 h-7 rounded-xl bg-white flex items-center justify-center text-[#FF5F38] shadow-xs shrink-0">
-                        <Mail className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Faculty Email</div>
-                        <div className="text-xs font-bold text-[#111827] truncate font-mono">{profile.email}</div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#FAF2EC]/70 border border-[#EADBD0]/60">
-                      <div className="w-7 h-7 rounded-xl bg-white flex items-center justify-center text-[#FF5F38] shadow-xs shrink-0">
-                        <GraduationCap className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Department</div>
-                        <div className="text-xs font-bold text-[#111827] truncate">{profile.department}</div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#FAF2EC]/70 border border-[#EADBD0]/60">
-                      <div className="w-7 h-7 rounded-xl bg-white flex items-center justify-center text-[#FF5F38] shadow-xs shrink-0">
-                        <Award className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Designation</div>
-                        <div className="text-xs font-bold text-[#111827] truncate">{profile.designation}</div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#FAF2EC]/70 border border-[#EADBD0]/60">
-                      <div className="w-7 h-7 rounded-xl bg-white flex items-center justify-center text-[#FF5F38] shadow-xs shrink-0">
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Role</div>
-                        <div className="text-xs font-bold text-[#111827]">{profile.role}</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Footer with Sign Out */}
-                  <div className="pt-3 border-t border-[#EADBD0] flex items-center justify-between">
-                    <span className="text-[10px] text-slate-400 font-medium">Registration Details</span>
-                    <button
-                      onClick={logout}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200/60 transition cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      <span>Sign Out</span>
-                    </button>
-                  </div>
+                <div className="absolute right-0 top-12 w-48 bg-white border border-[#EADBD0] rounded-2xl shadow-xl z-50 p-1.5 animate-in fade-in zoom-in-95 duration-150">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('profile');
+                      if (typeof window !== 'undefined') {
+                        const url = new URL(window.location.href);
+                        url.searchParams.set('tab', 'profile');
+                        window.history.pushState({}, '', url.toString());
+                      }
+                      setShowProfileDropdown(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#111827] hover:bg-[#FAF2EC] hover:text-[#FF5F38] transition cursor-pointer text-left"
+                  >
+                    <User className="w-4 h-4 text-[#FF5F38]" />
+                    <span>View Full Profile</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowProfileDropdown(false);
+                      logout();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer text-left"
+                  >
+                    <LogOut className="w-4 h-4 text-rose-500" />
+                    <span>Logout</span>
+                  </button>
                 </div>
               )}
             </div>
