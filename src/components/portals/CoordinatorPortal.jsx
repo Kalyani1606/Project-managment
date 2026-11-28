@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useNotification } from '../../context/NotificationContext';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -56,6 +57,7 @@ import {
 import ReportGenerator from '../common/ReportGenerator';
 
 export default function CoordinatorPortal({ initialTab } = {}) {
+  const { user } = useAuth();
   const {
     data,
     toggleRegisterLock,
@@ -1193,47 +1195,33 @@ export default function CoordinatorPortal({ initialTab } = {}) {
 
       {/* Top Banner Greeting (ONLY ON MASTER DASHBOARD) */}
       {activeTab === 'dashboard' && (
-        <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] via-[#FFE8D4] to-[#FFF4EC] border border-[#FF5F38]/30 rounded-3xl p-8 shadow-lg">
-          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="space-y-4 max-w-xl">
+        <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 shadow-md mb-8">
+          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between">
+            <div className="space-y-4 max-w-lg">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#FF5F38] animate-pulse"></span>
-                <span className="text-[#FF5F38] text-[11px] font-black uppercase tracking-widest">Coordinator Portal</span>
-                <span className="text-slate-400 font-mono text-[11px] ml-1">· Academic Year 2025–2026</span>
+                <span className="w-2 h-2 rounded-full bg-[#FF5F38]"></span>
+                <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">Coordinator Portal</span>
               </div>
-
-              <div>
-                <p className="text-sm font-bold text-[#FF5F38]/70 uppercase tracking-widest mb-1">Welcome back,</p>
-                <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-none">
-                  <span className="bg-gradient-to-r from-[#111827] via-[#2d1a0e] to-[#111827] bg-clip-text text-transparent">
-                    {profile.fullName}
-                  </span>
-                </h1>
-                <div className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 bg-[#FF5F38]/10 border border-[#FF5F38]/20 rounded-full">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#FF5F38]" />
-                  <span className="text-xs font-extrabold text-[#FF5F38]">
-                    {profile.designation || 'Head of Department & Project Coordinator'}
-                  </span>
-                </div>
-              </div>
-
-              <p className="text-slate-500 font-medium text-xs leading-relaxed max-w-lg">
-                {profile.department || 'Department of Computer Applications'} · Manage student project progress, mentor allocations, announcements, and evaluation marks across all semesters.
+              <h1 className="text-4xl md:text-5xl font-black text-[#111827] tracking-tight">
+                Welcome back,<br />
+                <span className="text-[#FF5F38]">
+                  {user?.name ? user.name.split(' ')[0] : (profile.fullName?.split(' ')[0] === 'Dr.' || profile.fullName?.split(' ')[0] === 'Prof.' ? profile.fullName.split(' ').slice(0, 2).join(' ') : profile.fullName?.split(' ')[0] || 'Coordinator')}!
+                </span>
+              </h1>
+              <p className="text-slate-600 font-medium text-sm sm:text-base leading-relaxed max-w-md">
+                "Fostering academic excellence across all student capstones. Keep leading!"
               </p>
-
             </div>
 
-            <div className="hidden md:flex flex-shrink-0 relative mr-40">
-              <div className="absolute inset-0 bg-[#FF5F38]/15 blur-3xl rounded-full scale-150" />
-              <span className="text-[120px] filter drop-shadow-2xl relative z-10 animate-[bounce_3s_ease-in-out_infinite]">👨‍🏫</span>
+            <div className="hidden md:flex flex-shrink-0 relative">
+              <div className="absolute inset-0 bg-[#FF5F38]/10 blur-3xl rounded-full" />
+              <span className="text-[120px] filter drop-shadow-xl relative z-10 animate-[bounce_3s_infinite]">👨‍🏫</span>
             </div>
           </div>
-
-          {/* Decorative background watermarks */}
-          <div className="absolute top-1/2 -translate-y-1/2 right-36 text-[220px] text-[#FF5F38]/8 transform -rotate-6 pointer-events-none select-none">🏛️</div>
-          <div className="absolute bottom-6 left-1/2 w-4 h-4 rounded-full bg-[#FF5F38]/20" />
-          <div className="absolute top-6 right-1/3 w-2 h-2 rounded-full bg-[#FF5F38]/40" />
-          <div className="absolute top-1/2 left-10 w-20 h-20 rounded-full bg-[#FF5F38]/5 blur-2xl pointer-events-none" />
+          {/* Decorative background elements */}
+          <div className="absolute top-0 right-0 -mt-10 -mr-10 text-[180px] text-[#FF5F38]/5 transform rotate-12 blur-sm pointer-events-none">👨‍🏫</div>
+          <div className="absolute bottom-10 left-1/2 w-4 h-4 rounded-full bg-[#FF5F38]/40" />
+          <div className="absolute top-10 right-1/4 w-3 h-3 rounded-full bg-[#FF5F38]/60" />
         </div>
       )}
 

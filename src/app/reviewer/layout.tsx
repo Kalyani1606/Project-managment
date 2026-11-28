@@ -270,46 +270,33 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
         {/* MAIN BODY CONTENT */}
         <main className="flex-1 w-full p-4 sm:p-8 relative">
           
-          {/* DASHBOARD HERO BANNER (Matches Student & Coordinator Design) */}
+          {/* DASHBOARD HERO BANNER (Matches Student Portal) */}
           {activeTab === "dashboard" && (
             <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 shadow-md mb-8">
               <div className="relative z-10 flex flex-col md:flex-row items-center justify-between">
-                <div className="space-y-3 max-w-xl">
+                <div className="space-y-4 max-w-lg">
                   <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-[#FF5F38] animate-pulse"></span>
-                    <span className="text-[#FF5F38] text-[11px] font-black uppercase tracking-widest">Reviewer Portal</span>
-                    <span className="text-slate-400 font-mono text-[11px] ml-1">· Academic Year 2025–2026</span>
+                    <span className="w-2 h-2 rounded-full bg-[#FF5F38]"></span>
+                    <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">Reviewer Portal</span>
                   </div>
-
-                  <div>
-                    <p className="text-sm font-bold text-[#FF5F38]/70 uppercase tracking-widest mb-1">Welcome back,</p>
-                    <h1 className="text-4xl sm:text-5xl font-black text-[#111827] tracking-tight leading-none">
-                      <span className="text-[#FF5F38]">{user?.name ? user.name.split(' ')[0] : 'Reviewer'}!</span>
-                    </h1>
-                    <div className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 bg-[#FF5F38]/10 border border-[#FF5F38]/20 rounded-full">
-                      <ClipboardCheck className="w-3.5 h-3.5 text-[#FF5F38]" />
-                      <span className="text-xs font-extrabold text-[#FF5F38]">
-                        {user?.reviewerProfile?.designation || "External Project Reviewer"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <p className="text-slate-600 font-medium text-xs sm:text-sm leading-relaxed max-w-lg">
-                    "Rigorous, fair evaluation and insightful feedback empower student engineering teams to deliver industry-grade capstone projects."
+                  <h1 className="text-4xl md:text-5xl font-black text-[#111827] tracking-tight">
+                    Welcome back,<br />
+                    <span className="text-[#FF5F38]">{(user?.name || 'Reviewer').split(' ')[0]}!</span>
+                  </h1>
+                  <p className="text-slate-600 font-medium text-sm sm:text-base leading-relaxed max-w-md">
+                    "Rigorous evaluation empowers student innovation. Keep reviewing!"
                   </p>
                 </div>
 
-                <div className="hidden md:flex flex-shrink-0 relative mr-8 sm:mr-16">
-                  <div className="absolute inset-0 bg-[#FF5F38]/15 blur-3xl rounded-full scale-150" />
-                  <span className="text-[100px] sm:text-[120px] filter drop-shadow-2xl relative z-10 animate-[bounce_3s_ease-in-out_infinite]">⚖️</span>
+                <div className="hidden md:flex flex-shrink-0 relative">
+                  <div className="absolute inset-0 bg-[#FF5F38]/10 blur-3xl rounded-full" />
+                  <span className="text-[120px] filter drop-shadow-xl relative z-10 animate-[bounce_3s_infinite]">⚖️</span>
                 </div>
               </div>
-
-              {/* Decorative background watermarks */}
-              <div className="absolute top-1/2 -translate-y-1/2 right-20 text-[200px] text-[#FF5F38]/8 transform -rotate-12 pointer-events-none select-none">📋</div>
-              <div className="absolute bottom-6 left-1/2 w-4 h-4 rounded-full bg-[#FF5F38]/20" />
-              <div className="absolute top-6 right-1/3 w-2 h-2 rounded-full bg-[#FF5F38]/40" />
-              <div className="absolute top-1/2 left-10 w-20 h-20 rounded-full bg-[#FF5F38]/5 blur-2xl pointer-events-none" />
+              {/* Decorative background elements */}
+              <div className="absolute top-0 right-0 -mt-10 -mr-10 text-[180px] text-[#FF5F38]/5 transform rotate-12 blur-sm pointer-events-none">⚖️</div>
+              <div className="absolute bottom-10 left-1/2 w-4 h-4 rounded-full bg-[#FF5F38]/40" />
+              <div className="absolute top-10 right-1/4 w-3 h-3 rounded-full bg-[#FF5F38]/60" />
             </div>
           )}
 
