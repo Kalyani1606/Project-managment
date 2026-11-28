@@ -55,7 +55,7 @@ import {
 } from 'lucide-react';
 import ReportGenerator from '../common/ReportGenerator';
 
-export default function CoordinatorPortal() {
+export default function CoordinatorPortal({ initialTab } = {}) {
   const {
     data,
     toggleRegisterLock,
@@ -77,11 +77,11 @@ export default function CoordinatorPortal() {
 
   const tabParam = searchParams.get('tab');
   const semParam = searchParams.get('sem');
-  const [activeTab, setActiveTab] = useState(tabParam || 'dashboard');
+  const [activeTab, setActiveTab] = useState(initialTab || tabParam || 'dashboard');
 
   useEffect(() => {
-    setActiveTab(tabParam || 'dashboard');
-  }, [tabParam]);
+    setActiveTab(initialTab || tabParam || 'dashboard');
+  }, [initialTab, tabParam]);
 
   const handleTabChange = (tabKey) => {
     setActiveTab(tabKey);

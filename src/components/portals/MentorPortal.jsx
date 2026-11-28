@@ -748,6 +748,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
               )}
             </div>
 
+            <div className="h-6 w-px bg-[#EADBD0] mx-1" />
+
             {/* Top Corner Profile Icon & Simple Dropdown */}
             <div className="relative" ref={profileDropdownRef}>
               <button
@@ -816,6 +818,47 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
               
+              {/* Top Welcome Banner */}
+              <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 shadow-md">
+                <div className="relative z-10 flex flex-col md:flex-row items-center justify-between">
+                  <div className="space-y-3 max-w-xl">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#FF5F38] animate-pulse"></span>
+                      <span className="text-[#FF5F38] text-[11px] font-black uppercase tracking-widest">Mentor Portal</span>
+                      <span className="text-slate-400 font-mono text-[11px] ml-1">· Academic Year 2025–2026</span>
+                    </div>
+
+                    <div>
+                      <p className="text-sm font-bold text-[#FF5F38]/70 uppercase tracking-widest mb-1">Welcome back,</p>
+                      <h1 className="text-4xl sm:text-5xl font-black text-[#111827] tracking-tight leading-none">
+                        <span className="text-[#FF5F38]">{profile.fullName?.split(' ')[0]}!</span>
+                      </h1>
+                      <div className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 bg-[#FF5F38]/10 border border-[#FF5F38]/20 rounded-full">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#FF5F38]" />
+                        <span className="text-xs font-extrabold text-[#FF5F38]">
+                          {profile.designation || 'Faculty Mentor'} · {profile.department || 'Computer Science & Engineering'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="text-slate-600 font-medium text-xs sm:text-sm leading-relaxed max-w-lg">
+                      "Guiding engineering teams to achieve excellence in research, development, and capstone delivery."
+                    </p>
+                  </div>
+
+                  <div className="hidden md:flex flex-shrink-0 relative mr-8 sm:mr-16">
+                    <div className="absolute inset-0 bg-[#FF5F38]/15 blur-3xl rounded-full scale-150" />
+                    <span className="text-[100px] sm:text-[120px] filter drop-shadow-2xl relative z-10 animate-[bounce_3s_ease-in-out_infinite]">🧑‍🏫</span>
+                  </div>
+                </div>
+
+                {/* Decorative background watermarks */}
+                <div className="absolute top-1/2 -translate-y-1/2 right-20 text-[200px] text-[#FF5F38]/8 transform -rotate-12 pointer-events-none select-none">💡</div>
+                <div className="absolute bottom-6 left-1/2 w-4 h-4 rounded-full bg-[#FF5F38]/20" />
+                <div className="absolute top-6 right-1/3 w-2 h-2 rounded-full bg-[#FF5F38]/40" />
+                <div className="absolute top-1/2 left-10 w-20 h-20 rounded-full bg-[#FF5F38]/5 blur-2xl pointer-events-none" />
+              </div>
+
               {/* Quick Metrics Bar */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-white p-5 rounded-3xl border border-[#EADBD0] shadow-sm flex items-center justify-between">

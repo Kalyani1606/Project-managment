@@ -149,7 +149,7 @@ function StatCard({ icon: Icon, label, value, subtext, color, bg }) {
 }
 
 // ─── MAIN PORTAL COMPONENT ──────────────────────────────────────────────────
-export default function ReviewerPortalContent() {
+export default function ReviewerPortalContent({ initialTab } = {}) {
   const { user } = useAuth();
   const { showToast } = useNotification();
   const searchParams = useSearchParams();
@@ -157,9 +157,9 @@ export default function ReviewerPortalContent() {
 
   const rawTabParam = searchParams.get("tab") || "dashboard";
   const tabParam = (rawTabParam === "projects" || rawTabParam === "history") ? "evaluate" : (rawTabParam === "notifications" ? "dashboard" : rawTabParam);
-  const [activeTab, setActiveTab] = useState(tabParam);
+  const [activeTab, setActiveTab] = useState(initialTab || tabParam);
 
-  useEffect(() => { setActiveTab(tabParam); }, [tabParam]);
+  useEffect(() => { setActiveTab(initialTab || tabParam); }, [initialTab, tabParam]);
 
   const handleTabChange = (tab) => {
     const targetTab = (tab === "projects" || tab === "history") ? "evaluate" : (tab === "notifications" ? "dashboard" : tab);

@@ -195,18 +195,18 @@ export default function AppPortalLayout({
               </button>
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3">
             {/* Notification Bell */}
              <div className="relative">
                 <button
                   onClick={() => setNotificationDrawerOpen(!notificationDrawerOpen)}
-                  className="relative p-2.5 rounded-full hover:bg-slate-200/50 text-slate-600 transition"
+                  className="relative p-2 rounded-full hover:bg-slate-200/50 text-[#FF5F38] transition cursor-pointer"
+                  title="Notifications"
                 >
-                  <Bell className="w-5 h-5 text-amber-700 fill-amber-700/20" />
+                  <Bell className="w-5 h-5 text-[#FF5F38]" />
                   {unreadCount > 0 && (
-                    <span className="absolute top-2 right-2 flex h-2.5 w-2.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF5F38] opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#FF5F38]" />
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#FF5F38] text-white text-[10px] font-mono font-bold leading-none shadow-xs">
+                      {unreadCount}
                     </span>
                   )}
                 </button>
@@ -216,6 +216,8 @@ export default function AppPortalLayout({
                   onRespondInvite={handleRespondInvite}
                 />
              </div>
+
+             <div className="h-6 w-px bg-[#EADBD0] mx-1" />
 
              {/* Profile Icon with Dropdown */}
              <div className="relative" ref={profileDropdownRef}>

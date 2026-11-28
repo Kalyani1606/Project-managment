@@ -154,37 +154,27 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
         
         {/* TOP HEADER */}
         <header className="sticky top-0 z-40 bg-[#FAF2EC]/95 backdrop-blur-md py-4 px-6 md:px-10 flex items-center justify-between border-b border-[#EADBD0]">
-          <div className="flex items-center gap-4 flex-1">
+          <div className="flex items-center gap-4">
              {/* Mobile Menu Toggle */}
              <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="lg:hidden p-2 text-slate-700 rounded-lg hover:bg-slate-200 transition"
+                className="lg:hidden p-2 text-slate-700 rounded-lg hover:bg-[#EADBD0]/50 transition"
               >
                 {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
               </button>
-
-             {/* Search Bar */}
-             <div className="hidden md:flex relative max-w-lg w-full">
-               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-               <input 
-                 type="text" 
-                 placeholder="Search assignments, projects, rubrics..." 
-                 className="w-full bg-slate-100/80 border border-slate-200 rounded-full pl-11 pr-4 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition-all"
-               />
-             </div>
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3">
             {/* Notification Bell */}
              <div className="relative">
                 <button
                   onClick={() => setNotificationDrawerOpen(!notificationDrawerOpen)}
-                  className="relative p-2.5 rounded-full hover:bg-slate-200/50 text-slate-600 transition cursor-pointer"
+                  className="relative p-2 rounded-full hover:bg-slate-200/50 text-[#FF5F38] transition cursor-pointer"
                   title="Notifications"
                 >
-                  <Bell className="w-5 h-5 text-amber-700 fill-amber-700/20" />
+                  <Bell className="w-5 h-5 text-[#FF5F38]" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-[#FF5F38] text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-xs">
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#FF5F38] text-white text-[10px] font-mono font-bold leading-none shadow-xs">
                       {unreadCount}
                     </span>
                   )}
@@ -194,6 +184,8 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
                   onClose={() => setNotificationDrawerOpen(false)}
                 />
              </div>
+
+             <div className="h-6 w-px bg-[#EADBD0] mx-1" />
 
              {/* Profile Icon with Dropdown */}
              <div className="relative" ref={profileDropdownRef}>
@@ -278,54 +270,48 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
         {/* MAIN BODY CONTENT */}
         <main className="flex-1 w-full p-4 sm:p-8 relative">
           
-          {/* DASHBOARD HERO BANNER */}
-          <header className="relative w-full bg-gradient-to-r from-[#FFF6EF] via-[#FFE4D6] to-[#FFCCB8] rounded-3xl p-8 lg:p-10 flex flex-col md:flex-row md:items-center justify-between border border-slate-300 shadow-md overflow-hidden mb-8">
-            
-            {/* Abstract Background Elements (Waves and Clipboard) */}
-            <div className="absolute inset-0 pointer-events-none opacity-90 z-0">
-              {/* Soft glow behind the clipboard */}
-              <div className="absolute top-1/2 right-[12%] -translate-y-1/2 w-[350px] h-[350px] bg-[#FF5F38] rounded-full blur-[100px] opacity-15" />
-              
-              {/* Decorative blobs behind clipboard */}
-              <div className="absolute top-[20%] right-[25%] w-[200px] h-[150px] bg-[#FFB394] rounded-full rotate-45 opacity-40 blur-[4px]" />
-              <div className="absolute bottom-[-10%] right-[5%] w-[250px] h-[180px] bg-[#FF8C66] rounded-[100px] -rotate-12 opacity-30 blur-[4px]" />
+          {/* DASHBOARD HERO BANNER (Matches Student & Coordinator Design) */}
+          {activeTab === "dashboard" && (
+            <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 shadow-md mb-8">
+              <div className="relative z-10 flex flex-col md:flex-row items-center justify-between">
+                <div className="space-y-3 max-w-xl">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-[#FF5F38] animate-pulse"></span>
+                    <span className="text-[#FF5F38] text-[11px] font-black uppercase tracking-widest">Reviewer Portal</span>
+                    <span className="text-slate-400 font-mono text-[11px] ml-1">· Academic Year 2025–2026</span>
+                  </div>
 
-              {/* Vector Clipboard Illustration */}
-              <div className="absolute top-1/2 right-[8%] -translate-y-1/2 w-[200px] h-[220px] rotate-[15deg] translate-y-2">
-                
-                {/* Dots */}
-                <div className="absolute -left-6 top-8 w-3.5 h-3.5 bg-[#FF8C66] rounded-full shadow-sm" />
-                <div className="absolute right-4 -top-4 w-5 h-5 bg-[#FF8C66] rounded-full shadow-sm opacity-80" />
-                
-                {/* Clipboard Base */}
-                <div className="absolute inset-0 bg-white/95 backdrop-blur-sm rounded-2xl shadow-[10px_20px_40px_-10px_rgba(255,95,56,0.2)] border border-white flex flex-col items-center pt-10" />
-                
-                {/* Clip */}
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-20 h-7 bg-[#FFC3A6] rounded-lg shadow-sm" />
-                
-                {/* Lines on Clipboard */}
-                <div className="absolute top-14 left-10 w-24 h-4 bg-[#FFE4D6] rounded-full" />
-                <div className="absolute top-22 left-8 w-32 h-4 bg-[#FFE4D6] rounded-full" />
-                <div className="absolute top-30 left-8 w-32 h-4 bg-[#FFE4D6] rounded-full" />
-              </div>
-            </div>
+                  <div>
+                    <p className="text-sm font-bold text-[#FF5F38]/70 uppercase tracking-widest mb-1">Welcome back,</p>
+                    <h1 className="text-4xl sm:text-5xl font-black text-[#111827] tracking-tight leading-none">
+                      <span className="text-[#FF5F38]">{user?.name ? user.name.split(' ')[0] : 'Reviewer'}!</span>
+                    </h1>
+                    <div className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 bg-[#FF5F38]/10 border border-[#FF5F38]/20 rounded-full">
+                      <ClipboardCheck className="w-3.5 h-3.5 text-[#FF5F38]" />
+                      <span className="text-xs font-extrabold text-[#FF5F38]">
+                        {user?.reviewerProfile?.designation || "External Project Reviewer"}
+                      </span>
+                    </div>
+                  </div>
 
-            <div className="relative z-10 flex items-start gap-4">
-              <div>
-                <h1 className="text-[11px] font-black text-[#FF5F38] uppercase tracking-[0.2em] mb-2">
-                  {activeTab === "dashboard" ? "Reviewer Dashboard" :
-                   activeTab === "evaluate" ? "Evaluate Projects" :
-                   "My Profile"}
-                </h1>
-                <p className="text-[26px] text-[#0A1628] font-black tracking-tight leading-none mb-2">
-                  Project Evaluation & Reviews
-                </p>
-                <p className="text-sm text-slate-500 font-medium">
-                  {activeTab === "dashboard" ? "Welcome back! Here's an overview of your assigned projects and their status." : "Manage your evaluation tasks and monitor project progress."}
-                </p>
+                  <p className="text-slate-600 font-medium text-xs sm:text-sm leading-relaxed max-w-lg">
+                    "Rigorous, fair evaluation and insightful feedback empower student engineering teams to deliver industry-grade capstone projects."
+                  </p>
+                </div>
+
+                <div className="hidden md:flex flex-shrink-0 relative mr-8 sm:mr-16">
+                  <div className="absolute inset-0 bg-[#FF5F38]/15 blur-3xl rounded-full scale-150" />
+                  <span className="text-[100px] sm:text-[120px] filter drop-shadow-2xl relative z-10 animate-[bounce_3s_ease-in-out_infinite]">⚖️</span>
+                </div>
               </div>
+
+              {/* Decorative background watermarks */}
+              <div className="absolute top-1/2 -translate-y-1/2 right-20 text-[200px] text-[#FF5F38]/8 transform -rotate-12 pointer-events-none select-none">📋</div>
+              <div className="absolute bottom-6 left-1/2 w-4 h-4 rounded-full bg-[#FF5F38]/20" />
+              <div className="absolute top-6 right-1/3 w-2 h-2 rounded-full bg-[#FF5F38]/40" />
+              <div className="absolute top-1/2 left-10 w-20 h-20 rounded-full bg-[#FF5F38]/5 blur-2xl pointer-events-none" />
             </div>
-          </header>
+          )}
 
           {children}
         </main>
