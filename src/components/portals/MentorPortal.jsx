@@ -421,33 +421,6 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
           </button>
         </div>
 
-        {/* Mentor Mini Badge */}
-        <div 
-          onClick={() => {
-            setActiveTab('profile');
-            if (typeof window !== 'undefined') {
-              const url = new URL(window.location.href);
-              url.searchParams.set('tab', 'profile');
-              window.history.pushState({}, '', url.toString());
-            }
-            setMobileSidebarOpen(false);
-          }}
-          className="p-4 mx-4 my-4 rounded-2xl bg-white border border-[#EADBD0] flex items-center gap-3 shadow-xs cursor-pointer hover:border-[#FF5F38]/50 transition group"
-          title="Click to view Faculty Profile"
-        >
-          <div className="w-10 h-10 rounded-xl bg-[#0A1628] text-[#FF5F38] flex items-center justify-center font-black text-sm group-hover:scale-105 transition-transform overflow-hidden">
-            {profile.photo ? (
-              <img src={profile.photo} alt={profile.fullName} className="w-full h-full object-cover object-top" />
-            ) : (
-              profile.fullName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'M'
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-xs font-bold text-[#111827] truncate">{profile.fullName}</div>
-            <div className="text-[10px] text-slate-500 font-mono truncate">{profile.designation}</div>
-          </div>
-        </div>
-
         {/* Sidebar Navigation Items */}
         <nav className="flex-1 px-4 space-y-1.5 overflow-y-auto">
           {sidebarNavItems.map(item => {
