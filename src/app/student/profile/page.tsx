@@ -16,13 +16,9 @@ import {
   Pencil,
   Save,
   Check,
-  X,
   ExternalLink,
-  Plus,
-  Sparkles,
   Camera,
   Calendar,
-  BookOpen,
   ShieldCheck
 } from "lucide-react";
 
@@ -46,7 +42,6 @@ export default function StudentProfilePage() {
   const [github, setGithub] = useState("");
   const [linkedin, setLinkedin] = useState("");
   const [skills, setSkills] = useState<string[]>([]);
-  const [newSkillInput, setNewSkillInput] = useState("");
   const [profileImage, setProfileImage] = useState<string | null>(null);
 
   // Populate data on load
@@ -72,18 +67,6 @@ export default function StudentProfilePage() {
 
     setProfileImage(authProfile?.profilePicture || studentData?.photo || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80");
   }, [user, data?.studentProfile]);
-
-  const handleAddSkill = (skillToAdd?: string) => {
-    const val = (skillToAdd || newSkillInput).trim();
-    if (val && !skills.includes(val)) {
-      setSkills([...skills, val]);
-      setNewSkillInput("");
-    }
-  };
-
-  const handleRemoveSkill = (skillToRemove: string) => {
-    setSkills(skills.filter((s) => s !== skillToRemove));
-  };
 
   const handleSaveProfile = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -132,11 +115,6 @@ export default function StudentProfilePage() {
       setSaving(false);
     }
   };
-
-  const popularSkills = [
-    "Python", "React", "Next.js", "Node.js", "TypeScript", "PostgreSQL", 
-    "Docker", "PyTorch", "TensorFlow", "FastAPI", "Cybersecurity", "Cloud Computing"
-  ];
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12 animate-fadeIn font-sans text-[#111827]">
@@ -433,111 +411,6 @@ export default function StudentProfilePage() {
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Section C: Technical Skills & Specializations */}
-        <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
-          <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-6">
-            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-base font-extrabold text-[#111827]">Technical Skills &amp; Domain Strengths</h2>
-              <p className="text-xs text-slate-500">Frameworks, languages, and technical proficiencies for capstone evaluation</p>
-            </div>
-          </div>
-
-          {/* Current Skills List */}
-          <div className="flex flex-wrap gap-2 mb-4">
-            {skills.map((skill) => (
-              <span
-                key={skill}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF2EC] text-[#0B2E26] font-bold text-xs border border-[#EADBD0] shadow-xs"
-              >
-                <span>{skill}</span>
-                {isEditing && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveSkill(skill)}
-                    className="w-4 h-4 rounded-full hover:bg-rose-100 hover:text-rose-600 flex items-center justify-center transition"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </span>
-            ))}
-          </div>
-
-          {/* Add Skill Controls when Editing */}
-          {isEditing && (
-            <div className="space-y-3 pt-3 border-t border-[#EADBD0]">
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="Type a new skill (e.g. GraphQL, PyTorch)..."
-                  value={newSkillInput}
-                  onChange={(e) => setNewSkillInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleAddSkill();
-                    }
-                  }}
-                  className="flex-1 px-4 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-xs font-semibold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleAddSkill()}
-                  className="px-4 py-2 bg-[#0B2E26] hover:bg-[#07211C] text-emerald-300 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add</span>
-                </button>
-              </div>
-
-              {/* Popular Skill Quick-Add Pills */}
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                <span className="font-bold text-[11px] text-slate-400">Quick add:</span>
-                {popularSkills.filter(s => !skills.includes(s)).slice(0, 6).map((pop) => (
-                  <button
-                    key={pop}
-                    type="button"
-                    onClick={() => handleAddSkill(pop)}
-                    className="px-2.5 py-0.5 rounded-lg bg-slate-100 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] text-[11px] font-semibold text-slate-600 transition cursor-pointer"
-                  >
-                    + {pop}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Section D: Academic Statement & Bio */}
-        <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
-          <div className="flex items-center gap-2.5 pb-4 border-b border-[#EADBD0] mb-5">
-            <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 flex items-center justify-center">
-              <BookOpen className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-base font-extrabold text-[#111827]">Academic Statement &amp; Bio</h2>
-              <p className="text-xs text-slate-500">Personal summary, capstone research interests, and career ambitions</p>
-            </div>
-          </div>
-
-          {isEditing ? (
-            <textarea
-              rows={4}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="Tell your mentor and reviewers about your project interests, engineering goals..."
-              className="w-full p-4 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-sm font-medium text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5F38]/30 transition leading-relaxed"
-            />
-          ) : (
-            <p className="text-sm text-slate-700 leading-relaxed font-medium bg-[#FAF2EC]/50 p-5 rounded-2xl border border-[#EADBD0]/60 whitespace-pre-wrap">
-              {bio || "No biography provided yet. Click 'Edit Profile' above to add your academic statement."}
-            </p>
-          )}
         </div>
 
         {/* Bottom Save Changes Bar (when editing) */}
