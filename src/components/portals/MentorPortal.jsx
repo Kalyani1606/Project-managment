@@ -388,8 +388,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
   const sidebarNavItems = [
     { id: 'dashboard', name: 'Dashboard', icon: Home },
-    { id: 'teams', name: 'My Teams', count: assignedTeams.length, icon: Users },
-    { id: 'queries', name: 'Student Doubts', count: pendingMentorQueries.length, icon: MessageSquareQuote },
+    { id: 'teams', name: 'My Teams', icon: Users },
+    { id: 'queries', name: 'Student Doubts', icon: MessageSquareQuote },
     { id: 'profile', name: 'Profile', icon: User },
   ];
 
@@ -443,16 +443,6 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                   <Icon className={`w-5 h-5 ${isSelected ? 'text-white' : 'text-slate-400'}`} />
                   <span>{item.name}</span>
                 </div>
-
-                {item.count !== undefined && (
-                  <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                    isSelected
-                      ? 'bg-white/20 text-white'
-                      : 'bg-[#FF5F38]/15 text-[#FF5F38]'
-                  }`}>
-                    {item.count}
-                  </span>
-                )}
               </button>
             );
           })}
