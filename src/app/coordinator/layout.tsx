@@ -87,8 +87,8 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
             <span className="text-3xl font-black tracking-tight text-[#111827] leading-none">
               PROJECT<br />HUB<span className="text-[#FF5F38]">.</span>
             </span>
-            <span className="text-[10px] sm:text-xs font-extrabold tracking-wider bg-[#FF5F38]/15 text-[#FF5F38] px-3 py-1 rounded-full mt-3 self-start flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#FF5F38]" /> Coordinator Portal
+            <span className="text-[10px] sm:text-xs font-extrabold tracking-wider bg-[#FF5F38]/15 text-[#FF5F38] px-3 py-1 rounded-full mt-3 self-start">
+              Coordinator Portal
             </span>
           </Link>
         </div>
@@ -186,9 +186,9 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
           <div className="h-px bg-[#EADBD0] mb-4 w-full" />
           <button
             onClick={logout}
-            className="flex items-center gap-3 px-4 py-3 w-full rounded-2xl text-xs font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer"
+            className="flex items-center gap-3 px-4 py-3 w-full rounded-2xl text-sm font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer"
           >
-            <LogOut className="w-4 h-4 text-slate-400" /> Logout
+            <LogOut className="w-5 h-5 text-slate-400" /> Logout
           </button>
         </div>
       </aside>
@@ -196,7 +196,7 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
       {/* MAIN CONTENT AREA */}
       <div className="flex-1 flex flex-col min-h-screen relative overflow-x-hidden min-w-0">
         {/* TOP HEADER */}
-        <header className="sticky top-0 z-40 bg-[#FAF2EC]/95 backdrop-blur-md py-4 px-6 md:px-10 flex items-center justify-between border-b border-[#EADBD0]/60">
+        <header className="sticky top-0 z-40 bg-[#FAF2EC]/95 backdrop-blur-md py-4 px-6 md:px-10 flex items-center justify-between border-b border-[#EADBD0]">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}

@@ -138,9 +138,9 @@ export default function AppPortalLayout({
   return (
     <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-sans selection:bg-[#FF5F38] selection:text-white flex">
       {/* LEFT SIDEBAR (Desktop) */}
-      <aside className="w-64 bg-[#FAF2EC] border-r border-[#EADBD0] hidden lg:flex flex-col sticky top-0 h-screen overflow-y-auto">
+      <aside className="w-64 bg-[#FAF2EC] border-r border-[#EADBD0] hidden lg:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30">
         <div className="p-6">
-          <Link href="/" className="flex flex-col gap-1">
+          <Link href="/student" className="flex flex-col gap-1">
             <span className="text-3xl font-black tracking-tight text-[#111827] leading-none">
               PROJECT<br />HUB<span className="text-[#FF5F38]">.</span>
             </span>
@@ -170,10 +170,10 @@ export default function AppPortalLayout({
         </nav>
 
         <div className="p-6 mt-auto">
-          <div className="h-px bg-slate-200 mb-4 w-full"></div>
+          <div className="h-px bg-[#EADBD0] mb-4 w-full"></div>
           <button 
             onClick={logout}
-            className="flex items-center gap-3 px-4 py-3 w-full rounded-2xl text-sm font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-all"
+            className="flex items-center gap-3 px-4 py-3 w-full rounded-2xl text-sm font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer"
           >
             <LogOut className="w-5 h-5 text-slate-400" /> Logout
           </button>
@@ -184,7 +184,7 @@ export default function AppPortalLayout({
       <div className="flex-1 flex flex-col min-h-screen relative overflow-x-hidden">
         
         {/* NEW TOP HEADER */}
-        <header className="sticky top-0 z-40 bg-[#FAF2EC]/95 backdrop-blur-md py-4 px-6 md:px-10 flex items-center justify-between">
+        <header className="sticky top-0 z-40 bg-[#FAF2EC]/95 backdrop-blur-md py-4 px-6 md:px-10 flex items-center justify-between border-b border-[#EADBD0]">
           <div className="flex items-center gap-4">
              {/* Mobile Menu Toggle */}
              <button

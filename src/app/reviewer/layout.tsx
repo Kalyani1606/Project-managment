@@ -99,29 +99,19 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-sans selection:bg-[#FF5F38] selection:text-white flex">
       {/* LEFT SIDEBAR (Desktop) */}
-      <aside className="w-64 bg-white border-r border-slate-200/60 hidden lg:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30 shadow-sm relative">
-        {/* Decorative subtle wave at bottom of sidebar */}
-        <div className="absolute bottom-0 left-0 w-full overflow-hidden pointer-events-none opacity-50 z-0">
-          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto text-[#FF5F38]/10 fill-current transform scale-150 translate-y-10 -translate-x-10">
-            <path d="M44.7,-76.4C58.8,-69.2,71.8,-59.1,81.6,-46.3C91.4,-33.5,98,-18.1,97.7,-2.8C97.4,12.5,90.2,27.7,80.1,40.1C70,52.5,57,62.1,42.8,70C28.6,77.9,13.2,84.1,-2.3,88C-17.8,91.9,-33.4,93.5,-46.6,87.6C-59.8,81.7,-70.6,68.3,-78.9,53.8C-87.2,39.3,-93,23.7,-93.6,8.1C-94.2,-7.5,-89.6,-23.1,-80.6,-36.1C-71.6,-49.1,-58.2,-59.5,-44,-66.6C-29.8,-73.7,-14.9,-77.5,1,-79.2C16.9,-80.9,30.6,-83.6,44.7,-76.4Z" transform="translate(100 100)" />
-          </svg>
-        </div>
-
-        <div className="p-8 relative z-10">
+      <aside className="w-64 bg-[#FAF2EC] border-r border-[#EADBD0] hidden lg:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30">
+        <div className="p-6">
           <Link href="/reviewer" className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <Layers className="w-8 h-8 text-[#FF5F38]" strokeWidth={2.5} />
-              <span className="text-3xl font-black tracking-tight text-[#0A1628] leading-none">
-                PROJECT<br />HUB<span className="text-[#FF5F38]">.</span>
-              </span>
-            </div>
-            <span className="text-[10px] font-extrabold tracking-wider bg-[#FF5F38]/10 text-[#FF5F38] border border-[#FF5F38]/20 px-3 py-1 rounded-full mt-5 self-start flex items-center gap-1 shadow-sm">
-              <ClipboardCheck className="w-3.5 h-3.5" /> Reviewer Portal
+            <span className="text-3xl font-black tracking-tight text-[#111827] leading-none">
+              PROJECT<br />HUB<span className="text-[#FF5F38]">.</span>
+            </span>
+            <span className="text-[10px] sm:text-xs font-extrabold tracking-wider bg-[#FF5F38]/15 text-[#FF5F38] px-3 py-1 rounded-full mt-3 self-start">
+              Reviewer Portal
             </span>
           </Link>
         </div>
 
-        <nav className="flex-1 px-4 space-y-1.5 mt-1 relative z-10">
+        <nav className="flex-1 px-4 space-y-1.5 mt-2 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.key;
@@ -130,16 +120,16 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
                 key={item.key}
                 href={item.href}
                 onClick={() => setActiveTab(item.key)}
-                className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 ${
+                className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition-all ${
                   isActive
-                    ? "bg-[#FF5F38] text-white border-2 border-[#0A1628] shadow-md -translate-y-0.5"
-                    : "text-slate-500 hover:bg-slate-50 hover:text-[#0A1628]"
+                    ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
+                    : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-slate-400"}`} />
-                {item.label}
+                <Icon className={`w-5 h-5 ${isActive ? "text-white" : "text-slate-400"}`} />
+                <span>{item.label}</span>
                 {item.key === "notifications" && unreadCount > 0 && (
-                  <span className={`ml-auto text-[10px] font-black rounded-full px-2 py-0.5 min-w-[20px] text-center ${isActive ? "bg-white text-[#FF5F38]" : "bg-[#FF5F38] text-white"}`}>
+                  <span className={`ml-auto text-[10px] font-bold rounded-full px-2 py-0.5 min-w-[20px] text-center ${isActive ? "bg-white/20 text-white" : "bg-[#FF5F38]/15 text-[#FF5F38]"}`}>
                     {unreadCount}
                   </span>
                 )}
@@ -149,12 +139,12 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="p-6 mt-auto">
-          <div className="h-px bg-slate-100 mb-4 w-full" />
+          <div className="h-px bg-[#EADBD0] mb-4 w-full" />
           <button
             onClick={logout}
-            className="flex items-center gap-3 px-4 py-3 w-full rounded-2xl text-xs font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer"
+            className="flex items-center gap-3 px-4 py-3 w-full rounded-2xl text-sm font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer"
           >
-            <LogOut className="w-4 h-4 text-slate-400" /> Logout
+            <LogOut className="w-5 h-5 text-slate-400" /> Logout
           </button>
         </div>
       </aside>
@@ -162,8 +152,8 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
       {/* MAIN CONTENT AREA */}
       <div className="flex-1 flex flex-col min-h-screen min-w-0 bg-[#FAF2EC]">
         
-        {/* TOP HEADER (Identical to Student Portal Header & Screenshot) */}
-        <header className="sticky top-0 z-40 bg-[#FAF2EC]/95 backdrop-blur-md py-4 px-6 md:px-10 flex items-center justify-between border-b border-[#EADBD0]/60">
+        {/* TOP HEADER */}
+        <header className="sticky top-0 z-40 bg-[#FAF2EC]/95 backdrop-blur-md py-4 px-6 md:px-10 flex items-center justify-between border-b border-[#EADBD0]">
           <div className="flex items-center gap-4 flex-1">
              {/* Mobile Menu Toggle */}
              <button

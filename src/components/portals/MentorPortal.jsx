@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '@/context/AuthContext';
 import { useNotification } from '@/context/NotificationContext';
@@ -393,36 +394,27 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-sans selection:bg-[#FF5F38] selection:text-white flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-sans selection:bg-[#FF5F38] selection:text-white flex">
       
       {/* ========================================================================= */}
-      {/* LEFT SIDEBAR PANEL                                                        */}
+      {/* LEFT SIDEBAR PANEL (Desktop)                                              */}
       {/* ========================================================================= */}
-      <aside className={`fixed inset-y-0 left-0 z-40 w-72 bg-[#FAF2EC] border-r border-[#EADBD0] flex flex-col transition-transform duration-300 transform md:translate-x-0 md:static ${
-        mobileSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
-      }`}>
+      <aside className="w-64 bg-[#FAF2EC] border-r border-[#EADBD0] hidden md:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30">
         
-        {/* Brand & Mobile Close */}
-        <div className="p-6 flex items-center justify-between border-b border-[#EADBD0]">
-          <div className="flex flex-col gap-1">
+        {/* Brand */}
+        <div className="p-6">
+          <Link href="/mentor" className="flex flex-col gap-1">
             <span className="text-3xl font-black tracking-tight text-[#111827] leading-none">
               PROJECT<br />HUB<span className="text-[#FF5F38]">.</span>
             </span>
             <span className="text-[10px] sm:text-xs font-extrabold tracking-wider bg-[#FF5F38]/15 text-[#FF5F38] px-3 py-1 rounded-full mt-3 self-start">
               Mentor Portal
             </span>
-          </div>
-
-          <button
-            onClick={() => setMobileSidebarOpen(false)}
-            className="md:hidden p-2 text-slate-500 hover:text-black rounded-lg"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          </Link>
         </div>
 
         {/* Sidebar Navigation Items */}
-        <nav className="flex-1 px-4 space-y-1.5 overflow-y-auto">
+        <nav className="flex-1 px-4 space-y-1.5 mt-2 overflow-y-auto">
           {sidebarNavItems.map(item => {
             const Icon = item.icon;
             const isSelected = activeTab === item.id;
@@ -467,19 +459,62 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
         </nav>
 
         {/* Sidebar Footer */}
-        <div className="p-4 border-t border-[#EADBD0] flex flex-col gap-2">
+        <div className="p-6 mt-auto">
+          <div className="h-px bg-[#EADBD0] mb-4 w-full" />
           <button
             onClick={logout}
-            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors w-full cursor-pointer"
+            className="flex items-center gap-3 px-4 py-3 w-full rounded-2xl text-sm font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer"
           >
-            <LogOut className="w-4 h-4 text-slate-400" />
+            <LogOut className="w-5 h-5 text-slate-400" />
             <span>Logout</span>
           </button>
-          <div className="text-[10px] text-slate-400 font-mono text-center">
-            Project Supervision System v2.4
-          </div>
         </div>
       </aside>
+
+      {/* MOBILE SIDEBAR OVERLAY */}
+      {mobileSidebarOpen && (
+        <div className="md:hidden fixed inset-0 z-50 bg-[#FAF2EC] pt-20 px-6 overflow-y-auto w-full h-screen">
+          <button
+            onClick={() => setMobileSidebarOpen(false)}
+            className="absolute top-6 right-6 p-2 text-slate-700 rounded-lg bg-white shadow-sm"
+          >
+            <X className="w-6 h-6" />
+          </button>
+          <div className="mb-6">
+            <Link href="/mentor" onClick={() => setMobileSidebarOpen(false)} className="flex flex-col gap-1">
+              <span className="text-3xl font-black tracking-tight text-[#111827] leading-none">
+                PROJECT<br />HUB<span className="text-[#FF5F38]">.</span>
+              </span>
+              <span className="text-[10px] sm:text-xs font-extrabold tracking-wider bg-[#FF5F38]/15 text-[#FF5F38] px-3 py-1 rounded-full mt-3 self-start">
+                Mentor Portal
+              </span>
+            </Link>
+          </div>
+          <nav className="flex flex-col gap-2">
+            {sidebarNavItems.map(item => {
+              const Icon = item.icon;
+              const isSelected = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setMobileSidebarOpen(false);
+                  }}
+                  className={`flex items-center justify-between px-4 py-4 rounded-3xl text-base font-bold transition ${
+                    isSelected ? 'bg-[#FF5F38] text-white shadow-md' : 'text-slate-600 bg-white shadow-sm'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Icon className="w-5 h-5" />
+                    <span>{item.name}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* MAIN CONTENT AREA                                                         */}
@@ -487,7 +522,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       <div className="flex-1 flex flex-col min-h-screen overflow-x-hidden">
         
         {/* Top Header Bar for Mobile & Search */}
-        <header className="sticky top-0 z-30 bg-[#FAF2EC]/95 backdrop-blur-md py-4 px-4 sm:px-8 border-b border-[#EADBD0] flex items-center justify-between">
+        <header className="sticky top-0 z-40 bg-[#FAF2EC]/95 backdrop-blur-md py-4 px-6 md:px-10 border-b border-[#EADBD0] flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileSidebarOpen(true)}
