@@ -40,6 +40,8 @@ export async function POST(request: Request) {
       userWhere = { role: "STUDENT" };
     } else if (recipients === "MENTORS") {
       userWhere = { role: { in: ["TEACHER", "HOD", "MENTOR"] } };
+    } else if (recipients === "REVIEWERS") {
+      userWhere = { role: "REVIEWER" };
     } else if (recipients === "SEM_6") {
       userWhere = {
         role: "STUDENT",
