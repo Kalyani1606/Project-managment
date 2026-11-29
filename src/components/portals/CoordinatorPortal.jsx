@@ -433,7 +433,6 @@ export default function CoordinatorPortal({ initialTab } = {}) {
   const [selectedMarksReviewer, setSelectedMarksReviewer] = useState(null);
   const [selectedMarksReviewPhase, setSelectedMarksReviewPhase] = useState(null);
   const [marksReviewerSearch, setMarksReviewerSearch] = useState('');
-  const [marksViewMode, setMarksViewMode] = useState('cards');
 
   // Sync selectedMarksSem with URL (?tab=marks&sem=6th%20Semester)
   useEffect(() => {
@@ -2980,7 +2979,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                   </p>
                 </div>
 
-                {/* Stats badges & View Mode Toggle */}
+                {/* Stats badges */}
                 <div className="flex flex-wrap items-center gap-2.5">
                   <div className="px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-center min-w-[75px]">
                     <div className="text-base font-black font-mono text-[#111827]">3</div>
@@ -2994,162 +2993,76 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                     <div className="text-base font-black font-mono text-amber-700">{data.teams?.length || 11}</div>
                     <div className="text-[10px] font-bold text-amber-600">Teams</div>
                   </div>
-
-                  {/* View Mode Toggle: Cards / Table */}
-                  <div className="flex items-center bg-[#FAF2EC] p-1 rounded-2xl border border-[#EADBD0]">
-                    <button
-                      type="button"
-                      onClick={() => setMarksViewMode('cards')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                        marksViewMode === 'cards'
-                          ? 'bg-[#FF5F38] text-white shadow-xs'
-                          : 'text-slate-600 hover:text-[#FF5F38]'
-                      }`}
-                    >
-                      <LayoutGrid className="w-3.5 h-3.5" />
-                      <span>Cards</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMarksViewMode('table')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                        marksViewMode === 'table'
-                          ? 'bg-[#FF5F38] text-white shadow-xs'
-                          : 'text-slate-600 hover:text-[#FF5F38]'
-                      }`}
-                    >
-                      <Table className="w-3.5 h-3.5" />
-                      <span>Table</span>
-                    </button>
-                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Semester Selection (Cards or Table) */}
-            {marksViewMode === 'cards' ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-                {MARKS_SEMESTERS.map((sem, idx) => {
-                  const reviewersCount = getReviewersForMarksSem(sem.id).length;
-                  const numberBadge = idx === 0 ? "01" : idx === 1 ? "02" : "03";
-                  const numberStyle = idx === 0
-                    ? "bg-[#FF5F38]/10 text-[#FF5F38]"
-                    : "bg-slate-100 text-slate-600";
-                  const glowColor = idx === 0 ? "bg-yellow-400/20" : idx === 1 ? "bg-slate-400/10" : "bg-[#FF5F38]/10";
-                  const semEmoji = idx === 0 ? "📚" : idx === 1 ? "💻" : "🚀";
+            {/* Semester Selection Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+              {MARKS_SEMESTERS.map((sem, idx) => {
+                const reviewersCount = getReviewersForMarksSem(sem.id).length;
+                const numberBadge = idx === 0 ? "01" : idx === 1 ? "02" : "03";
+                const numberStyle = idx === 0
+                  ? "bg-[#FF5F38]/10 text-[#FF5F38]"
+                  : "bg-slate-100 text-slate-600";
+                const glowColor = idx === 0 ? "bg-yellow-400/20" : idx === 1 ? "bg-slate-400/10" : "bg-[#FF5F38]/10";
+                const semEmoji = idx === 0 ? "📚" : idx === 1 ? "💻" : "🚀";
 
-                  return (
-                    <div
-                      key={sem.id}
-                      onClick={() => handleOpenSemesterPage(sem.id)}
-                      className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
-                    >
-                      {/* Top Left: Number Badge */}
-                      <div className={`absolute top-7 left-7 px-3.5 py-1.5 font-black text-sm sm:text-base rounded-xl ${numberStyle}`}>
-                        {numberBadge}
-                      </div>
+                return (
+                  <div
+                    key={sem.id}
+                    onClick={() => handleOpenSemesterPage(sem.id)}
+                    className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
+                  >
+                    {/* Top Left: Number Badge */}
+                    <div className={`absolute top-7 left-7 px-3.5 py-1.5 font-black text-sm sm:text-base rounded-xl ${numberStyle}`}>
+                      {numberBadge}
+                    </div>
 
-                      {/* Top Right: Academic Level Badge */}
-                      <div className="absolute top-7 right-7">
-                        <span className={`text-[11px] font-extrabold px-3 py-1 rounded-full border ${sem.badgeColor}`}>
-                          {sem.badge}
-                        </span>
-                      </div>
+                    {/* Top Right: Academic Level Badge */}
+                    <div className="absolute top-7 right-7">
+                      <span className={`text-[11px] font-extrabold px-3 py-1 rounded-full border ${sem.badgeColor}`}>
+                        {sem.badge}
+                      </span>
+                    </div>
 
-                      {/* Centered Glowing 3D Icon (Exact Student Portal Style) */}
-                      <div className="flex justify-center mt-10 mb-8 relative">
-                        <div className={`absolute inset-0 ${glowColor} blur-xl rounded-full`} />
-                        <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
-                          {semEmoji}
-                        </span>
-                      </div>
+                    {/* Centered Glowing 3D Icon (Exact Student Portal Style) */}
+                    <div className="flex justify-center mt-10 mb-8 relative">
+                      <div className={`absolute inset-0 ${glowColor} blur-xl rounded-full`} />
+                      <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
+                        {semEmoji}
+                      </span>
+                    </div>
 
-                      {/* Content Area */}
-                      <div className="flex-1 space-y-2.5">
-                        <h3 className="text-xl sm:text-2xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
-                          {sem.name}
-                        </h3>
-                        <p className="text-sm sm:text-base font-bold text-slate-500">
-                          {sem.subtitle}
-                        </p>
-                        <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[50px]">
-                          {sem.focus}
-                        </p>
-                        <div className="flex items-center gap-2 pt-1 text-xs font-semibold text-slate-500">
-                          <span className="font-bold text-[#111827] font-mono">{reviewersCount} Reviewers Assigned</span>
-                          <span>•</span>
-                          <span className="text-emerald-700 font-bold">Review 1 &amp; 2 (100M)</span>
-                        </div>
-                      </div>
-
-                      {/* Bottom Action Button (Exact Student Portal Style) */}
-                      <div className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] group cursor-pointer">
-                        <span>Open {sem.shortName} Portal</span>
-                        <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
-                          <ChevronRight className="w-5 h-5" />
-                        </div>
+                    {/* Content Area */}
+                    <div className="flex-1 space-y-2.5">
+                      <h3 className="text-xl sm:text-2xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
+                        {sem.name}
+                      </h3>
+                      <p className="text-sm sm:text-base font-bold text-slate-500">
+                        {sem.subtitle}
+                      </p>
+                      <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[50px]">
+                        {sem.focus}
+                      </p>
+                      <div className="flex items-center gap-2 pt-1 text-xs font-semibold text-slate-500">
+                        <span className="font-bold text-[#111827] font-mono">{reviewersCount} Reviewers Assigned</span>
+                        <span>•</span>
+                        <span className="text-emerald-700 font-bold">Review 1 &amp; 2 (100M)</span>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="border border-[#EADBD0] rounded-2xl bg-white shadow-2xs overflow-hidden">
-                <table className="w-full table-fixed text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-mono font-extrabold text-[#111827] uppercase tracking-wider">
-                      <th className="py-3 px-4 w-[26%]">Semester</th>
-                      <th className="py-3 px-3 w-[18%]">Academic Level</th>
-                      <th className="py-3 px-3 w-[30%]">Evaluation Scope</th>
-                      <th className="py-3 px-3 w-[14%]">Reviewers</th>
-                      <th className="py-3 px-4 w-[12%] text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EADBD0]/60">
-                    {MARKS_SEMESTERS.map((sem, idx) => {
-                      const reviewersCount = getReviewersForMarksSem(sem.id).length;
-                      const semEmoji = idx === 0 ? "📚" : idx === 1 ? "💻" : "🚀";
-                      return (
-                        <tr
-                          key={sem.id}
-                          onClick={() => handleOpenSemesterPage(sem.id)}
-                          className="hover:bg-[#FAF2EC]/50 transition-colors cursor-pointer"
-                        >
-                          <td className="py-3 px-4">
-                            <div className="flex items-center gap-2 font-extrabold text-[#111827] text-xs">
-                              <span className="text-base">{semEmoji}</span>
-                              <span>{sem.name}</span>
-                            </div>
-                          </td>
-                          <td className="py-3 px-3">
-                            <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${sem.badgeColor}`}>
-                              {sem.badge}
-                            </span>
-                          </td>
-                          <td className="py-3 px-3">
-                            <div className="font-semibold text-slate-700 text-xs truncate">{sem.subtitle}</div>
-                            <div className="text-[10px] text-slate-400 font-mono mt-0.5">Review 1 &amp; Review 2 • 100 Marks</div>
-                          </td>
-                          <td className="py-3 px-3">
-                            <span className="font-mono font-bold text-[#111827] text-xs">{reviewersCount} Reviewers</span>
-                          </td>
-                          <td className="py-3 px-4 text-right">
-                            <button
-                              type="button"
-                              onClick={(e) => { e.stopPropagation(); handleOpenSemesterPage(sem.id); }}
-                              className="px-3 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-1 shadow-2xs cursor-pointer"
-                            >
-                              <span>Open</span>
-                              <ChevronRight className="w-3.5 h-3.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
+
+                    {/* Bottom Action Button (Exact Student Portal Style) */}
+                    <div className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] group cursor-pointer">
+                      <span>Open {sem.shortName} Portal</span>
+                      <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+                        <ChevronRight className="w-5 h-5" />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
 
             {/* Simple Information Footer */}
             <div className="px-4 py-2.5 bg-[#FAF2EC]/60 border border-[#EADBD0] rounded-2xl flex items-center justify-between text-xs text-slate-600">
