@@ -125,24 +125,18 @@ function StatusBadge({ status }) {
   );
 }
 
-function StatCard({ icon: Icon, label, value, subtext, color, bg }) {
-  const sparklineColor = color.replace("text-", "stroke-");
+function StatCard({ icon: Icon, label, value, subtext }) {
   return (
-    <div className="bg-white shadow-sm p-6 rounded-[2rem] flex items-center justify-between hover:shadow-md transition-all duration-300 hover:-translate-y-1 border border-[#EADBD0]/60">
-      <div className="flex items-center gap-5">
-        <div className={`p-4 rounded-2xl ${bg}`}>
-          <Icon className={`w-6 h-6 ${color}`} strokeWidth={2.5} />
-        </div>
-        <div>
-          <div className="text-[13px] text-[#0A1628] font-bold mb-0.5">{label}</div>
-          <div className={`text-3xl font-black tracking-tight ${color}`}>{value}</div>
-          <div className="text-[11px] text-slate-600 font-medium mt-0.5">{subtext}</div>
+    <div className="bg-white rounded-2xl p-5 border border-[#EADBD0] shadow-xs hover:border-[#FF5F38]/50 transition-colors">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold text-slate-500 tracking-wide">{label}</span>
+        <div className="w-8 h-8 rounded-xl bg-[#FAF2EC] text-[#FF5F38] flex items-center justify-center shrink-0">
+          <Icon className="w-4 h-4" />
         </div>
       </div>
-      <div className="w-16 h-8 hidden xl:block opacity-60">
-        <svg viewBox="0 0 100 40" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
-          <path d="M0 30 Q 20 10, 40 25 T 80 15 T 100 5" className={`${sparklineColor} opacity-50`} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+      <div className="mt-3">
+        <div className="text-2xl sm:text-3xl font-black text-[#111827] tracking-tight">{value}</div>
+        {subtext && <p className="text-[11px] text-slate-400 font-medium mt-0.5">{subtext}</p>}
       </div>
     </div>
   );
@@ -583,66 +577,112 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
   };
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 1. DASHBOARD OVERVIEW
+  // 1. DASHBOARD OVERVIEW (SIMPLE & CLEAN)
   // ═══════════════════════════════════════════════════════════════════════════
   const renderDashboard = () => (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-fadeIn">
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           icon={ClipboardList}
           label="Total Assigned Projects"
           value={assignments.length || 11}
           subtext="Across 6th, 7th & 8th Sem"
-          color="text-[#FF5F38]"
-          bg="bg-[#FF5F38]/10"
         />
         <StatCard
           icon={CheckCircle2}
           label="Evaluations Completed"
           value={assignments.filter(a => a.status === "SUBMITTED").length}
           subtext="Final marks submitted"
-          color="text-emerald-600"
-          bg="bg-emerald-50"
         />
         <StatCard
           icon={Clock}
           label="Pending Phase Reviews"
           value={assignments.filter(a => a.status !== "SUBMITTED").length}
           subtext="Ready for Review 1 & 2"
-          color="text-amber-600"
-          bg="bg-amber-50"
         />
         <StatCard
           icon={Award}
           label="Average Score"
           value="43.5"
           subtext="Out of 50 per student"
-          color="text-purple-600"
-          bg="bg-purple-50"
         />
       </div>
 
-      {/* Quick Action Banner to Semester Boxes */}
-      <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FF5F38]/10 text-[#FF5F38] text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5" /> Phase-Wise Reviews
+      {/* Direct Semester Phase Evaluation Cards */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-black text-[#111827]">Phase-Wise Evaluations</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Select an academic semester to view teams and grade reviews</p>
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-[#111827]">
-            Conduct 6th, 7th &amp; 8th Semester Reviews
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 max-w-xl">
-            Access assigned project teams by semester, switch between Review 1 and Review 2, grade each student individually, and download official review sheets.
-          </p>
+          <span className="text-xs font-bold text-slate-600 bg-white px-3.5 py-1.5 rounded-full border border-[#EADBD0] shadow-2xs flex items-center gap-1.5">
+            <Users className="w-3.5 h-3.5 text-[#FF5F38]" />
+            <span>{assignments.length || 11} Assigned Teams</span>
+          </span>
         </div>
-        <button
-          onClick={() => handleTabChange("evaluate")}
-          className="px-6 py-3.5 bg-[#111827] hover:bg-[#FF5F38] text-white font-bold text-xs sm:text-sm rounded-2xl transition shadow-md flex items-center gap-2.5 shrink-0 cursor-pointer"
-        >
-          <Star className="w-4 h-4 text-[#FF5F38]" />
-          <span>Evaluate Projects</span>
-        </button>
+
+        {/* 3 Semester Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {SEMESTERS_CONFIG.map((sem) => {
+            const semTeams = assignments.filter((a) => (a.project?.semester || 8) === sem.semNum);
+            const totalStudents = semTeams.reduce((acc, a) => acc + (a.project?.team?.members?.length || 2), 0);
+
+            return (
+              <div
+                key={sem.id}
+                onClick={() => {
+                  setSelectedSemester(sem.id);
+                  setSelectedReview(null);
+                  setSearchQuery("");
+                  setStatusFilter("ALL");
+                  handleTabChange("evaluate");
+                }}
+                className="bg-white rounded-3xl p-7 flex flex-col relative overflow-hidden transition-all duration-300 cursor-pointer border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl hover:-translate-y-1.5 group"
+              >
+                {/* Number Badge Top Left */}
+                <div className={`absolute top-6 left-6 px-3 py-1 font-black text-sm rounded-lg ${sem.badgeBg}`}>
+                  {sem.badgeNum}
+                </div>
+
+                {/* Assigned Count Badge Top Right */}
+                <div className="absolute top-6 right-6 flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FAF2EC] text-slate-700 border border-[#EADBD0]">
+                  <Users className="w-3.5 h-3.5 text-[#FF5F38]" />
+                  <span>
+                    {semTeams.length} {semTeams.length === 1 ? "Team" : "Teams"} ({totalStudents} Students)
+                  </span>
+                </div>
+
+                {/* Center Graphic with Glow */}
+                <div className="flex justify-center mt-10 mb-6 relative">
+                  <div className={`absolute inset-0 blur-2xl rounded-full ${sem.glowBg} transform scale-125`} />
+                  <span className="text-[85px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110 select-none transition-transform">
+                    {sem.emoji}
+                  </span>
+                </div>
+
+                {/* Title, Subtitle, Description */}
+                <div className="flex-1 space-y-2 text-left">
+                  <h3 className="text-xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
+                    {sem.title}
+                  </h3>
+                  <p className="text-sm font-bold text-slate-500">{sem.subtitle}</p>
+                  <p className="text-xs text-slate-500 leading-relaxed min-h-[50px]">
+                    {sem.description}
+                  </p>
+                </div>
+
+                {/* Bottom Indicator */}
+                <div className="mt-6 pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between text-xs font-bold text-slate-600 group-hover:text-[#FF5F38] transition-colors">
+                  <span>Click to evaluate teams</span>
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#FF5F38]/10 text-[#FF5F38] group-hover:bg-[#FF5F38] group-hover:text-white transition-all shadow-xs">
+                    <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
