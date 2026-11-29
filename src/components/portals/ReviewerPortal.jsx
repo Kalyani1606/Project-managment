@@ -1888,56 +1888,50 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     const diaryReviews = [
       {
         reviewNo: "Review 01",
-        date: "September 18, 2026",
+        date: "Sep 18, 2026",
         stage: "Problem Formulation & Literature Survey",
         progressPct: 100,
-        status: "Approved & Signed Off",
-        statusColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
-        workCompleted: "Formulation of problem statement, analysis of 12 IEEE research papers, requirement specification, and design of initial data pipeline schema.",
-        liveDemo: "Literature survey comparative matrix and architecture block diagram presented to faculty mentor.",
+        status: "Approved",
+        keyWork: [
+          "Problem statement finalized & 12 IEEE papers surveyed",
+          "Requirements specification & data pipeline designed",
+          "Comparative literature matrix demonstrated to guide"
+        ],
         attendance: members.map((m, idx) => ({
-          name: m.user?.name || `Student ${idx + 1}`,
-          usn: m.user?.studentProfile?.rollNumber || `24BTCE18${idx + 6}`,
+          name: m.user?.name ? m.user.name.split(" ")[0] : `Student ${idx + 1}`,
           status: "Present",
         })),
-        mentorNotes: "Good clarity in problem scope. Suggested focusing on real-time inference latency constraints.",
-        assignedTasks: [
-          "Complete baseline architecture pipeline (Deadline: Sep 28)",
-          "Finalize dataset preprocessing and augmentation pipeline (Deadline: Oct 05)"
-        ],
+        mentorRemarks: "Good scope clarity. Keep focus on real-time inference latency.",
         mentorSign: guideName,
       },
       {
         reviewNo: "Review 02",
-        date: "October 08, 2026",
+        date: "Oct 08, 2026",
         stage: "System Prototype & Component Testing",
         progressPct: 85,
-        status: "Approved & Signed Off",
-        statusColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
-        workCompleted: "Implementation of primary deep neural network modules, REST API backend endpoints, database schema migrations, and unit test harness.",
-        liveDemo: "Demonstrated working model inference on test validation set with 94.2% test accuracy and active UI prototype.",
+        status: "Approved",
+        keyWork: [
+          "Deep neural network modules & REST APIs implemented",
+          "Validation inference tested with 94.2% accuracy",
+          "UI dashboard & Dockerized containers verified"
+        ],
         attendance: members.map((m, idx) => ({
-          name: m.user?.name || `Student ${idx + 1}`,
-          usn: m.user?.studentProfile?.rollNumber || `24BTCE18${idx + 6}`,
+          name: m.user?.name ? m.user.name.split(" ")[0] : `Student ${idx + 1}`,
           status: "Present",
         })),
-        mentorNotes: "Prototype is running smoothly. Ensure Docker containerization and test response latency under concurrent load.",
-        assignedTasks: [
-          "Dockerize application services for cloud deployment (Deadline: Oct 20)",
-          "Draft Mid-Term progress report chapter 3 and 4 (Deadline: Oct 25)"
-        ],
+        mentorRemarks: "Prototype running smoothly. Evaluate latency under load.",
         mentorSign: guideName,
       },
     ];
 
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm animate-fadeIn">
-        <div className="bg-white w-full max-w-5xl max-h-[92vh] rounded-3xl shadow-2xl border border-[#EADBD0] flex flex-col overflow-hidden">
+        <div className="bg-white w-full max-w-5xl max-h-[90vh] rounded-3xl shadow-2xl border border-[#EADBD0] flex flex-col overflow-hidden">
           {/* Modal Header */}
-          <div className="bg-[#FAF2EC] px-6 py-5 border-b border-[#EADBD0] flex items-center justify-between shrink-0">
+          <div className="bg-[#FAF2EC] px-5 py-4 border-b border-[#EADBD0] flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-[#0B2E26] text-white flex items-center justify-center shadow-xs">
-                <BookOpen className="w-5 h-5 text-emerald-400" />
+              <div className="w-9 h-9 rounded-xl bg-[#0B2E26] text-white flex items-center justify-center shadow-xs shrink-0">
+                <BookOpen className="w-4 h-4 text-emerald-400" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
@@ -1948,7 +1942,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                     {teamId}
                   </span>
                 </div>
-                <h3 className="text-base sm:text-lg font-black text-[#111827] mt-0.5">
+                <h3 className="text-sm sm:text-base font-black text-[#111827] mt-0.5 truncate max-w-[500px]">
                   {project?.projectTitle || "Capstone Project"}
                 </h3>
               </div>
@@ -1956,16 +1950,16 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
             <button
               type="button"
               onClick={() => setDiaryModalTeam(null)}
-              className="w-9 h-9 rounded-xl bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-[#EADBD0] hover:border-rose-200 flex items-center justify-center transition cursor-pointer"
+              className="w-8 h-8 rounded-xl bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-[#EADBD0] hover:border-rose-200 flex items-center justify-center transition cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Modal Content */}
-          <div className="p-6 overflow-y-auto space-y-6 text-xs text-slate-700">
+          <div className="p-5 overflow-y-auto space-y-4 text-xs text-slate-700">
             {/* Project Summary Banner */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-[#FAF2EC]/50 rounded-2xl border border-[#EADBD0]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-[#FAF2EC]/50 rounded-2xl border border-[#EADBD0]">
               <div>
                 <span className="text-[10px] font-bold uppercase text-slate-400 block">Faculty Mentor</span>
                 <span className="font-bold text-[#111827] text-xs flex items-center gap-1.5 mt-0.5">
@@ -1989,119 +1983,87 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
             </div>
 
             {/* Table of Reviews in Diary */}
-            <div className="space-y-3">
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-sm font-black text-[#111827] flex items-center gap-2">
+                <h4 className="text-xs sm:text-sm font-black text-[#111827] flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-[#FF5F38]" />
                   Continuous Evaluation Review Logs ({diaryReviews.length} Records)
                 </h4>
-                <span className="text-[11px] font-mono font-bold text-slate-500 bg-[#FAF2EC] px-2.5 py-1 rounded-lg border border-[#EADBD0]">
-                  Academic Assessment Log
+                <span className="text-[10px] font-mono font-bold text-slate-500 bg-[#FAF2EC] px-2 py-0.5 rounded-md border border-[#EADBD0]">
+                  Academic Year 2025 - 2026
                 </span>
               </div>
 
-              <div className="overflow-x-auto rounded-2xl border border-[#EADBD0] bg-white shadow-2xs">
-                <table className="w-full text-left text-xs border-collapse">
+              {/* Responsive fixed-width table - fits 100% within modal without side cut-off */}
+              <div className="w-full rounded-2xl border border-[#EADBD0] bg-white overflow-hidden shadow-2xs">
+                <table className="w-full table-fixed text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
-                      <th className="py-3 px-3.5 whitespace-nowrap">Review #</th>
-                      <th className="py-3 px-3.5 whitespace-nowrap">Stage &amp; Date</th>
-                      <th className="py-3 px-3.5 min-w-[200px]">Work Completed &amp; Proof</th>
-                      <th className="py-3 px-3.5 min-w-[150px]">Attendance</th>
-                      <th className="py-3 px-3.5 min-w-[210px]">Mentor Feedback &amp; Tasks</th>
-                      <th className="py-3 px-3.5 text-center whitespace-nowrap">Progress / Sign</th>
+                      <th className="py-2.5 px-3 w-[12%]">Review #</th>
+                      <th className="py-2.5 px-3 w-[20%]">Stage</th>
+                      <th className="py-2.5 px-3 w-[36%]">Key Work Completed</th>
+                      <th className="py-2.5 px-3 w-[14%]">Attendance</th>
+                      <th className="py-2.5 px-3 w-[18%]">Mentor Remarks</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F0E6DE]">
                     {diaryReviews.map((entry, idx) => (
                       <tr key={idx} className="hover:bg-[#FAF2EC]/20 transition-colors align-top">
                         {/* 1. Review # */}
-                        <td className="py-4 px-3.5 whitespace-nowrap">
-                          <span className="w-7 h-7 rounded-lg bg-[#111827] text-white flex items-center justify-center font-mono font-bold text-xs shadow-2xs">
-                            {idx + 1}
-                          </span>
-                          <span className="font-mono font-bold text-[#FF5F38] text-[10px] mt-1.5 block">
+                        <td className="py-3 px-3">
+                          <span className="font-bold text-[#111827] text-xs block">
                             {entry.reviewNo}
                           </span>
+                          <span className="text-[10px] text-slate-400 font-mono block mt-0.5">
+                            {entry.date}
+                          </span>
+                          <span className="inline-block text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 mt-1.5">
+                            {entry.status} ({entry.progressPct}%)
+                          </span>
                         </td>
 
-                        {/* 2. Stage & Date */}
-                        <td className="py-4 px-3.5">
-                          <div className="font-extrabold text-[#111827] text-xs leading-snug">
+                        {/* 2. Stage */}
+                        <td className="py-3 px-3">
+                          <div className="font-semibold text-slate-800 text-[11px] leading-snug">
                             {entry.stage}
                           </div>
-                          <div className="text-[11px] text-slate-400 font-medium mt-1">
-                            Logged: {entry.date}
-                          </div>
                         </td>
 
-                        {/* 3. Work Completed & Proof */}
-                        <td className="py-4 px-3.5 space-y-2">
-                          <div>
-                            <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider block mb-0.5">Work Done</span>
-                            <p className="text-xs text-slate-700 leading-relaxed font-medium">
-                              {entry.workCompleted}
-                            </p>
-                          </div>
-                          <div className="p-2 bg-emerald-50/60 rounded-lg border border-emerald-100 text-[11px] text-emerald-950 font-medium leading-relaxed">
-                            <span className="font-bold text-emerald-800 text-[10px] block mb-0.5">Live Demo / Proof:</span>
-                            {entry.liveDemo}
-                          </div>
+                        {/* 3. Key Work Completed (Main points only) */}
+                        <td className="py-3 px-3">
+                          <ul className="space-y-1 text-slate-700 text-[11px] leading-tight">
+                            {entry.keyWork.map((point, pIdx) => (
+                              <li key={pIdx} className="flex items-start gap-1.5">
+                                <span className="text-[#FF5F38] font-bold text-xs leading-none shrink-0 mt-0.5">•</span>
+                                <span>{point}</span>
+                              </li>
+                            ))}
+                          </ul>
                         </td>
 
                         {/* 4. Attendance */}
-                        <td className="py-4 px-3.5">
-                          <div className="space-y-1.5">
+                        <td className="py-3 px-3">
+                          <div className="space-y-1">
                             {entry.attendance.map((stu, sIdx) => (
                               <div
                                 key={sIdx}
-                                className="flex items-center justify-between p-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-[11px]"
+                                className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 mr-1 mb-0.5"
                               >
-                                <div className="truncate mr-1">
-                                  <span className="font-bold text-slate-800">{stu.name}</span>
-                                  <span className="font-mono text-slate-400 text-[10px] ml-1">({stu.usn})</span>
-                                </div>
-                                <span className="inline-flex items-center gap-0.5 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
-                                  <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
-                                  {stu.status}
-                                </span>
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                {stu.name} (P)
                               </div>
                             ))}
                           </div>
                         </td>
 
-                        {/* 5. Mentor Feedback & Tasks */}
-                        <td className="py-4 px-3.5 space-y-2">
-                          <div className="text-xs">
-                            <span className="font-bold text-slate-800 text-[11px] block mb-0.5">Guide Observations:</span>
-                            <p className="text-slate-600 leading-relaxed font-medium">{entry.mentorNotes}</p>
+                        {/* 5. Mentor Remarks */}
+                        <td className="py-3 px-3">
+                          <p className="text-[11px] text-slate-700 leading-snug font-medium">
+                            {entry.mentorRemarks}
+                          </p>
+                          <div className="mt-1.5 text-[10px] text-slate-400">
+                            Signed: <strong className="text-slate-700">{entry.mentorSign}</strong>
                           </div>
-                          <div className="pt-1.5 border-t border-slate-100">
-                            <span className="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">
-                              Next Milestone Tasks:
-                            </span>
-                            <ul className="list-disc list-inside space-y-0.5 text-slate-700 text-[11px] font-medium leading-tight">
-                              {entry.assignedTasks.map((task, tIdx) => (
-                                <li key={tIdx}>{task}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        </td>
-
-                        {/* 6. Progress / Sign */}
-                        <td className="py-4 px-3.5 whitespace-nowrap text-center space-y-1.5">
-                          <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full border ${entry.statusColor}`}>
-                            {entry.status}
-                          </span>
-                          <div className="text-xs font-mono font-bold text-[#FF5F38] bg-[#FF5F38]/10 px-2 py-0.5 rounded inline-block">
-                            {entry.progressPct}% Progress
-                          </div>
-                          <div className="text-[10px] text-slate-500 font-semibold pt-1">
-                            Signed: <strong className="text-slate-800 block text-[11px]">{entry.mentorSign}</strong>
-                          </div>
-                          <span className="inline-block font-mono text-emerald-700 font-bold text-[9px] bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                            VERIFIED
-                          </span>
                         </td>
                       </tr>
                     ))}
