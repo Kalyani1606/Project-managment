@@ -95,19 +95,19 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-sans selection:bg-[#FF5F38] selection:text-white flex">
       {/* LEFT SIDEBAR (Desktop) */}
-      <aside className="w-64 bg-[#FAF2EC] border-r border-[#EADBD0] hidden lg:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30">
-        <div className="p-6">
+      <aside className="w-64 xl:w-72 bg-[#FAF2EC] border-r border-[#EADBD0] hidden lg:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30">
+        <div className="p-6 lg:p-7">
           <Link href="/reviewer" className="flex flex-col gap-1">
-            <span className="text-3xl font-black tracking-tight text-[#111827] leading-none">
+            <span className="text-3xl lg:text-4xl font-black tracking-tight text-[#111827] leading-none">
               PROJECT<br />HUB<span className="text-[#FF5F38]">.</span>
             </span>
-            <span className="text-[10px] sm:text-xs font-extrabold tracking-wider bg-[#FF5F38]/15 text-[#FF5F38] px-3 py-1 rounded-full mt-3 self-start">
+            <span className="text-xs sm:text-sm font-extrabold tracking-wider bg-[#FF5F38]/15 text-[#FF5F38] px-3.5 py-1.5 rounded-full mt-3 self-start">
               Reviewer Portal
             </span>
           </Link>
         </div>
 
-        <nav className="flex-1 px-4 space-y-1.5 mt-2 overflow-y-auto">
+        <nav className="flex-1 px-4 space-y-2 mt-2 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.key;
@@ -116,7 +116,7 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
                 key={item.key}
                 href={item.href}
                 onClick={() => setActiveTab(item.key)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition-all ${
+                className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
                   isActive
                     ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
                     : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
@@ -264,7 +264,7 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
         )}
 
         {/* MAIN BODY CONTENT */}
-        <main className="flex-1 w-full p-4 sm:p-8 relative">
+        <main className="flex-1 w-full min-w-0 p-5 sm:p-8 lg:p-10 relative">
           {children}
         </main>
       </div>

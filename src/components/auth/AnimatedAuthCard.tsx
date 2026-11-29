@@ -206,18 +206,18 @@ export function AnimatedAuthCard({
             x: isRegisterState ? "100%" : "0%",
           }}
           transition={transitionConfig}
-          className="absolute top-0 left-0 w-full md:w-1/2 h-full px-6 sm:px-10 md:px-12 lg:px-16 py-8 sm:py-10 flex flex-col justify-between bg-[#FAF2EC] z-10 overflow-y-auto"
+          className="absolute top-0 left-0 w-full md:w-1/2 h-full px-6 sm:px-10 lg:px-12 xl:px-16 py-7 sm:py-10 flex flex-col justify-between bg-[#FAF2EC] z-10 overflow-y-auto"
         >
           {/* Inner Responsive Max-Width Container */}
-          <div className="w-full max-w-md mx-auto h-full flex flex-col justify-between">
+          <div className="w-full max-w-[620px] mx-auto h-full flex flex-col justify-between">
             {/* Top Form Brand Header */}
             <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#0A1628] flex items-center justify-center text-[#FF5F38] shadow-sm">
-                  <GraduationCap className="w-4 h-4 text-[#FF5F38]" />
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#0A1628] flex items-center justify-center text-[#FF5F38] shadow-sm">
+                  <GraduationCap className="w-5 h-5 text-[#FF5F38]" />
                 </div>
-                <span className="font-extrabold tracking-tight text-sm text-[#111827]">
-                  PROJECT HUB<span className="text-[#FF5F38] text-base font-black">.</span>
+                <span className="font-extrabold tracking-tight text-base sm:text-lg text-[#111827]">
+                  PROJECT HUB<span className="text-[#FF5F38] text-xl font-black">.</span>
                 </span>
               </div>
 
@@ -225,7 +225,7 @@ export function AnimatedAuthCard({
                 <button
                   type="button"
                   onClick={onCloseModal}
-                  className="md:hidden text-slate-600 hover:text-[#111827] text-xs font-semibold px-3 py-1.5 rounded-full hover:bg-[#EADBD0]/60 transition flex items-center gap-1 cursor-pointer"
+                  className="md:hidden text-slate-600 hover:text-[#111827] text-sm font-semibold px-3.5 py-2 rounded-full hover:bg-[#EADBD0]/60 transition flex items-center gap-1 cursor-pointer"
                 >
                   ✕ Close
                 </button>
@@ -245,11 +245,11 @@ export function AnimatedAuthCard({
                     transition={{ duration: 0.25 }}
                     className="space-y-3.5"
                   >
-                    <div className="mb-2">
-                      <h2 className="text-2xl sm:text-3xl font-extrabold text-[#111827] tracking-tight mb-1">
+                    <div className="mb-3">
+                      <h2 className="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight mb-1.5">
                         Create account
                       </h2>
-                      <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                      <p className="text-sm sm:text-base text-slate-600 font-medium">
                         {role === "STUDENT"
                           ? "Register your student details to get started."
                           : role === "MENTOR"
@@ -261,63 +261,63 @@ export function AnimatedAuthCard({
                     </div>
 
                     {/* Role Selector Tabs (Student vs Mentor vs Coordinator) */}
-                    <div className="flex p-1 bg-[#EADBD0]/60 rounded-xl mb-3 border border-[#EADBD0]">
+                    <div className="flex p-1.5 bg-[#EADBD0]/60 rounded-2xl mb-4 border border-[#EADBD0]">
                       <button
                         type="button"
                         onClick={() => { setRole("STUDENT"); setError(null); }}
-                        className={`flex-1 py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "STUDENT"
+                        className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "STUDENT"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <GraduationCap className={`w-3.5 h-3.5 ${role === "STUDENT" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <GraduationCap className={`w-4 h-4 ${role === "STUDENT" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Student</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole("MENTOR"); setError(null); }}
-                        className={`flex-1 py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "MENTOR"
+                        className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "MENTOR"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <Award className={`w-3.5 h-3.5 ${role === "MENTOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <Award className={`w-4 h-4 ${role === "MENTOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Mentor</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole("REVIEWER"); setError(null); }}
-                        className={`flex-1 py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "REVIEWER"
+                        className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "REVIEWER"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <Briefcase className={`w-3.5 h-3.5 ${role === "REVIEWER" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <Briefcase className={`w-4 h-4 ${role === "REVIEWER" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Reviewer</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole("COORDINATOR"); setError(null); }}
-                        className={`flex-1 py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "COORDINATOR"
+                        className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "COORDINATOR"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <ShieldCheck className={`w-3.5 h-3.5 ${role === "COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <ShieldCheck className={`w-4 h-4 ${role === "COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Coordinator</span>
                       </button>
                     </div>
 
                     {error && (
-                      <div className="p-3 bg-red-50 border border-red-100 rounded-xl text-xs font-semibold text-red-600 flex items-center gap-2">
+                      <div className="p-3.5 bg-red-50 border border-red-100 rounded-xl text-sm font-semibold text-red-600 flex items-center gap-2">
                         <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
                         <span>{error}</span>
                       </div>
                     )}
 
-                    <form onSubmit={handleRegisterSubmit} className="space-y-3">
+                    <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
                       <div>
-                        <label className="block text-xs font-semibold text-[#111827] mb-1">
+                        <label className="block text-sm font-semibold text-[#111827] mb-1.5">
                           Full name
                         </label>
                         <div className="relative">
@@ -333,14 +333,14 @@ export function AnimatedAuthCard({
                             }
                             value={regName}
                             onChange={(e) => setRegName(e.target.value)}
-                            className="w-full px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-[#111827] text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-xs"
+                            className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
                           />
-                          <User className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <User className="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-[#111827] mb-1">
+                        <label className="block text-sm font-semibold text-[#111827] mb-1.5">
                           {role === "STUDENT"
                             ? "College email address"
                             : role === "MENTOR"
@@ -360,16 +360,16 @@ export function AnimatedAuthCard({
                             }
                             value={regEmail}
                             onChange={(e) => setRegEmail(e.target.value)}
-                            className="w-full px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-[#111827] text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-xs"
+                            className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
                           />
-                          <Mail className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <Mail className="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                       </div>
 
                       {role === "STUDENT" ? (
                         <>
                           <div>
-                            <label className="block text-xs font-semibold text-[#111827] mb-1">
+                            <label className="block text-sm font-semibold text-[#111827] mb-1.5">
                               USN / Roll Number
                             </label>
                             <div className="relative">
@@ -379,14 +379,14 @@ export function AnimatedAuthCard({
                                 placeholder="1MS21CS045"
                                 value={regRoll}
                                 onChange={(e) => setRegRoll(e.target.value.toUpperCase())}
-                                className="w-full px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-[#111827] text-sm uppercase placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-xs"
+                                className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base uppercase placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
                               />
-                              <IdCard className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              <IdCard className="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                             </div>
                           </div>
 
                           <div>
-                            <label className="block text-xs font-semibold text-[#111827] mb-1">
+                            <label className="block text-sm font-semibold text-[#111827] mb-1.5">
                               Mobile Number <span className="text-[#FF5F38]">*</span>
                             </label>
                             <div className="relative">
@@ -396,16 +396,16 @@ export function AnimatedAuthCard({
                                 placeholder="+91 98765 43210"
                                 value={regPhone}
                                 onChange={(e) => setRegPhone(e.target.value)}
-                                className="w-full px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-[#111827] text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-xs"
+                                className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
                               />
-                              <Phone className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              <Phone className="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                             </div>
                           </div>
                         </>
                       ) : (
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-xs font-semibold text-[#111827] mb-1">
+                            <label className="block text-sm font-semibold text-[#111827] mb-1.5">
                               Department
                             </label>
                             <input
@@ -414,17 +414,17 @@ export function AnimatedAuthCard({
                               placeholder="Computer Science"
                               value={regDept}
                               onChange={(e) => setRegDept(e.target.value)}
-                              className="w-full px-3 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-[#111827] text-xs placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-xs"
+                              className="w-full px-3.5 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-semibold text-[#111827] mb-1">
+                            <label className="block text-sm font-semibold text-[#111827] mb-1.5">
                               Designation
                             </label>
                             <select
                               value={regDesignation}
                               onChange={(e) => setRegDesignation(e.target.value)}
-                              className="w-full px-3 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-[#111827] text-xs focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-xs cursor-pointer"
+                              className="w-full px-3.5 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm cursor-pointer"
                             >
                               <option value="Professor">Professor</option>
                               <option value="Associate Professor">Associate Professor</option>
@@ -436,7 +436,7 @@ export function AnimatedAuthCard({
                       )}
 
                       <div>
-                        <label className="block text-xs font-semibold text-[#111827] mb-1">
+                        <label className="block text-sm font-semibold text-[#111827] mb-1.5">
                           Password
                         </label>
                         <div className="relative">
@@ -446,14 +446,14 @@ export function AnimatedAuthCard({
                             placeholder="Use 8 characters or more."
                             value={regPassword}
                             onChange={(e) => setRegPassword(e.target.value)}
-                            className="w-full px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-[#111827] text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-xs"
+                            className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#FF5F38] p-1 transition-colors"
+                            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#FF5F38] p-1 transition-colors"
                           >
-                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                           </button>
                         </div>
                       </div>
@@ -461,7 +461,7 @@ export function AnimatedAuthCard({
                       <button
                         type="submit"
                         disabled={isLoading}
-                        className="w-full py-3.5 mt-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold rounded-xl text-sm shadow-md hover:shadow-lg shadow-[#FF5F38]/25 transition duration-200 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                        className="w-full py-4 mt-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold rounded-2xl text-sm sm:text-base shadow-md hover:shadow-lg shadow-[#FF5F38]/25 transition duration-200 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                       >
                         <span>
                           {isLoading
@@ -472,7 +472,7 @@ export function AnimatedAuthCard({
                                 ? "Create mentor account"
                                 : "Create coordinator account"}
                         </span>
-                        {!isLoading && <ArrowRight className="w-4 h-4 text-white" />}
+                        {!isLoading && <ArrowRight className="w-5 h-5 text-white" />}
                       </button>
                     </form>
                   </motion.div>
@@ -484,13 +484,13 @@ export function AnimatedAuthCard({
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: 20 }}
                     transition={{ duration: 0.25 }}
-                    className="space-y-4"
+                    className="space-y-5"
                   >
-                    <div className="mb-3">
-                      <h2 className="text-2xl sm:text-3xl font-extrabold text-[#111827] tracking-tight mb-1.5">
+                    <div className="mb-4">
+                      <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#111827] tracking-tight mb-2 leading-tight">
                         Sign in
                       </h2>
-                      <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                      <p className="text-sm sm:text-base text-slate-600 font-medium">
                         {role === "STUDENT"
                           ? "Enter your student email & password to log in."
                           : role === "MENTOR"
@@ -502,64 +502,64 @@ export function AnimatedAuthCard({
                     </div>
 
                     {/* Role Selector Tabs (Student vs Mentor vs Coordinator) */}
-                    <div className="flex p-1 bg-[#EADBD0]/60 rounded-xl mb-3 border border-[#EADBD0]">
+                    <div className="flex p-1.5 bg-[#EADBD0]/60 rounded-2xl mb-4 border border-[#EADBD0]">
                       <button
                         type="button"
                         onClick={() => { setRole("STUDENT"); setError(null); }}
-                        className={`flex-1 py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "STUDENT"
+                        className={`flex-1 py-2.5 sm:py-3 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "STUDENT"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <GraduationCap className={`w-3.5 h-3.5 ${role === "STUDENT" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <GraduationCap className={`w-4 h-4 ${role === "STUDENT" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Student</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole("MENTOR"); setError(null); }}
-                        className={`flex-1 py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "MENTOR"
+                        className={`flex-1 py-2.5 sm:py-3 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "MENTOR"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <Award className={`w-3.5 h-3.5 ${role === "MENTOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <Award className={`w-4 h-4 ${role === "MENTOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Mentor</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole("REVIEWER"); setError(null); }}
-                        className={`flex-1 py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "REVIEWER"
+                        className={`flex-1 py-2.5 sm:py-3 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "REVIEWER"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <Briefcase className={`w-3.5 h-3.5 ${role === "REVIEWER" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <Briefcase className={`w-4 h-4 ${role === "REVIEWER" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Reviewer</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole("COORDINATOR"); setError(null); }}
-                        className={`flex-1 py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "COORDINATOR"
+                        className={`flex-1 py-2.5 sm:py-3 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "COORDINATOR"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <ShieldCheck className={`w-3.5 h-3.5 ${role === "COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <ShieldCheck className={`w-4 h-4 ${role === "COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Coordinator</span>
                       </button>
                     </div>
 
                     {/* Quick Demo Credentials Autofill */}
-                    <div className="bg-[#FAF2EC] border border-[#EADBD0] rounded-xl p-2.5 mb-3 text-xs">
-                      <div className="flex items-center justify-between text-[11px] mb-1.5">
-                        <span className="font-bold text-slate-700 flex items-center gap-1">
+                    <div className="bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl p-3.5 sm:p-4 mb-4 text-sm">
+                      <div className="flex items-center justify-between text-xs sm:text-sm mb-2.5">
+                        <span className="font-bold text-slate-700 flex items-center gap-1.5">
                           <span className="text-[#FF5F38]">⚡</span> Demo Account Fill:
                         </span>
-                        <span className="text-[10px] bg-[#0A1628] text-white px-1.5 py-0.5 rounded font-mono">
+                        <span className="text-xs bg-[#0A1628] text-white px-2.5 py-1 rounded-md font-mono font-semibold">
                           Password123
                         </span>
                       </div>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-2">
                         {role === "STUDENT" && (
                           <>
                             <button
@@ -568,7 +568,7 @@ export function AnimatedAuthCard({
                                 setLoginEmail("24btice186@gcu.edu.in");
                                 setLoginPassword("Password123");
                               }}
-                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                              className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
                               🎓 Kalyani (InnovateX)
                             </button>
@@ -578,7 +578,7 @@ export function AnimatedAuthCard({
                                 setLoginEmail("priya.patel@engg.college.edu");
                                 setLoginPassword("Password123");
                               }}
-                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                              className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
                               🎓 Priya Patel
                             </button>
@@ -588,7 +588,7 @@ export function AnimatedAuthCard({
                                 setLoginEmail("aman.verma@engg.college.edu");
                                 setLoginPassword("Password123");
                               }}
-                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                              className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
                               🎓 Aman Verma
                             </button>
@@ -602,7 +602,7 @@ export function AnimatedAuthCard({
                                 setLoginEmail("kalyanivilas990@gcu.edu.in");
                                 setLoginPassword("Password123");
                               }}
-                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                              className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
                               👨‍🏫 Prof. Kalyani (Lead Guide)
                             </button>
@@ -612,7 +612,7 @@ export function AnimatedAuthCard({
                                 setLoginEmail("dr.aris@engg.college.edu");
                                 setLoginPassword("Password123");
                               }}
-                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                              className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
                               👨‍🏫 Dr. Aris Thorne (AI Lab)
                             </button>
@@ -622,7 +622,7 @@ export function AnimatedAuthCard({
                                 setLoginEmail("prof.sunita@engg.college.edu");
                                 setLoginPassword("Password123");
                               }}
-                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                              className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
                               👨‍🏫 Prof. Sunita Menon
                             </button>
@@ -636,7 +636,7 @@ export function AnimatedAuthCard({
                                 setLoginEmail("455btit@gcu.edu.in");
                                 setLoginPassword("Password123");
                               }}
-                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                              className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
                               📋 kal (Reviewer)
                             </button>
@@ -646,7 +646,7 @@ export function AnimatedAuthCard({
                                 setLoginEmail("reviewer@college.edu");
                                 setLoginPassword("Password123");
                               }}
-                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                              className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
                               📋 Dr. Nalini Patil
                             </button>
@@ -656,7 +656,7 @@ export function AnimatedAuthCard({
                                 setLoginEmail("robert.langford@review.college.edu");
                                 setLoginPassword("Password123");
                               }}
-                              className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                              className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
                               📋 Prof. Robert Langford
                             </button>
@@ -669,7 +669,7 @@ export function AnimatedAuthCard({
                               setLoginEmail("coordinator@college.edu");
                               setLoginPassword("Password123");
                             }}
-                            className="text-[11px] px-2 py-1 rounded-md bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                            className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                           >
                             🏛️ Dr. Marcus Sterling (Coordinator & HOD)
                           </button>
@@ -678,15 +678,15 @@ export function AnimatedAuthCard({
                     </div>
 
                     {error && (
-                      <div className="p-3 bg-red-50 border border-red-100 rounded-xl text-xs font-semibold text-red-600 flex items-center gap-2">
+                      <div className="p-3.5 bg-red-50 border border-red-100 rounded-xl text-sm font-semibold text-red-600 flex items-center gap-2">
                         <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
                         <span>{error}</span>
                       </div>
                     )}
 
-                    <form onSubmit={handleLoginSubmit} className="space-y-4">
+                    <form onSubmit={handleLoginSubmit} className="space-y-5">
                       <div>
-                        <label className="block text-xs font-semibold text-[#111827] mb-1">
+                        <label className="block text-sm font-semibold text-[#111827] mb-1.5">
                           {role === "STUDENT"
                             ? "Student email address"
                             : role === "MENTOR"
@@ -708,14 +708,14 @@ export function AnimatedAuthCard({
                             }
                             value={loginEmail}
                             onChange={(e) => setLoginEmail(e.target.value)}
-                            className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-xl text-[#111827] text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-xs"
+                            className="w-full px-5 py-3.5 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
                           />
-                          <User className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <User className="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-[#111827] mb-1">
+                        <label className="block text-sm font-semibold text-[#111827] mb-1.5">
                           Password
                         </label>
                         <div className="relative">
@@ -725,14 +725,14 @@ export function AnimatedAuthCard({
                             placeholder="Enter password"
                             value={loginPassword}
                             onChange={(e) => setLoginPassword(e.target.value)}
-                            className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-xl text-[#111827] text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-xs"
+                            className="w-full px-5 py-3.5 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#FF5F38] p-1 transition-colors"
+                            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#FF5F38] p-1 transition-colors"
                           >
-                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                           </button>
                         </div>
                       </div>
@@ -743,14 +743,14 @@ export function AnimatedAuthCard({
                             type="checkbox"
                             checked={keepSignedIn}
                             onChange={(e) => setKeepSignedIn(e.target.checked)}
-                            className="w-4 h-4 rounded border-[#EADBD0] accent-[#FF5F38] text-[#FF5F38] focus:ring-[#FF5F38] cursor-pointer"
+                            className="w-4.5 h-4.5 rounded border-[#EADBD0] accent-[#FF5F38] text-[#FF5F38] focus:ring-[#FF5F38] cursor-pointer"
                           />
-                          <span className="text-xs font-medium text-slate-600">Keep me signed in</span>
+                          <span className="text-sm font-medium text-slate-600">Keep me signed in</span>
                         </label>
                         <button
                           type="button"
                           onClick={() => setTab("forgot")}
-                          className="text-xs font-bold text-[#FF5F38] hover:text-[#E54D26] underline underline-offset-2 transition"
+                          className="text-sm font-bold text-[#FF5F38] hover:text-[#E54D26] underline underline-offset-2 transition"
                         >
                           Forgot password?
                         </button>
@@ -759,7 +759,7 @@ export function AnimatedAuthCard({
                       <button
                         type="submit"
                         disabled={isLoading}
-                        className="w-full py-3.5 mt-3 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold rounded-xl text-sm shadow-md hover:shadow-lg shadow-[#FF5F38]/25 transition duration-200 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                        className="w-full py-4 mt-3 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold rounded-2xl text-sm sm:text-base shadow-md hover:shadow-lg shadow-[#FF5F38]/25 transition duration-200 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                       >
                         <span>
                           {isLoading
@@ -772,7 +772,7 @@ export function AnimatedAuthCard({
                                   ? "Sign in as Reviewer"
                                   : "Sign in as Coordinator"}
                         </span>
-                        {!isLoading && <ArrowRight className="w-4 h-4 text-white" />}
+                        {!isLoading && <ArrowRight className="w-5 h-5 text-white" />}
                       </button>
                     </form>
                   </motion.div>
@@ -781,7 +781,7 @@ export function AnimatedAuthCard({
             </div>
 
             {/* Bottom Switcher Footer */}
-            <div className="pt-4 border-t border-[#EADBD0] text-xs text-slate-600 font-medium flex items-center justify-center gap-1.5">
+            <div className="pt-5 border-t border-[#EADBD0] text-sm text-slate-600 font-medium flex items-center justify-center gap-2">
               {isRegisterState ? (
                 <>
                   <span>Already have an account?</span>
@@ -860,14 +860,14 @@ export function AnimatedAuthCard({
 
           {/* Brand Tag Header */}
           <div className="relative z-20 flex items-center justify-between">
-            <span className="text-xs font-black tracking-[0.25em] text-white uppercase flex items-center gap-1">
-              PROJECT HUB<span className="text-[#FF5F38] text-sm font-black">.</span>
+            <span className="text-sm font-black tracking-[0.25em] text-white uppercase flex items-center gap-1">
+              PROJECT HUB<span className="text-[#FF5F38] text-base font-black">.</span>
             </span>
             {isModal && onCloseModal && (
               <button
                 type="button"
                 onClick={onCloseModal}
-                className="text-slate-800 hover:text-black bg-white hover:bg-slate-100 text-xs font-bold px-4 py-2 rounded-full shadow-md transition flex items-center gap-1.5 cursor-pointer"
+                className="text-slate-800 hover:text-black bg-white hover:bg-slate-100 text-sm font-bold px-5 py-2.5 rounded-full shadow-md transition flex items-center gap-1.5 cursor-pointer"
               >
                 ✕ Close
               </button>
@@ -886,11 +886,11 @@ export function AnimatedAuthCard({
                   transition={{ duration: 0.28 }}
                   className="space-y-4"
                 >
-                  <h3 className="font-serif-luxury text-4xl sm:text-5xl lg:text-6xl text-white font-normal leading-[1.1] tracking-tight">
+                  <h3 className="font-serif text-4xl sm:text-5xl lg:text-6xl text-white font-normal leading-[1.1] tracking-tight">
                     Start the <br />
                     <span className="italic font-light text-[#FF5F38]">first page.</span>
                   </h3>
-                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-sm font-normal">
+                  <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-md font-normal">
                     One account for every board, every draft and every device you own.
                   </p>
                 </motion.div>
@@ -903,11 +903,11 @@ export function AnimatedAuthCard({
                   transition={{ duration: 0.28 }}
                   className="space-y-4"
                 >
-                  <h3 className="font-serif-luxury text-4xl sm:text-5xl lg:text-6xl text-white font-normal leading-[1.1] tracking-tight">
+                  <h3 className="font-serif text-4xl sm:text-5xl lg:text-6xl text-white font-normal leading-[1.1] tracking-tight">
                     Welcome <br />
                     <span className="italic font-light text-[#FF5F38]">back.</span>
                   </h3>
-                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-sm font-normal">
+                  <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-md font-normal">
                     Your boards, your drafts and your people are exactly where you left them.
                   </p>
                 </motion.div>
@@ -916,8 +916,8 @@ export function AnimatedAuthCard({
           </div>
 
           {/* Security Badge */}
-          <div className="relative z-20 pt-4 flex items-center gap-2.5 text-xs text-slate-300 font-medium">
-            <ShieldCheck className="w-4 h-4 text-[#FF5F38]" />
+          <div className="relative z-20 pt-4 flex items-center gap-2.5 text-sm text-slate-300 font-medium">
+            <ShieldCheck className="w-5 h-5 text-[#FF5F38]" />
             <span>Encrypted Institutional Academic Portal</span>
           </div>
         </motion.div>

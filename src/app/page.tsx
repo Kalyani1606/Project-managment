@@ -2,36 +2,21 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   GraduationCap,
-  Sparkles,
   ArrowRight,
   ShieldCheck,
   Award,
   Briefcase,
   Users,
-  CheckCircle2,
-  Clock,
-  Layers,
-  BookOpen,
   FileCheck,
-  ChevronRight,
-  ExternalLink,
-  Mail,
-  Phone,
-  MapPin,
-  Send,
+  ClipboardCheck,
   KeyRound,
   Copy,
-  Check,
   X,
   Menu,
-  Lock,
-  MessageSquare,
-  HelpCircle,
-  FileText,
-  Building2,
-  Star
+  Play,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
@@ -39,21 +24,11 @@ import { useNotification } from "@/context/NotificationContext";
 export default function LandingPage() {
   const { user, openAuthModal } = useAuth();
   const { showToast } = useNotification();
+  const router = useRouter();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showDemoModal, setShowDemoModal] = useState(false);
   const [copiedText, setCopiedText] = useState<string | null>(null);
-
-  // Contact Form State
-  const [contactForm, setContactForm] = useState({
-    name: "",
-    email: "",
-    role: "Student",
-    subject: "",
-    message: ""
-  });
-  const [contactSubmitting, setContactSubmitting] = useState(false);
-  const [contactSent, setContactSent] = useState(false);
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -62,37 +37,40 @@ export default function LandingPage() {
     setTimeout(() => setCopiedText(null), 2000);
   };
 
-  const handle1ClickLogin = (role: "STUDENT" | "MENTOR" | "REVIEWER" | "COORDINATOR", email: string) => {
+  const handle1ClickLogin = (
+    role: "STUDENT" | "MENTOR" | "REVIEWER" | "COORDINATOR",
+    email: string
+  ) => {
     setShowDemoModal(false);
     openAuthModal("login", {
       role,
       email,
-      password: "Password123"
+      password: "Password123",
     });
   };
 
-  const handleContactSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!contactForm.name || !contactForm.email || !contactForm.message) {
-      if (showToast) showToast("Please fill in your name, email, and message.", "error");
-      return;
+  const handleRoleNavClick = (
+    role: "STUDENT" | "MENTOR" | "REVIEWER" | "COORDINATOR",
+    href: string
+  ) => {
+    setMobileMenuOpen(false);
+    if (user) {
+      router.push(href);
+    } else {
+      openAuthModal("login", { role });
     }
-    setContactSubmitting(true);
-    setTimeout(() => {
-      setContactSubmitting(false);
-      setContactSent(true);
-      if (showToast) showToast("Thank you! Your message has been dispatched to the Academic Project Cell.", "success");
-      setContactForm({
-        name: "",
-        email: "",
-        role: "Student",
-        subject: "",
-        message: ""
-      });
-    }, 800);
   };
 
-  // Demo accounts for fast access in modal
+  const portalHref = user
+    ? user.role === "COORDINATOR"
+      ? "/coordinator"
+      : user.role === "REVIEWER"
+      ? "/reviewer"
+      : user.role === "TEACHER" || user.role === "HOD"
+      ? "/mentor"
+      : "/student"
+    : "/student";
+
   const demoAccounts = [
     {
       role: "STUDENT" as const,
@@ -101,7 +79,7 @@ export default function LandingPage() {
       email: "24btice186@gcu.edu.in",
       team: "InnovateX Team (6th Sem)",
       icon: GraduationCap,
-      color: "text-[#FF5F38] bg-[#FF5F38]/10"
+      color: "text-[#FF5F38] bg-[#FF5F38]/10",
     },
     {
       role: "MENTOR" as const,
@@ -110,7 +88,7 @@ export default function LandingPage() {
       email: "kalyanivilas990@gcu.edu.in",
       team: "Guiding InnovateX Team & AgriSmart",
       icon: Award,
-      color: "text-emerald-700 bg-emerald-50"
+      color: "text-[#0B2E26] bg-[#0B2E26]/10",
     },
     {
       role: "COORDINATOR" as const,
@@ -119,7 +97,7 @@ export default function LandingPage() {
       email: "coordinator@college.edu",
       team: "Department Oversight & Allocations",
       icon: ShieldCheck,
-      color: "text-indigo-700 bg-indigo-50"
+      color: "text-[#0284C7] bg-sky-50",
     },
     {
       role: "REVIEWER" as const,
@@ -128,91 +106,91 @@ export default function LandingPage() {
       email: "455btit@gcu.edu.in",
       team: "Assigned 6th, 7th & 8th Sem Viva Panels",
       icon: Briefcase,
-      color: "text-purple-700 bg-purple-50"
-    }
+      color: "text-amber-700 bg-amber-50",
+    },
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-sans selection:bg-[#FF5F38] selection:text-white flex flex-col justify-between overflow-x-hidden">
-      
+    <div className="min-h-screen bg-[#FAF2EC] text-[#111827] selection:bg-[#FF5F38] selection:text-white flex flex-col justify-between overflow-x-hidden">
       {/* ========================================================================= */}
-      {/* 1. TOP NAVBAR (Theme: #FAF2EC with #0B2E26 and #FF5F38 accents)          */}
+      {/* 1. TOP NAVBAR (Taller, Full-Width, Crisp Hierarchy)                       */}
       {/* ========================================================================= */}
-      <header className="sticky top-0 z-50 bg-[#FAF2EC]/90 backdrop-blur-md border-b border-[#EADBD0] transition-all">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-          
-          {/* Logo */}
-          <Link href="#home" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-[#0B2E26] group-hover:bg-[#FF5F38] text-white flex items-center justify-center transition-colors shadow-xs">
-              <GraduationCap className="w-5 h-5 text-emerald-300 group-hover:text-white" />
+      <header className="sticky top-0 z-50 bg-[#FAF2EC]/95 backdrop-blur-md border-b border-[#EADBD0]">
+        <div className="w-full max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-16 h-20 sm:h-24 flex items-center justify-between gap-6">
+          {/* Brand Logo */}
+          <Link href="/" className="flex items-center gap-3 group shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-[#0B2E26] group-hover:bg-[#FF5F38] text-white flex items-center justify-center transition-colors shadow-sm">
+              <GraduationCap className="w-6 h-6 text-emerald-300 group-hover:text-white" />
             </div>
-            <span className="text-xl sm:text-2xl font-black tracking-tight text-[#111827] flex items-center">
-              Project Hub<span className="text-[#FF5F38] text-2xl font-black leading-none">.</span>
+            <span className="text-2xl sm:text-[26px] lg:text-[28px] font-black tracking-tight text-[#111827]">
+              Project Hub<span className="text-[#FF5F38]">.</span>
             </span>
           </Link>
 
-          {/* Desktop Nav Links */}
-          <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-700">
-            <a
-              href="#home"
-              className="text-[#FF5F38] font-bold hover:text-[#FF5F38] transition"
+          {/* Centered Role / Navigation Links */}
+          <nav className="hidden md:flex items-center gap-7 lg:gap-11 text-sm lg:text-base">
+            <Link
+              href="/"
+              className="font-bold text-[#FF5F38] transition"
             >
               Home
-            </a>
-            <a
-              href="#services"
-              className="hover:text-[#FF5F38] transition"
+            </Link>
+            <button
+              type="button"
+              onClick={() => handleRoleNavClick("STUDENT", "/student")}
+              className="font-semibold text-slate-600 hover:text-[#0B2E26] transition cursor-pointer"
             >
-              Services
-            </a>
-            <a
-              href="#about"
-              className="hover:text-[#FF5F38] transition"
+              Student
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRoleNavClick("MENTOR", "/mentor")}
+              className="font-semibold text-slate-600 hover:text-[#0B2E26] transition cursor-pointer"
             >
-              About Us
-            </a>
-            <a
-              href="#contact"
-              className="hover:text-[#FF5F38] transition"
+              Mentor
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRoleNavClick("REVIEWER", "/reviewer")}
+              className="font-semibold text-slate-600 hover:text-[#0B2E26] transition cursor-pointer"
             >
-              Contact Us
-            </a>
+              Reviewer
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRoleNavClick("COORDINATOR", "/coordinator")}
+              className="font-semibold text-slate-600 hover:text-[#0B2E26] transition cursor-pointer"
+            >
+              Coordinator
+            </button>
           </nav>
 
-          {/* Right Action Buttons */}
-          <div className="hidden sm:flex items-center gap-3">
+          {/* Right Action Pill */}
+          <div className="hidden sm:flex items-center gap-5 shrink-0">
             <button
               type="button"
               onClick={() => setShowDemoModal(true)}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-emerald-300 bg-[#0B2E26] hover:bg-[#07211C] transition flex items-center gap-2 shadow-xs cursor-pointer"
+              className="text-sm lg:text-[15px] font-bold text-[#0B2E26] hover:text-[#FF5F38] transition cursor-pointer flex items-center gap-2"
             >
-              <KeyRound className="w-3.5 h-3.5 text-[#FF5F38]" />
+              <KeyRound className="w-4 h-4 text-[#FF5F38]" />
               <span>Demo Logins</span>
             </button>
 
             {user ? (
               <Link
-                href={
-                  user.role === "COORDINATOR"
-                    ? "/coordinator"
-                    : user.role === "REVIEWER"
-                    ? "/reviewer"
-                    : user.role === "TEACHER" || user.role === "HOD"
-                    ? "/mentor"
-                    : "/student"
-                }
-                className="bg-[#FF5F38] hover:bg-[#E54D26] text-white px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition shadow-sm flex items-center gap-2"
+                href={portalHref}
+                className="rounded-full bg-[#FF5F38] hover:bg-[#E54D26] text-white px-7 py-3 text-sm lg:text-[15px] font-bold shadow-[0_10px_24px_rgba(255,95,56,0.28)] transition flex items-center gap-2"
               >
-                <span>Open {user.role.toLowerCase()} Portal</span>
+                <span>Open Portal</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             ) : (
               <button
                 type="button"
-                onClick={() => openAuthModal("login")}
-                className="bg-[#FF5F38] hover:bg-[#E54D26] text-white px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm tracking-wide transition shadow-sm cursor-pointer flex items-center gap-2"
+                onClick={() => openAuthModal("register")}
+                className="rounded-full bg-[#FF5F38] hover:bg-[#E54D26] text-white px-8 py-3 text-sm lg:text-[15px] font-bold shadow-[0_10px_24px_rgba(255,95,56,0.28)] transition cursor-pointer"
               >
-                <span>Get Started</span>
+                Sign Up
               </button>
             )}
           </div>
@@ -221,746 +199,344 @@ export default function LandingPage() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-xl text-slate-700 hover:bg-[#EADBD0]/60 transition"
+            className="md:hidden p-2.5 rounded-xl text-[#111827] hover:bg-[#EADBD0]/60 transition"
             aria-label="Toggle menu"
           >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {mobileMenuOpen ? (
+              <X className="w-6 h-6" />
+            ) : (
+              <Menu className="w-6 h-6" />
+            )}
           </button>
-
         </div>
 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-[#FAF2EC] border-b border-[#EADBD0] px-4 py-4 space-y-3">
-            <a
-              href="#home"
+          <div className="md:hidden bg-[#FAF2EC] border-b border-[#EADBD0] px-6 py-5 space-y-3">
+            <Link
+              href="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="block font-bold text-sm text-[#FF5F38] py-1"
+              className="block font-bold text-base text-[#FF5F38] py-1"
             >
               Home
-            </a>
-            <a
-              href="#services"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block font-semibold text-sm text-slate-700 py-1 hover:text-[#FF5F38]"
+            </Link>
+            <button
+              type="button"
+              onClick={() => handleRoleNavClick("STUDENT", "/student")}
+              className="block w-full text-left font-semibold text-base text-slate-700 py-1 hover:text-[#FF5F38]"
             >
-              Services
-            </a>
-            <a
-              href="#about"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block font-semibold text-sm text-slate-700 py-1 hover:text-[#FF5F38]"
+              Student Portal
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRoleNavClick("MENTOR", "/mentor")}
+              className="block w-full text-left font-semibold text-base text-slate-700 py-1 hover:text-[#FF5F38]"
             >
-              About Us
-            </a>
-            <a
-              href="#contact"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block font-semibold text-sm text-slate-700 py-1 hover:text-[#FF5F38]"
+              Mentor Portal
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRoleNavClick("REVIEWER", "/reviewer")}
+              className="block w-full text-left font-semibold text-base text-slate-700 py-1 hover:text-[#FF5F38]"
             >
-              Contact Us
-            </a>
-            <div className="pt-2 flex flex-col gap-2">
+              Reviewer Portal
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRoleNavClick("COORDINATOR", "/coordinator")}
+              className="block w-full text-left font-semibold text-base text-slate-700 py-1 hover:text-[#FF5F38]"
+            >
+              Coordinator Portal
+            </button>
+            <div className="pt-3 flex flex-col gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   setShowDemoModal(true);
                 }}
-                className="w-full py-2.5 rounded-xl text-xs font-bold text-emerald-300 bg-[#0B2E26] text-center flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-full text-sm font-bold text-emerald-300 bg-[#0B2E26] text-center"
               >
-                <KeyRound className="w-3.5 h-3.5 text-[#FF5F38]" />
-                <span>Demo Logins</span>
+                Demo Logins
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  openAuthModal("login");
-                }}
-                className="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-[#FF5F38] text-center"
-              >
-                Get Started
-              </button>
+              {user ? (
+                <Link
+                  href={portalHref}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full py-3 rounded-full text-sm font-bold text-white bg-[#FF5F38] text-center"
+                >
+                  Open Portal
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    openAuthModal("register");
+                  }}
+                  className="w-full py-3 rounded-full text-sm font-bold text-white bg-[#FF5F38] text-center"
+                >
+                  Sign Up
+                </button>
+              )}
             </div>
           </div>
         )}
       </header>
 
       {/* ========================================================================= */}
-      {/* 2. HERO SECTION (#home)                                                   */}
+      {/* 2. MAIN HERO + 3x3 MOSAIC + 3 SPACIOUS FEATURE CARDS                      */}
       {/* ========================================================================= */}
-      <section id="home" className="relative pt-8 sm:pt-14 pb-16 lg:pb-24 overflow-hidden bg-[#FAF2EC]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            
-            {/* Left Column: Bold Stylized Headline & Actions */}
-            <div className="lg:col-span-6 space-y-6">
-              
-              {/* Reference Typography Headline */}
-              <div className="space-y-1 font-sans">
-                <h1 className="text-[#FF5F38] font-black tracking-wider text-4xl sm:text-5xl lg:text-6xl uppercase leading-[1.08] select-none">
-                  DISCOVER KNOWLEDGE
-                </h1>
-                <h2 className="text-[#0B2E26] font-black tracking-tight text-4xl sm:text-5xl lg:text-6xl uppercase leading-[1.08] select-none">
-                  SHAPE THE
-                </h2>
-                <h2 className="text-[#0284C7] font-black tracking-tight text-4xl sm:text-5xl lg:text-6xl uppercase leading-[1.08] select-none">
-                  FUTURE
-                </h2>
-              </div>
+      <main className="relative flex-1 flex flex-col justify-center py-10 sm:py-12 lg:py-14 overflow-hidden">
+        {/* Soft Warm Sand Accent Shape on Far Left */}
+        <div
+          aria-hidden="true"
+          className="hidden sm:block absolute left-0 top-10 w-44 lg:w-56 h-56 lg:h-64 bg-[#F2E3D7] rounded-r-[56px] pointer-events-none"
+        />
 
-              {/* Subtitle Paragraph matching reference context */}
-              <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-lg font-normal">
-                We believe in the transformative power of engineering education and the impact it can have on individuals and society as a whole. Project Hub unites students, mentors, coordinators, and reviewers into one seamless academic platform.
+        <div className="w-full max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-16 relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 xl:gap-16 items-center">
+            {/* Left Column: Prominent Headline, Readable Description & CTAs */}
+            <div className="lg:col-span-6 relative pt-2 lg:pl-2">
+              {/* Floating Warm Gold Crescent Top-Right */}
+              <span
+                aria-hidden="true"
+                className="hidden sm:block absolute -top-6 right-12 lg:right-16 w-5 h-3 rounded-t-full bg-[#F59E0B] rotate-[35deg]"
+              />
+              {/* Floating Deep Forest Semicircle Middle-Right */}
+              <span
+                aria-hidden="true"
+                className="hidden sm:block absolute top-[120px] right-10 lg:right-16 w-5 h-3 rounded-t-full bg-[#0B2E26] rotate-[135deg]"
+              />
+              {/* Floating Coral Orange Dot Lower-Right */}
+              <span
+                aria-hidden="true"
+                className="hidden sm:block absolute bottom-10 right-6 lg:right-12 w-4 h-4 rounded-full bg-[#FF5F38]"
+              />
+
+              <h1 className="text-[38px] sm:text-[50px] lg:text-[56px] xl:text-[62px] font-black text-[#111827] leading-[1.12] tracking-tight">
+                Manage Capstone
+                <br />
+                Projects <span className="text-[#FF5F38]">Together!</span>
+              </h1>
+
+              <p className="mt-6 text-slate-600 text-base sm:text-[17px] lg:text-[18px] leading-[1.75] max-w-[600px]">
+                Unite students, faculty mentors, coordinators, and external
+                reviewers in one paperless academic hub—built for 6th, 7th
+                &amp; 8th semester project tracking, digital guidance diaries,
+                and rubric-based viva evaluations.
               </p>
 
-              {/* Action Buttons matching the user's #0B2E26 and #FF5F38 theme */}
-              <div className="pt-2 flex flex-wrap items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => openAuthModal("login")}
-                  className="bg-[#FF5F38] hover:bg-[#E54D26] text-white text-sm sm:text-base font-bold px-7 py-3.5 rounded-xl shadow-lg shadow-[#FF5F38]/25 transition transform hover:-translate-y-0.5 flex items-center gap-2.5 cursor-pointer"
-                >
-                  <span>Get Started</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+              {/* CTA Row */}
+              <div className="mt-9 flex flex-wrap items-center gap-6">
+                {user ? (
+                  <Link
+                    href={portalHref}
+                    className="rounded-full bg-[#FF5F38] hover:bg-[#E54D26] text-white px-9 py-4 text-sm sm:text-base font-bold shadow-[0_12px_28px_rgba(255,95,56,0.3)] transition transform hover:-translate-y-0.5 inline-flex items-center gap-2.5"
+                  >
+                    <span>Go to Portal</span>
+                    <ArrowRight className="w-5 h-5" />
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal("login")}
+                    className="rounded-full bg-[#FF5F38] hover:bg-[#E54D26] text-white px-9 py-4 text-sm sm:text-base font-bold shadow-[0_12px_28px_rgba(255,95,56,0.3)] transition transform hover:-translate-y-0.5 cursor-pointer"
+                  >
+                    Get Started
+                  </button>
+                )}
 
                 <button
                   type="button"
                   onClick={() => setShowDemoModal(true)}
-                  className="bg-[#0B2E26] hover:bg-[#07211C] text-emerald-300 text-sm sm:text-base font-bold px-6 py-3.5 rounded-xl shadow-lg shadow-[#0B2E26]/20 transition transform hover:-translate-y-0.5 flex items-center gap-2.5 cursor-pointer"
+                  className="group inline-flex items-center gap-3.5 text-sm sm:text-base font-bold text-[#0B2E26] hover:text-[#FF5F38] transition cursor-pointer"
                 >
-                  <KeyRound className="w-4 h-4 text-[#FF5F38]" />
-                  <span>View Demo Logins &amp; Teams</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#0B2E26] group-hover:bg-[#FF5F38] text-emerald-300 group-hover:text-white flex items-center justify-center shadow-[0_10px_24px_rgba(11,46,38,0.25)] transition transform group-hover:scale-105">
+                    <Play className="w-5 h-5 fill-current ml-0.5" />
+                  </span>
+                  <span>Quick Demo</span>
                 </button>
               </div>
-
-              {/* Bottom Collaboration: 3 Distinct High-Resolution Student Avatars */}
-              <div className="pt-4 flex items-center gap-4 border-t border-[#EADBD0]">
-                {/* 3 Real High-Quality Overlapping Avatars */}
-                <div className="flex items-center -space-x-3 shrink-0">
-                  <img
-                    src="/hero_student_1.jpg"
-                    alt="Student Team Leader"
-                    className="w-11 h-11 rounded-full object-cover object-top border-2 border-white shadow-md ring-2 ring-[#FF5F38]"
-                    title="Student Leader"
-                  />
-                  <img
-                    src="/hero_student_2.jpg"
-                    alt="Engineering Student"
-                    className="w-11 h-11 rounded-full object-cover object-top border-2 border-white shadow-md ring-2 ring-[#0B2E26]"
-                    title="Team Member"
-                  />
-                  <img
-                    src="/hero_student_portrait.jpg"
-                    alt="Capstone Student"
-                    className="w-11 h-11 rounded-full object-cover object-top border-2 border-white shadow-md ring-2 ring-sky-500"
-                    title="Project Researcher"
-                  />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-[#111827]">Active Capstone Community</div>
-                  <div className="text-[11px] text-slate-500 font-medium">
-                    1,200+ Students &amp; Faculty Mentors Collaborating
-                  </div>
-                </div>
-              </div>
-
             </div>
 
-            {/* Right Column: Organic S-curved Students Collage with smooth anti-aliased white contour */}
-            <div className="lg:col-span-6 relative flex justify-center lg:justify-end">
-              <div className="relative w-full max-w-lg flex items-center justify-center">
-                <img
-                  src="/hero_students_highlighted.png"
-                  alt="University Students Collaborating on Academic Projects"
-                  className="w-full h-auto object-contain filter drop-shadow-[0_20px_40px_rgba(11,46,38,0.12)] transform hover:scale-[1.01] transition duration-500"
-                />
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* 3. SERVICES SECTION (#services) - 4 SPECIALIZED PORTALS                   */}
-      {/* ========================================================================= */}
-      <section id="services" className="py-16 lg:py-24 bg-white border-y border-[#EADBD0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8">
-          
-          {/* Section Header */}
-          <div className="text-center max-w-3xl mx-auto space-y-3 mb-14">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FF5F38]/10 text-[#FF5F38] text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Services &amp; Platform Portals</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-black text-[#111827] tracking-tight">
-              One Unified Hub, Dedicated Portals
-            </h2>
-            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-              Every role in the academic capstone journey is empowered with purpose-built tools, eliminating paper friction and ensuring transparency.
-            </p>
-          </div>
-
-          {/* 4 Portal Service Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            
-            {/* Card 1: Student Portal */}
-            <div className="bg-[#FAF2EC] rounded-3xl p-6 border border-[#EADBD0] hover:border-[#FF5F38]/60 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
-              <div>
-                <div className="w-12 h-12 rounded-2xl bg-[#FF5F38]/10 text-[#FF5F38] flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
-                  <GraduationCap className="w-6 h-6" />
-                </div>
-                <h3 className="text-lg font-black text-[#111827] mb-2">Student Portal</h3>
-                <p className="text-xs text-slate-600 leading-relaxed mb-4">
-                  Form teams with peers, submit project titles, upload 5 base research papers, maintain project diary entries, and resolve doubts with an AI assistant.
-                </p>
-                <ul className="space-y-1.5 text-xs text-slate-700 font-medium mb-6">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Team creation (2-4 members)</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Mentor supervision request</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Topic &amp; base paper defense</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Student doubt resolution bot</span>
-                  </li>
-                </ul>
-              </div>
-              <Link
-                href="/student"
-                className="w-full py-2.5 px-4 rounded-xl bg-[#0B2E26] group-hover:bg-[#FF5F38] text-white text-xs font-bold text-center transition flex items-center justify-center gap-2 shadow-xs"
-              >
-                <span>Enter Student Portal</span>
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
-
-            {/* Card 2: Faculty / Mentor Portal */}
-            <div className="bg-[#FAF2EC] rounded-3xl p-6 border border-[#EADBD0] hover:border-emerald-600/60 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
-              <div>
-                <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
-                  <Award className="w-6 h-6" />
-                </div>
-                <h3 className="text-lg font-black text-[#111827] mb-2">Faculty Mentor Portal</h3>
-                <p className="text-xs text-slate-600 leading-relaxed mb-4">
-                  Supervise engineering teams, log weekly project guidance diary entries, track stage milestones, edit team rosters, and assign student tasks.
-                </p>
-                <ul className="space-y-1.5 text-xs text-slate-700 font-medium mb-6">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Digital guidance diary logs</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>5-Step stage progress slider</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Team roster &amp; member editor</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Student query advisory</span>
-                  </li>
-                </ul>
-              </div>
-              <Link
-                href="/mentor"
-                className="w-full py-2.5 px-4 rounded-xl bg-[#0B2E26] group-hover:bg-emerald-700 text-white text-xs font-bold text-center transition flex items-center justify-center gap-2 shadow-xs"
-              >
-                <span>Enter Mentor Portal</span>
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
-
-            {/* Card 3: Academic Coordinator Portal */}
-            <div className="bg-[#FAF2EC] rounded-3xl p-6 border border-[#EADBD0] hover:border-indigo-600/60 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
-              <div>
-                <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-800 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
-                  <ShieldCheck className="w-6 h-6" />
-                </div>
-                <h3 className="text-lg font-black text-[#111827] mb-2">Coordinator Portal</h3>
-                <p className="text-xs text-slate-600 leading-relaxed mb-4">
-                  Full departmental project administration, conflict-free mentor and reviewer allocations, registration locking, and grade exports.
-                </p>
-                <ul className="space-y-1.5 text-xs text-slate-700 font-medium mb-6">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Reviewer panel allocation</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Conflict-of-interest check</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Departmental analytics</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Excel / CSV marks consolidation</span>
-                  </li>
-                </ul>
-              </div>
-              <Link
-                href="/coordinator"
-                className="w-full py-2.5 px-4 rounded-xl bg-[#0B2E26] group-hover:bg-indigo-700 text-white text-xs font-bold text-center transition flex items-center justify-center gap-2 shadow-xs"
-              >
-                <span>Enter Coordinator Portal</span>
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
-
-            {/* Card 4: External Reviewer Portal */}
-            <div className="bg-[#FAF2EC] rounded-3xl p-6 border border-[#EADBD0] hover:border-purple-600/60 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
-              <div>
-                <div className="w-12 h-12 rounded-2xl bg-purple-100 text-purple-800 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
-                  <Briefcase className="w-6 h-6" />
-                </div>
-                <h3 className="text-lg font-black text-[#111827] mb-2">Reviewer Portal</h3>
-                <p className="text-xs text-slate-600 leading-relaxed mb-4">
-                  Conduct 6th, 7th &amp; 8th Semester Phase 1 &amp; Phase 2 viva reviews, grade individual students via rubrics, and download official review sheets.
-                </p>
-                <ul className="space-y-1.5 text-xs text-slate-700 font-medium mb-6">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>6th, 7th &amp; 8th Sem viva boxes</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Review 1 &amp; 2 independent rubrics</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Individual student mark grading</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Official review sheet export</span>
-                  </li>
-                </ul>
-              </div>
-              <Link
-                href="/reviewer"
-                className="w-full py-2.5 px-4 rounded-xl bg-[#0B2E26] group-hover:bg-purple-700 text-white text-xs font-bold text-center transition flex items-center justify-center gap-2 shadow-xs"
-              >
-                <span>Enter Reviewer Portal</span>
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
-
-          </div>
-
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* 4. ABOUT US SECTION (#about) - COMPREHENSIVE PLATFORM INFO                */}
-      {/* ========================================================================= */}
-      <section id="about" className="py-16 lg:py-24 bg-[#FAF2EC]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8">
-          
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            
-            {/* Left Content */}
-            <div className="lg:col-span-6 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#0B2E26]/10 text-[#0B2E26] text-xs font-bold uppercase tracking-wider">
-                <BookOpen className="w-3.5 h-3.5 text-[#FF5F38]" />
-                <span>About Project Hub</span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-black text-[#111827] tracking-tight leading-tight">
-                Empowering Academic Engineering Through Digital Innovation
-              </h2>
-              <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-                Project Hub was engineered from the ground up to solve the most painful administrative bottlenecks in higher education capstone management: manual paper diaries, lost evaluation rubrics, delayed submissions, and guide allocation conflicts.
-              </p>
-
-              {/* 3 Core Pillars */}
-              <div className="space-y-4 pt-2">
-                <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-white border border-[#EADBD0]">
-                  <div className="w-9 h-9 rounded-xl bg-[#FF5F38]/10 text-[#FF5F38] flex items-center justify-center shrink-0">
-                    <ShieldCheck className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-[#111827]">Strict Conflict of Interest Prevention</h4>
-                    <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                      Our system enforces that no faculty mentor can ever be assigned to review or evaluate their own team, preserving absolute academic integrity.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-white border border-[#EADBD0]">
-                  <div className="w-9 h-9 rounded-xl bg-[#0B2E26]/10 text-[#0B2E26] flex items-center justify-center shrink-0">
-                    <FileCheck className="w-5 h-5 text-emerald-700" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-[#111827]">100% Paperless Continuous Internal Evaluation</h4>
-                    <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                      Continuous Internal Evaluation (CIE) records, diary entries, and evaluation rubrics are preserved with immutable audit trails.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-white border border-[#EADBD0]">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                    <Layers className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-[#111827]">Real-Time Cross-Portal Data Sync</h4>
-                    <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                      Updates made by a mentor in the Faculty Portal automatically reflect across open student, coordinator, and reviewer screens instantly.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            {/* Right: Academic 3-Semester Pipeline Infographic */}
-            <div className="lg:col-span-6 bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm">
-              <div>
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#FF5F38]">Academic Pipeline</span>
-                <h3 className="text-xl sm:text-2xl font-black text-[#111827] mt-1">
-                  The 3-Semester Capstone Lifecycle
-                </h3>
-              </div>
-
-              {/* Steps */}
-              <div className="space-y-4">
-                
-                {/* 6th Sem */}
-                <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#FF5F38]/10 text-[#FF5F38] text-[10px] font-bold uppercase tracking-wider">
-                      Phase 1 • 6th Semester
-                    </span>
-                    <span className="text-xs font-extrabold text-slate-400">Mini Project</span>
-                  </div>
-                  <h4 className="text-sm font-bold text-[#111827]">Team Formation &amp; Literature Survey</h4>
-                  <p className="text-xs text-slate-500 leading-relaxed">
-                    Students form squads of 2-4 peers, upload 5 research papers, define the problem statement, and defend their feasibility review.
-                  </p>
-                </div>
-
-                {/* 7th Sem */}
-                <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#0B2E26]/10 text-[#0B2E26] text-[10px] font-bold uppercase tracking-wider">
-                      Phase 2 • 7th Semester
-                    </span>
-                    <span className="text-xs font-extrabold text-slate-400">Mid-Term</span>
-                  </div>
-                  <h4 className="text-sm font-bold text-[#111827]">Architecture Design &amp; Prototype Viva</h4>
-                  <p className="text-xs text-slate-500 leading-relaxed">
-                    Faculty mentors review progress milestones, architecture validation, module implementation, and Phase 1 &amp; 2 viva evaluations.
-                  </p>
-                </div>
-
-                {/* 8th Sem */}
-                <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[10px] font-bold uppercase tracking-wider">
-                      Phase 3 • 8th Semester
-                    </span>
-                    <span className="text-xs font-extrabold text-slate-400">Final Capstone</span>
-                  </div>
-                  <h4 className="text-sm font-bold text-[#111827]">Final Demonstration &amp; Rubric Grading</h4>
-                  <p className="text-xs text-slate-500 leading-relaxed">
-                    External reviewer panel evaluates individual student viva, generates official score sheets, and certifies project completion.
-                  </p>
-                </div>
-
-              </div>
-
-              {/* Bottom Metrics Pill */}
-              <div className="grid grid-cols-3 gap-3 text-center pt-2">
-                <div className="p-3 bg-[#FAF2EC] rounded-xl border border-[#EADBD0]">
-                  <div className="text-lg font-black text-[#FF5F38]">100%</div>
-                  <div className="text-[10px] font-medium text-slate-500">Digital CIE</div>
-                </div>
-                <div className="p-3 bg-[#FAF2EC] rounded-xl border border-[#EADBD0]">
-                  <div className="text-lg font-black text-[#0B2E26]">0</div>
-                  <div className="text-[10px] font-medium text-slate-500">Guide Conflicts</div>
-                </div>
-                <div className="p-3 bg-[#FAF2EC] rounded-xl border border-[#EADBD0]">
-                  <div className="text-lg font-black text-indigo-700">6, 7 &amp; 8</div>
-                  <div className="text-[10px] font-medium text-slate-500">Semesters</div>
-                </div>
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* 5. CONTACT US SECTION (#contact)                                          */}
-      {/* ========================================================================= */}
-      <section id="contact" className="py-16 lg:py-24 bg-white border-t border-[#EADBD0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8">
-          
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-            
-            {/* Left Contact Information */}
-            <div className="lg:col-span-5 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FF5F38]/10 text-[#FF5F38] text-xs font-bold uppercase tracking-wider">
-                <Mail className="w-3.5 h-3.5" />
-                <span>Contact &amp; Support</span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-black text-[#111827] tracking-tight">
-                Academic Project Cell
-              </h2>
-              <p className="text-slate-600 text-sm leading-relaxed">
-                Have questions about team registration deadlines, reviewer assignments, or faculty guide allocations? Connect directly with the Academic Coordinator Office.
-              </p>
-
-              <div className="space-y-4 pt-2">
-                <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0]">
-                  <div className="w-10 h-10 rounded-xl bg-white text-[#0B2E26] flex items-center justify-center shrink-0 shadow-2xs">
-                    <Building2 className="w-5 h-5 text-[#FF5F38]" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-[#111827]">Department of Computer Science &amp; Engineering</div>
-                    <div className="text-[11px] text-slate-500">Academic Project Cell, Ground Floor, Academic Block</div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0]">
-                  <div className="w-10 h-10 rounded-xl bg-white text-[#0B2E26] flex items-center justify-center shrink-0 shadow-2xs">
-                    <Mail className="w-5 h-5 text-emerald-700" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-[#111827]">Email Inquiries</div>
-                    <div className="text-[11px] text-slate-500 font-mono">coordinator@college.edu</div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0]">
-                  <div className="w-10 h-10 rounded-xl bg-white text-[#0B2E26] flex items-center justify-center shrink-0 shadow-2xs">
-                    <Phone className="w-5 h-5 text-indigo-700" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-[#111827]">Direct Helpline</div>
-                    <div className="text-[11px] text-slate-500 font-mono">+91 (080) 2360-0822 (Ext. 412)</div>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            {/* Right Contact Form */}
-            <div className="lg:col-span-7 bg-[#FAF2EC] border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm">
-              <h3 className="text-xl font-black text-[#111827] mb-1">
-                Send an Inquiry to Project Coordinator
-              </h3>
-              <p className="text-xs text-slate-500 mb-6">
-                Fill in the details below to dispatch an inquiry to the department project committee.
-              </p>
-
-              {contactSent ? (
-                <div className="p-8 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-[#0B2E26] text-white flex items-center justify-center mx-auto">
-                    <Check className="w-6 h-6 stroke-[3] text-emerald-300" />
-                  </div>
-                  <h4 className="text-base font-black text-emerald-900">Message Dispatched Successfully!</h4>
-                  <p className="text-xs text-emerald-700 max-w-md mx-auto">
-                    The Academic Project Cell has received your inquiry. A response will be directed to your college email shortly.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setContactSent(false)}
-                    className="mt-2 px-5 py-2 rounded-xl bg-[#0B2E26] hover:bg-[#07211C] text-white text-xs font-bold cursor-pointer"
-                  >
-                    Send Another Message
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleContactSubmit} className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Your Full Name</label>
-                      <input
-                        type="text"
-                        required
-                        value={contactForm.name}
-                        onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                        placeholder="e.g. Kalyani Vilas"
-                        className="w-full px-4 py-2.5 rounded-xl border border-[#EADBD0] bg-white text-xs focus:outline-hidden focus:border-[#FF5F38]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">College Email Address</label>
-                      <input
-                        type="email"
-                        required
-                        value={contactForm.email}
-                        onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                        placeholder="e.g. 24btice186@gcu.edu.in"
-                        className="w-full px-4 py-2.5 rounded-xl border border-[#EADBD0] bg-white text-xs focus:outline-hidden focus:border-[#FF5F38]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Your Portal Role</label>
-                      <select
-                        value={contactForm.role}
-                        onChange={(e) => setContactForm({ ...contactForm, role: e.target.value })}
-                        className="w-full px-4 py-2.5 rounded-xl border border-[#EADBD0] bg-white text-xs focus:outline-hidden focus:border-[#FF5F38]"
-                      >
-                        <option value="Student">Student (Team Leader / Member)</option>
-                        <option value="Mentor">Faculty Project Mentor</option>
-                        <option value="Reviewer">External Reviewer Panel</option>
-                        <option value="Other">General Academic Inquiry</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Subject</label>
-                      <input
-                        type="text"
-                        required
-                        value={contactForm.subject}
-                        onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
-                        placeholder="e.g. 6th Sem Topic Defense Schedule"
-                        className="w-full px-4 py-2.5 rounded-xl border border-[#EADBD0] bg-white text-xs focus:outline-hidden focus:border-[#FF5F38]"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Message Details</label>
-                    <textarea
-                      rows={4}
-                      required
-                      value={contactForm.message}
-                      onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                      placeholder="Describe your inquiry or assistance needed..."
-                      className="w-full px-4 py-2.5 rounded-xl border border-[#EADBD0] bg-white text-xs focus:outline-hidden focus:border-[#FF5F38] resize-none"
+            {/* Right Column: Larger 3x3 Geometric Bento Mosaic */}
+            <div className="lg:col-span-6 flex justify-center lg:justify-end">
+              <div className="w-full max-w-[440px] sm:max-w-[500px] lg:max-w-[520px] xl:max-w-[560px] aspect-square grid grid-cols-3">
+                {/* Row 1, Col 1: Circular Student Portrait */}
+                <div className="aspect-square p-1.5 flex items-center justify-center">
+                  <div className="w-full h-full rounded-full overflow-hidden shadow-md bg-white border border-[#EADBD0]">
+                    <img
+                      src="/hero_student_3.jpg"
+                      alt="Student working on capstone project"
+                      className="w-full h-full object-cover object-top"
                     />
                   </div>
+                </div>
 
-                  <button
-                    type="submit"
-                    disabled={contactSubmitting}
-                    className="w-full py-3 rounded-xl bg-[#0B2E26] hover:bg-[#07211C] text-emerald-300 text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-[#0B2E26]/20"
-                  >
-                    {contactSubmitting ? (
-                      <>
-                        <div className="w-3.5 h-3.5 border-2 border-emerald-300/20 border-t-emerald-300 rounded-full animate-spin" />
-                        <span>Dispatching Inquiry...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-3.5 h-3.5" />
-                        <span>Send Message to Project Cell</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-              )}
+                {/* Row 1, Col 2: Coral-Orange Quarter-Rounded Block */}
+                <div className="aspect-square">
+                  <div className="w-full h-full bg-[#FF5F38] rounded-tl-[65%]" />
+                </div>
 
-            </div>
+                {/* Row 1, Col 3: Circular Student Portrait */}
+                <div className="aspect-square p-1.5 flex items-center justify-center">
+                  <div className="w-full h-full rounded-full overflow-hidden shadow-md bg-white border border-[#EADBD0]">
+                    <img
+                      src="/hero_student_2.jpg"
+                      alt="Engineering student at laptop"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                </div>
 
-          </div>
+                {/* Row 2, Col 1: Deep Forest Green Quarter-Rounded Block */}
+                <div className="aspect-square">
+                  <div className="w-full h-full bg-[#0B2E26] rounded-bl-[65%]" />
+                </div>
 
-        </div>
-      </section>
+                {/* Row 2, Col 2: Soft Sage-Cream Square with Inset Circle Portrait */}
+                <div className="aspect-square bg-[#E5EFEA] flex items-center justify-center p-3.5 sm:p-4">
+                  <div className="w-full h-full rounded-full overflow-hidden shadow-md bg-white">
+                    <img
+                      src="/hero_student_portrait.jpg"
+                      alt="Capstone project researcher"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                </div>
 
-      {/* ========================================================================= */}
-      {/* 6. CLEAN FOOTER                                                           */}
-      {/* ========================================================================= */}
-      <footer className="py-10 px-4 sm:px-8 border-t border-[#EADBD0] bg-[#FAF2EC] text-slate-600 text-xs">
-        <div className="max-w-7xl mx-auto space-y-8">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-[#EADBD0]/60">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#0B2E26] text-white flex items-center justify-center">
-                <GraduationCap className="w-4 h-4 text-emerald-300" />
+                {/* Row 2, Col 3: Academic Sky Blue Quarter-Rounded Block */}
+                <div className="aspect-square">
+                  <div className="w-full h-full bg-[#0284C7] rounded-tr-[65%]" />
+                </div>
+
+                {/* Row 3, Col 1: Circular Student Portrait */}
+                <div className="aspect-square p-1.5 flex items-center justify-center">
+                  <div className="w-full h-full rounded-full overflow-hidden shadow-md bg-white border border-[#EADBD0]">
+                    <img
+                      src="/hero_student_1.jpg"
+                      alt="Student reviewing base papers"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                </div>
+
+                {/* Row 3, Col 2: Warm Amber Gold Quarter-Rounded Block */}
+                <div className="aspect-square">
+                  <div className="w-full h-full bg-[#F59E0B] rounded-bl-[65%]" />
+                </div>
+
+                {/* Row 3, Col 3: Circular Student Portrait */}
+                <div className="aspect-square p-1.5 flex items-center justify-center">
+                  <div className="w-full h-full rounded-full overflow-hidden shadow-md bg-white border border-[#EADBD0]">
+                    <img
+                      src="/hero_student_4.jpg"
+                      alt="Student preparing viva presentation"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                </div>
               </div>
-              <div>
-                <span className="text-base font-black tracking-tight text-[#111827]">
-                  Project Hub<span className="text-[#FF5F38]">.</span>
-                </span>
-                <span className="text-[11px] text-slate-500 block">
-                  Academic Project Management &amp; Evaluation Platform
-                </span>
+            </div>
+          </div>
+
+          {/* =================================================================== */}
+          {/* BOTTOM FEATURE STRIP: 3 WIDER, SPACIOUS PROJECT HIGHLIGHT CARDS     */}
+          {/* =================================================================== */}
+          <div className="mt-12 sm:mt-14 lg:mt-16 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+            {/* Feature 1 */}
+            <div className="bg-white/85 hover:bg-white border border-[#EADBD0] rounded-3xl p-5 sm:p-6 lg:p-7 shadow-[0_12px_32px_rgba(11,46,38,0.05)] hover:shadow-[0_16px_38px_rgba(11,46,38,0.09)] transition flex items-start gap-5">
+              <div className="w-16 h-16 lg:w-[72px] lg:h-[72px] rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-center shrink-0">
+                <FileCheck className="w-8 h-8 text-[#FF5F38]" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-lg lg:text-xl font-bold text-[#111827]">
+                  Project Diary &amp; Papers
+                </h3>
+                <p className="mt-1.5 text-sm lg:text-[15px] text-slate-600 leading-relaxed">
+                  Log weekly mentor meetings, 5 base research papers, and
+                  semester milestones in one place.
+                </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 text-xs font-semibold text-slate-700">
-              <a href="#home" className="hover:text-[#FF5F38] transition">Home</a>
-              <a href="#services" className="hover:text-[#FF5F38] transition">Services</a>
-              <a href="#about" className="hover:text-[#FF5F38] transition">About Us</a>
-              <a href="#contact" className="hover:text-[#FF5F38] transition">Contact Us</a>
-              <button
-                type="button"
-                onClick={() => setShowDemoModal(true)}
-                className="text-[#FF5F38] hover:underline font-bold cursor-pointer"
-              >
-                Demo Logins
-              </button>
+            {/* Feature 2 */}
+            <div className="bg-white/85 hover:bg-white border border-[#EADBD0] rounded-3xl p-5 sm:p-6 lg:p-7 shadow-[0_12px_32px_rgba(11,46,38,0.05)] hover:shadow-[0_16px_38px_rgba(11,46,38,0.09)] transition flex items-start gap-5">
+              <div className="w-16 h-16 lg:w-[72px] lg:h-[72px] rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-center shrink-0">
+                <ClipboardCheck className="w-8 h-8 text-[#0B2E26]" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-lg lg:text-xl font-bold text-[#111827]">
+                  Viva &amp; Rubric Grading
+                </h3>
+                <p className="mt-1.5 text-sm lg:text-[15px] text-slate-600 leading-relaxed">
+                  Paperless 6th, 7th &amp; 8th semester evaluations with
+                  conflict-free reviewer panels.
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-slate-500 text-[11px]">
-            <div>
-              &copy; {new Date().getFullYear()} Project Hub. All rights reserved. Department of Computer Science &amp; Engineering.
-            </div>
-            <div className="flex items-center gap-2">
-              <span>Universal Demo Password:</span>
-              <code className="bg-white border border-[#EADBD0] text-[#111827] px-2 py-0.5 rounded font-mono font-bold">Password123</code>
+            {/* Feature 3 */}
+            <div className="bg-white/85 hover:bg-white border border-[#EADBD0] rounded-3xl p-5 sm:p-6 lg:p-7 shadow-[0_12px_32px_rgba(11,46,38,0.05)] hover:shadow-[0_16px_38px_rgba(11,46,38,0.09)] transition flex items-start gap-5">
+              <div className="w-16 h-16 lg:w-[72px] lg:h-[72px] rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-center shrink-0">
+                <Users className="w-8 h-8 text-[#0284C7]" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-lg lg:text-xl font-bold text-[#111827]">
+                  Team &amp; Mentor Sync
+                </h3>
+                <p className="mt-1.5 text-sm lg:text-[15px] text-slate-600 leading-relaxed">
+                  Build 2–4 member squads, request faculty guides, and sync
+                  project progress live.
+                </p>
+              </div>
             </div>
           </div>
         </div>
-      </footer>
+      </main>
 
       {/* ========================================================================= */}
-      {/* 7. QUICK DEMO ACCOUNTS MODAL                                              */}
+      {/* 3. QUICK DEMO ACCOUNTS MODAL                                              */}
       {/* ========================================================================= */}
       {showDemoModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#FAF2EC] border border-[#EADBD0] rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-5 shadow-2xl animate-in fade-in zoom-in duration-200">
-            
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FAF2EC] border border-[#EADBD0] rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-2xl">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-xl font-black text-[#111827]">Demo Credentials for All Portals</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Click any role below to launch and log straight into that workspace.</p>
+                <h3 className="text-xl sm:text-2xl font-black text-[#111827]">
+                  Demo Credentials for All Portals
+                </h3>
+                <p className="text-sm text-slate-500 mt-0.5">
+                  Click any role below to launch straight into that workspace.
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowDemoModal(false)}
-                className="w-8 h-8 rounded-full bg-white hover:bg-slate-200 flex items-center justify-center text-slate-600 transition cursor-pointer border border-[#EADBD0]"
+                className="w-9 h-9 rounded-full bg-white hover:bg-slate-100 flex items-center justify-center text-slate-600 transition cursor-pointer border border-[#EADBD0]"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Universal Password Pill */}
-            <div className="bg-white border border-[#EADBD0] rounded-xl p-3 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs">
+            <div className="bg-white border border-[#EADBD0] rounded-2xl p-4 flex items-center justify-between">
+              <div className="flex items-center gap-2.5 text-sm">
                 <KeyRound className="w-4 h-4 text-[#FF5F38]" />
-                <span className="font-semibold text-slate-600">Universal Demo Password:</span>
-                <code className="font-mono font-extrabold text-[#111827]">Password123</code>
+                <span className="font-semibold text-slate-600">
+                  Universal Demo Password:
+                </span>
+                <code className="font-mono font-bold text-[#111827]">
+                  Password123
+                </code>
               </div>
               <button
                 type="button"
                 onClick={() => copyToClipboard("Password123")}
-                className="text-xs font-bold text-[#FF5F38] hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-sm font-bold text-[#FF5F38] hover:underline flex items-center gap-1.5 cursor-pointer"
               >
-                <Copy className="w-3 h-3" />
+                <Copy className="w-3.5 h-3.5" />
                 <span>{copiedText === "Password123" ? "Copied!" : "Copy"}</span>
               </button>
             </div>
@@ -972,28 +548,36 @@ export default function LandingPage() {
                 return (
                   <div
                     key={idx}
-                    className="p-4 rounded-2xl border border-[#EADBD0] hover:border-[#FF5F38] bg-white transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
+                    className="p-4 sm:p-5 rounded-2xl border border-[#EADBD0] hover:border-[#FF5F38] bg-white transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
-                    <div className="flex items-start gap-3">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${acc.color}`}>
+                    <div className="flex items-start gap-3.5">
+                      <div
+                        className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${acc.color}`}
+                      >
                         <IconComponent className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono">
                           {acc.roleName}
                         </div>
-                        <div className="text-sm font-extrabold text-[#111827]">{acc.name}</div>
-                        <div className="text-xs text-slate-500 font-mono">{acc.email}</div>
-                        <div className="text-[11px] text-slate-400 mt-0.5">{acc.team}</div>
+                        <div className="text-base font-bold text-[#111827]">
+                          {acc.name}
+                        </div>
+                        <div className="text-sm text-slate-500 font-mono">
+                          {acc.email}
+                        </div>
+                        <div className="text-xs text-slate-400 mt-0.5">
+                          {acc.team}
+                        </div>
                       </div>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => handle1ClickLogin(acc.role, acc.email)}
-                      className="px-4 py-2 bg-[#0B2E26] hover:bg-[#FF5F38] text-white font-bold text-xs rounded-xl transition shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                      className="px-5 py-2.5 bg-[#0B2E26] hover:bg-[#FF5F38] text-white font-bold text-xs sm:text-sm rounded-full transition shadow-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer"
                     >
-                      <KeyRound className="w-3 h-3 text-[#FF5F38]" />
+                      <KeyRound className="w-3.5 h-3.5 text-[#FF5F38]" />
                       <span>1-Click Launch</span>
                     </button>
                   </div>
@@ -1001,14 +585,20 @@ export default function LandingPage() {
               })}
             </div>
 
-            <div className="pt-2 text-center text-xs text-slate-500">
-              You can also click <span className="font-bold text-[#111827]">&quot;Get Started&quot;</span> in the navbar to log in or register.
+            <div className="pt-1 text-center text-sm text-slate-500">
+              You can also click{" "}
+              <span className="font-bold text-[#111827]">
+                &quot;Get Started&quot;
+              </span>{" "}
+              or{" "}
+              <span className="font-bold text-[#111827]">
+                &quot;Sign Up&quot;
+              </span>{" "}
+              in the top bar to log in or register.
             </div>
-
           </div>
         </div>
       )}
-
     </div>
   );
 }

@@ -39,7 +39,7 @@ function Book(props) {
 
 export default function SeventhSemesterReview({ userTeam }) {
   return (
-    <div className="animate-fade-in w-full max-w-6xl mx-auto space-y-6">
+    <div className="animate-fade-in w-full max-w-[1600px] mx-auto space-y-6">
       
       {/* Header & Breadcrumbs */}
       <div className="flex flex-col gap-2 mb-8">

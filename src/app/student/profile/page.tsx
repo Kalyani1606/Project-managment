@@ -117,7 +117,7 @@ export default function StudentProfilePage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-12 animate-fadeIn font-sans text-[#111827]">
+    <div className="w-full max-w-[1440px] mx-auto space-y-6 pb-12 animate-fadeIn font-sans text-[#111827]">
       
       {/* ========================================================================= */}
       {/* 1. CENTERED PROFILE HEADER CARD                                           */}

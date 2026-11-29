@@ -354,7 +354,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       {/* ==================== A. STUDENT PROFILE TAB ==================== */}
       {/* ==================== A. STUDENT PROFILE TAB ==================== */}
       {activeTab === 'profile' && (
-        <div className="max-w-4xl mx-auto space-y-6 animate-fadeIn">
+        <div className="w-full max-w-[1440px] mx-auto space-y-6 animate-fadeIn">
           {/* Centered Profile Header Card */}
           <div className="bg-white border border-[#EADBD0] rounded-3xl p-8 sm:p-10 shadow-sm relative text-center overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-[#FFDAC5]/50 to-transparent pointer-events-none" />
@@ -566,28 +566,28 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
 
       {/* ==================== B. STUDENT HOME DASHBOARD TAB ==================== */}
       {activeTab === 'dashboard' && (
-        <div className="space-y-6 animate-fadeIn">
+        <div className="space-y-8 animate-fadeIn">
 
           {/* Top Banner */}
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 shadow-md">
-            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between">
-              <div className="space-y-4 max-w-lg">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#FF5F38]"></span>
-                  <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">Student Portal</span>
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 sm:p-10 lg:p-12 shadow-md">
+            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="space-y-4 max-w-2xl">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F38]"></span>
+                  <span className="text-[#FF5F38] text-xs sm:text-sm font-black uppercase tracking-wider">Student Portal</span>
                 </div>
-                <h1 className="text-4xl md:text-5xl font-black text-[#111827] tracking-tight">
+                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-[#111827] tracking-tight leading-[1.12]">
                   Welcome back,<br />
                   <span className="text-[#FF5F38]">{profile.fullName?.split(' ')[0]}!</span>
                 </h1>
-                <p className="text-slate-600 font-medium text-sm sm:text-base leading-relaxed max-w-md">
+                <p className="text-slate-600 font-medium text-base sm:text-lg leading-relaxed max-w-xl">
                   "Big projects start with small steps. Keep going!"
                 </p>
               </div>
 
               <div className="hidden md:flex flex-shrink-0 relative">
                 <div className="absolute inset-0 bg-[#FF5F38]/10 blur-3xl rounded-full" />
-                <span className="text-[120px] filter drop-shadow-xl relative z-10 animate-[bounce_3s_infinite]">🎓</span>
+                <span className="text-[128px] lg:text-[148px] filter drop-shadow-xl relative z-10 animate-[bounce_3s_infinite]">🎓</span>
               </div>
             </div>
             {/* Decorative background elements */}
@@ -600,79 +600,79 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
           </div>
 
           {/* Semester Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
 
             {/* 6th Semester Card */}
-            <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-lg rounded-3xl p-6 flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
-              <div className="absolute top-6 left-6 px-3 py-1 bg-[#FF5F38]/10 text-[#FF5F38] font-black text-sm rounded-lg">01</div>
-              <div className="flex justify-center mt-8 mb-6 relative">
+            <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
+              <div className="absolute top-7 left-7 px-3.5 py-1.5 bg-[#FF5F38]/10 text-[#FF5F38] font-black text-sm sm:text-base rounded-xl">01</div>
+              <div className="flex justify-center mt-10 mb-8 relative">
                 <div className="absolute inset-0 bg-yellow-400/20 blur-xl rounded-full" />
-                <span className="text-[80px] filter drop-shadow-lg relative z-10 duration-300 hover:scale-110">📚</span>
+                <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 hover:scale-110">📚</span>
               </div>
-              <div className="flex-1 space-y-2">
-                <h3 className="text-xl font-black text-[#111827]">Capstone Project Phase 1</h3>
-                <p className="text-sm font-bold text-slate-500">Planning & Research</p>
-                <p className="text-xs text-slate-500 leading-relaxed min-h-[60px]">
+              <div className="flex-1 space-y-2.5">
+                <h3 className="text-xl sm:text-2xl font-black text-[#111827]">Capstone Project Phase 1</h3>
+                <p className="text-sm sm:text-base font-bold text-slate-500">Planning & Research</p>
+                <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[72px]">
                   Team formation, Mentor selection, Domain identification, Problem statement and 5 Research papers.
                 </p>
               </div>
               <button
                 onClick={() => { localStorage.setItem('targetSemester', 'Capstone Phase 1'); router.push('/student/events'); }}
-                className="mt-6 flex items-center justify-between text-[#FF5F38] font-bold text-sm hover:text-[#E54D26] group"
+                className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] group cursor-pointer"
               >
                 Click to view tasks
-                <div className="w-8 h-8 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38]/20 transition-colors">
-                  <ChevronRight className="w-4 h-4" />
+                <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+                  <ChevronRight className="w-5 h-5" />
                 </div>
               </button>
             </div>
 
             {/* 7th Semester Card */}
-            <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-lg rounded-3xl p-6 flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
-              <div className="absolute top-6 left-6 px-3 py-1 bg-slate-100 text-slate-600 font-black text-sm rounded-lg">02</div>
-              <div className="flex justify-center mt-8 mb-6 relative">
+            <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
+              <div className="absolute top-7 left-7 px-3.5 py-1.5 bg-slate-100 text-slate-600 font-black text-sm sm:text-base rounded-xl">02</div>
+              <div className="flex justify-center mt-10 mb-8 relative">
                 <div className="absolute inset-0 bg-slate-400/10 blur-xl rounded-full" />
-                <span className="text-[80px] filter drop-shadow-lg relative z-10 duration-300 hover:scale-110">💻</span>
+                <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 hover:scale-110">💻</span>
               </div>
-              <div className="flex-1 space-y-2">
-                <h3 className="text-xl font-black text-[#111827]">Capstone Project Phase 2</h3>
-                <p className="text-sm font-bold text-slate-500">Development & Implementation</p>
-                <p className="text-xs text-slate-500 leading-relaxed min-h-[60px]">
+              <div className="flex-1 space-y-2.5">
+                <h3 className="text-xl sm:text-2xl font-black text-[#111827]">Capstone Project Phase 2</h3>
+                <p className="text-sm sm:text-base font-bold text-slate-500">Development & Implementation</p>
+                <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[72px]">
                   Architecture design, Model training/API development, System integration and Mid-term demo.
                 </p>
               </div>
               <button
                 onClick={() => { localStorage.setItem('targetSemester', 'Capstone Phase 2'); router.push('/student/events'); }}
-                className="mt-6 flex items-center justify-between text-[#FF5F38] font-bold text-sm hover:text-[#E54D26] group opacity-80 hover:opacity-100"
+                className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] group opacity-90 hover:opacity-100 cursor-pointer"
               >
                 Click to view tasks
-                <div className="w-8 h-8 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38]/20 transition-colors">
-                  <ChevronRight className="w-4 h-4" />
+                <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+                  <ChevronRight className="w-5 h-5" />
                 </div>
               </button>
             </div>
 
             {/* 8th Semester Card */}
-            <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-lg rounded-3xl p-6 flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
-              <div className="absolute top-6 left-6 px-3 py-1 bg-slate-100 text-slate-600 font-black text-sm rounded-lg">03</div>
-              <div className="flex justify-center mt-8 mb-6 relative">
+            <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
+              <div className="absolute top-7 left-7 px-3.5 py-1.5 bg-slate-100 text-slate-600 font-black text-sm sm:text-base rounded-xl">03</div>
+              <div className="flex justify-center mt-10 mb-8 relative">
                 <div className="absolute inset-0 bg-[#FF5F38]/10 blur-xl rounded-full" />
-                <span className="text-[80px] filter drop-shadow-lg relative z-10 duration-300 hover:scale-110">🚀</span>
+                <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 hover:scale-110">🚀</span>
               </div>
-              <div className="flex-1 space-y-2">
-                <h3 className="text-xl font-black text-[#111827]">Capstone Project Phase 3</h3>
-                <p className="text-sm font-bold text-slate-500">Final Project & Completion</p>
-                <p className="text-xs text-slate-500 leading-relaxed min-h-[60px]">
+              <div className="flex-1 space-y-2.5">
+                <h3 className="text-xl sm:text-2xl font-black text-[#111827]">Capstone Project Phase 3</h3>
+                <p className="text-sm sm:text-base font-bold text-slate-500">Final Project & Completion</p>
+                <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[72px]">
                   Performance benchmarking, Final viva presentation, Thesis submission and Publication.
                 </p>
               </div>
               <button
                 onClick={() => { localStorage.setItem('targetSemester', 'Capstone Phase 3'); router.push('/student/events'); }}
-                className="mt-6 flex items-center justify-between text-[#FF5F38] font-bold text-sm hover:text-[#E54D26] group opacity-80 hover:opacity-100"
+                className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] group opacity-90 hover:opacity-100 cursor-pointer"
               >
                 Click to view tasks
-                <div className="w-8 h-8 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38]/20 transition-colors">
-                  <ChevronRight className="w-4 h-4" />
+                <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+                  <ChevronRight className="w-5 h-5" />
                 </div>
               </button>
             </div>

@@ -59,7 +59,7 @@ const evaluationData = {
 
 export default function EighthSemesterReview() {
   return (
-    <div className="animate-fade-in w-full max-w-6xl mx-auto space-y-8">
+    <div className="animate-fade-in w-full max-w-[1600px] mx-auto space-y-8">
       
       {/* Header */}
       <div className="flex flex-col gap-2">

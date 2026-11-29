@@ -1278,31 +1278,31 @@ export default function CoordinatorPortal({ initialTab } = {}) {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6 w-full max-w-[1680px] mx-auto">
 
       {/* Top Banner Greeting (ONLY ON MASTER DASHBOARD) */}
       {activeTab === 'dashboard' && (
-        <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 shadow-md mb-8">
-          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between">
-            <div className="space-y-4 max-w-lg">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#FF5F38]"></span>
-                <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">Coordinator Portal</span>
+        <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 sm:p-10 lg:p-12 shadow-md mb-8">
+          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="space-y-4 max-w-2xl">
+              <div className="flex items-center gap-2.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F38]"></span>
+                <span className="text-[#FF5F38] text-xs sm:text-sm font-black uppercase tracking-wider">Coordinator Portal</span>
               </div>
-              <h1 className="text-4xl md:text-5xl font-black text-[#111827] tracking-tight">
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-[#111827] tracking-tight leading-[1.12]">
                 Welcome back,<br />
                 <span className="text-[#FF5F38]">
                   {user?.name ? user.name.split(' ')[0] : (profile.fullName?.split(' ')[0] === 'Dr.' || profile.fullName?.split(' ')[0] === 'Prof.' ? profile.fullName.split(' ').slice(0, 2).join(' ') : profile.fullName?.split(' ')[0] || 'Coordinator')}!
                 </span>
               </h1>
-              <p className="text-slate-600 font-medium text-sm sm:text-base leading-relaxed max-w-md">
+              <p className="text-slate-600 font-medium text-base sm:text-lg leading-relaxed max-w-xl">
                 "Fostering academic excellence across all student capstones. Keep leading!"
               </p>
             </div>
 
             <div className="hidden md:flex flex-shrink-0 relative">
               <div className="absolute inset-0 bg-[#FF5F38]/10 blur-3xl rounded-full" />
-              <span className="text-[120px] filter drop-shadow-xl relative z-10 animate-[bounce_3s_infinite]">👨‍🏫</span>
+              <span className="text-[128px] lg:text-[148px] filter drop-shadow-xl relative z-10 animate-[bounce_3s_infinite]">👨‍🏫</span>
             </div>
           </div>
           {/* Decorative background elements */}
@@ -4974,7 +4974,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       {/* SECTION 10: COORDINATOR PROFILE TAB (Centered Design)                     */}
       {/* ========================================================================= */}
       {activeTab === 'profile' && (
-        <div className="max-w-4xl mx-auto space-y-6 pb-12 animate-fadeIn font-sans text-[#111827]">
+        <div className="w-full max-w-[1440px] mx-auto space-y-6 pb-12 animate-fadeIn font-sans text-[#111827]">
           {/* Centered Profile Header Card */}
           <div className="bg-white border border-[#EADBD0] rounded-3xl p-8 sm:p-10 shadow-sm relative text-center overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-[#FFDAC5]/50 to-transparent pointer-events-none" />

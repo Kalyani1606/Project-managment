@@ -30,8 +30,14 @@ const config: Config = {
         }
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "-apple-system", "sans-serif"],
-        serif: ["var(--font-merriweather)", "Georgia", "serif"],
+        sans: ["var(--font-merriweather)", "Merriweather", "Georgia", "serif"],
+        serif: ["var(--font-merriweather)", "Merriweather", "Georgia", "serif"],
+        mono: ["var(--font-merriweather)", "Merriweather", "Georgia", "serif"],
+      },
+      fontSize: {
+        xs: ["0.85rem", { lineHeight: "1.35rem" }],
+        sm: ["0.95rem", { lineHeight: "1.45rem" }],
+        base: ["1rem", { lineHeight: "1.6rem" }],
       },
       boxShadow: {
         glass: "0 8px 32px 0 rgba(0, 0, 0, 0.37)",

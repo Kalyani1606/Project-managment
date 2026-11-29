@@ -400,22 +400,22 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       {/* ========================================================================= */}
       {/* LEFT SIDEBAR PANEL (Desktop)                                              */}
       {/* ========================================================================= */}
-      <aside className="w-64 bg-[#FAF2EC] border-r border-[#EADBD0] hidden md:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30">
+      <aside className="w-64 xl:w-72 bg-[#FAF2EC] border-r border-[#EADBD0] hidden md:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30">
         
         {/* Brand */}
-        <div className="p-6">
+        <div className="p-6 lg:p-7">
           <Link href="/mentor" className="flex flex-col gap-1">
-            <span className="text-3xl font-black tracking-tight text-[#111827] leading-none">
+            <span className="text-3xl lg:text-4xl font-black tracking-tight text-[#111827] leading-none">
               PROJECT<br />HUB<span className="text-[#FF5F38]">.</span>
             </span>
-            <span className="text-[10px] sm:text-xs font-extrabold tracking-wider bg-[#FF5F38]/15 text-[#FF5F38] px-3 py-1 rounded-full mt-3 self-start">
+            <span className="text-xs sm:text-sm font-extrabold tracking-wider bg-[#FF5F38]/15 text-[#FF5F38] px-3.5 py-1.5 rounded-full mt-3 self-start">
               Mentor Portal
             </span>
           </Link>
         </div>
 
         {/* Sidebar Navigation Items */}
-        <nav className="flex-1 px-4 space-y-1.5 mt-2 overflow-y-auto">
+        <nav className="flex-1 px-4 space-y-2 mt-2 overflow-y-auto">
           {sidebarNavItems.map(item => {
             const Icon = item.icon;
             const isSelected = activeTab === item.id;
@@ -434,7 +434,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                   }
                   setMobileSidebarOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
+                className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all cursor-pointer ${
                   isSelected
                     ? 'bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20'
                     : 'text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]'
@@ -803,32 +803,32 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
         </header>
 
         {/* Main Content Body */}
-        <main className="flex-1 p-4 sm:p-8 space-y-6">
+        <main className="flex-1 w-full min-w-0 p-5 sm:p-8 lg:p-10 space-y-6">
           
           {/* 1. DASHBOARD TAB */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
               
               {/* Top Welcome Banner (Matches Student Portal) */}
-              <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 shadow-md">
-                <div className="relative z-10 flex flex-col md:flex-row items-center justify-between">
-                  <div className="space-y-4 max-w-lg">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-[#FF5F38]"></span>
-                      <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">Mentor Portal</span>
+              <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 sm:p-10 lg:p-12 shadow-md">
+                <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+                  <div className="space-y-4 max-w-2xl">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F38]"></span>
+                      <span className="text-[#FF5F38] text-xs sm:text-sm font-black uppercase tracking-wider">Mentor Portal</span>
                     </div>
-                    <h1 className="text-4xl md:text-5xl font-black text-[#111827] tracking-tight">
+                    <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-[#111827] tracking-tight leading-[1.12]">
                       Welcome back,<br />
                       <span className="text-[#FF5F38]">{(user?.name || profile.fullName || 'Mentor').split(' ')[0]}!</span>
                     </h1>
-                    <p className="text-slate-600 font-medium text-sm sm:text-base leading-relaxed max-w-md">
+                    <p className="text-slate-600 font-medium text-base sm:text-lg leading-relaxed max-w-xl">
                       "Guiding engineering teams to achieve excellence. Keep inspiring!"
                     </p>
                   </div>
 
                   <div className="hidden md:flex flex-shrink-0 relative">
                     <div className="absolute inset-0 bg-[#FF5F38]/10 blur-3xl rounded-full" />
-                    <span className="text-[120px] filter drop-shadow-xl relative z-10 animate-[bounce_3s_infinite]">🧑‍🏫</span>
+                    <span className="text-[128px] lg:text-[148px] filter drop-shadow-xl relative z-10 animate-[bounce_3s_infinite]">🧑‍🏫</span>
                   </div>
                 </div>
                 {/* Decorative background elements */}
@@ -1665,7 +1665,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
           {/* 8. MENTOR PROFILE TAB (Centered Layout) */}
           {activeTab === 'profile' && (
-            <div className="max-w-4xl mx-auto space-y-6 animate-fadeIn font-sans">
+            <div className="w-full max-w-[1440px] mx-auto space-y-6 animate-fadeIn font-sans">
               
               {/* Centered Profile Header Card */}
               <div className="bg-white border border-[#EADBD0] rounded-3xl p-8 sm:p-10 shadow-sm relative text-center overflow-hidden">
