@@ -1124,7 +1124,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
 
                         {/* 5. Domain */}
                         <td className="py-3.5 px-3 align-middle">
-                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 line-clamp-1" title={project?.domain || "General"}>
+                          <span className="text-xs font-semibold text-slate-800 leading-snug">
                             {project?.domain || "General"}
                           </span>
                         </td>
@@ -1932,7 +1932,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
 
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm animate-fadeIn">
-        <div className="bg-white w-full max-w-4xl max-h-[92vh] rounded-3xl shadow-2xl border border-[#EADBD0] flex flex-col overflow-hidden">
+        <div className="bg-white w-full max-w-5xl max-h-[92vh] rounded-3xl shadow-2xl border border-[#EADBD0] flex flex-col overflow-hidden">
           {/* Modal Header */}
           <div className="bg-[#FAF2EC] px-6 py-5 border-b border-[#EADBD0] flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
@@ -1988,110 +1988,125 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
               </div>
             </div>
 
-            {/* Timeline of Reviews in Diary */}
-            <div className="space-y-4">
-              <h4 className="text-sm font-black text-[#111827] flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#FF5F38]" />
-                Continuous Evaluation Review Logs ({diaryReviews.length} Records)
-              </h4>
+            {/* Table of Reviews in Diary */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-black text-[#111827] flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[#FF5F38]" />
+                  Continuous Evaluation Review Logs ({diaryReviews.length} Records)
+                </h4>
+                <span className="text-[11px] font-mono font-bold text-slate-500 bg-[#FAF2EC] px-2.5 py-1 rounded-lg border border-[#EADBD0]">
+                  Academic Assessment Log
+                </span>
+              </div>
 
-              <div className="space-y-4">
-                {diaryReviews.map((entry, idx) => (
-                  <div
-                    key={idx}
-                    className="p-5 rounded-2xl border border-[#EADBD0] bg-white shadow-2xs space-y-4"
-                  >
-                    {/* Header of Review Entry */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-7 h-7 rounded-lg bg-[#111827] text-white flex items-center justify-center font-mono font-bold text-xs">
-                          {idx + 1}
-                        </span>
-                        <div>
-                          <div className="font-black text-slate-900 text-sm">{entry.reviewNo}: {entry.stage}</div>
-                          <div className="text-[11px] text-slate-400 font-medium">Logged on {entry.date}</div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${entry.statusColor}`}>
-                          {entry.status}
-                        </span>
-                        <span className="text-[11px] font-mono font-bold text-[#FF5F38] bg-[#FF5F38]/10 px-2 py-0.5 rounded">
-                          {entry.progressPct}% Progress
-                        </span>
-                      </div>
-                    </div>
+              <div className="overflow-x-auto rounded-2xl border border-[#EADBD0] bg-white shadow-2xs">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
+                      <th className="py-3 px-3.5 whitespace-nowrap">Review #</th>
+                      <th className="py-3 px-3.5 whitespace-nowrap">Stage &amp; Date</th>
+                      <th className="py-3 px-3.5 min-w-[200px]">Work Completed &amp; Proof</th>
+                      <th className="py-3 px-3.5 min-w-[150px]">Attendance</th>
+                      <th className="py-3 px-3.5 min-w-[210px]">Mentor Feedback &amp; Tasks</th>
+                      <th className="py-3 px-3.5 text-center whitespace-nowrap">Progress / Sign</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F0E6DE]">
+                    {diaryReviews.map((entry, idx) => (
+                      <tr key={idx} className="hover:bg-[#FAF2EC]/20 transition-colors align-top">
+                        {/* 1. Review # */}
+                        <td className="py-4 px-3.5 whitespace-nowrap">
+                          <span className="w-7 h-7 rounded-lg bg-[#111827] text-white flex items-center justify-center font-mono font-bold text-xs shadow-2xs">
+                            {idx + 1}
+                          </span>
+                          <span className="font-mono font-bold text-[#FF5F38] text-[10px] mt-1.5 block">
+                            {entry.reviewNo}
+                          </span>
+                        </td>
 
-                    {/* Work Completed & Live Demo */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="p-3 bg-[#FAF2EC]/40 rounded-xl border border-[#EADBD0]/60 space-y-1">
-                        <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider block">
-                          Work Completed
-                        </span>
-                        <p className="text-xs text-slate-700 leading-relaxed font-medium">
-                          {entry.workCompleted}
-                        </p>
-                      </div>
-                      <div className="p-3 bg-emerald-50/40 rounded-xl border border-emerald-100 space-y-1">
-                        <span className="text-[10px] font-black uppercase text-emerald-700 tracking-wider block">
-                          Demonstration / Live Proof
-                        </span>
-                        <p className="text-xs text-slate-700 leading-relaxed font-medium">
-                          {entry.liveDemo}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Student Attendance */}
-                    <div className="pt-1">
-                      <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-2">
-                        Student Attendance Verification
-                      </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {entry.attendance.map((stu, sIdx) => (
-                          <div
-                            key={sIdx}
-                            className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200/80 text-xs"
-                          >
-                            <div>
-                              <span className="font-bold text-slate-800">{stu.name}</span>
-                              <span className="font-mono text-slate-400 text-[10px] ml-2">({stu.usn})</span>
-                            </div>
-                            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                              {stu.status}
-                            </span>
+                        {/* 2. Stage & Date */}
+                        <td className="py-4 px-3.5">
+                          <div className="font-extrabold text-[#111827] text-xs leading-snug">
+                            {entry.stage}
                           </div>
-                        ))}
-                      </div>
-                    </div>
+                          <div className="text-[11px] text-slate-400 font-medium mt-1">
+                            Logged: {entry.date}
+                          </div>
+                        </td>
 
-                    {/* Mentor Observations & Action Tasks */}
-                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                      <div className="flex items-start gap-2">
-                        <Activity className="w-4 h-4 text-[#FF5F38] shrink-0 mt-0.5" />
-                        <div>
-                          <span className="font-bold text-slate-800">Faculty Guide Observations:</span>
-                          <p className="text-slate-600 mt-0.5">{entry.mentorNotes}</p>
-                        </div>
-                      </div>
-                      <div className="pt-1.5 border-t border-slate-200/70">
-                        <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
-                          Tasks Assigned for Next Milestone:
-                        </span>
-                        <ul className="list-disc list-inside space-y-0.5 text-slate-700 font-medium">
-                          {entry.assignedTasks.map((task, tIdx) => (
-                            <li key={tIdx}>{task}</li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div className="pt-2 flex justify-between items-center text-[10px] text-slate-500 font-semibold border-t border-slate-200/70">
-                        <span>Digital Guide Sign-off: <strong className="text-slate-800">{entry.mentorSign}</strong></span>
-                        <span className="font-mono text-emerald-700 font-bold">VERIFIED AUDIT LOG</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                        {/* 3. Work Completed & Proof */}
+                        <td className="py-4 px-3.5 space-y-2">
+                          <div>
+                            <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider block mb-0.5">Work Done</span>
+                            <p className="text-xs text-slate-700 leading-relaxed font-medium">
+                              {entry.workCompleted}
+                            </p>
+                          </div>
+                          <div className="p-2 bg-emerald-50/60 rounded-lg border border-emerald-100 text-[11px] text-emerald-950 font-medium leading-relaxed">
+                            <span className="font-bold text-emerald-800 text-[10px] block mb-0.5">Live Demo / Proof:</span>
+                            {entry.liveDemo}
+                          </div>
+                        </td>
+
+                        {/* 4. Attendance */}
+                        <td className="py-4 px-3.5">
+                          <div className="space-y-1.5">
+                            {entry.attendance.map((stu, sIdx) => (
+                              <div
+                                key={sIdx}
+                                className="flex items-center justify-between p-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-[11px]"
+                              >
+                                <div className="truncate mr-1">
+                                  <span className="font-bold text-slate-800">{stu.name}</span>
+                                  <span className="font-mono text-slate-400 text-[10px] ml-1">({stu.usn})</span>
+                                </div>
+                                <span className="inline-flex items-center gap-0.5 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
+                                  <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                                  {stu.status}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </td>
+
+                        {/* 5. Mentor Feedback & Tasks */}
+                        <td className="py-4 px-3.5 space-y-2">
+                          <div className="text-xs">
+                            <span className="font-bold text-slate-800 text-[11px] block mb-0.5">Guide Observations:</span>
+                            <p className="text-slate-600 leading-relaxed font-medium">{entry.mentorNotes}</p>
+                          </div>
+                          <div className="pt-1.5 border-t border-slate-100">
+                            <span className="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">
+                              Next Milestone Tasks:
+                            </span>
+                            <ul className="list-disc list-inside space-y-0.5 text-slate-700 text-[11px] font-medium leading-tight">
+                              {entry.assignedTasks.map((task, tIdx) => (
+                                <li key={tIdx}>{task}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        </td>
+
+                        {/* 6. Progress / Sign */}
+                        <td className="py-4 px-3.5 whitespace-nowrap text-center space-y-1.5">
+                          <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full border ${entry.statusColor}`}>
+                            {entry.status}
+                          </span>
+                          <div className="text-xs font-mono font-bold text-[#FF5F38] bg-[#FF5F38]/10 px-2 py-0.5 rounded inline-block">
+                            {entry.progressPct}% Progress
+                          </div>
+                          <div className="text-[10px] text-slate-500 font-semibold pt-1">
+                            Signed: <strong className="text-slate-800 block text-[11px]">{entry.mentorSign}</strong>
+                          </div>
+                          <span className="inline-block font-mono text-emerald-700 font-bold text-[9px] bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                            VERIFIED
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>

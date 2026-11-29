@@ -1693,7 +1693,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                       <th className="py-4 px-4 whitespace-nowrap">NAME OF MEMBERS</th>
                       <th className="py-4 px-4 whitespace-nowrap">REGISTRATION NO</th>
                       <th className="py-4 px-4 whitespace-nowrap">TITLE OF THE PROJECT</th>
-                      <th className="py-4 px-4 text-center whitespace-nowrap">DOMAIN</th>
+                      <th className="py-4 px-4 whitespace-nowrap">DOMAIN</th>
                       <th className="py-4 px-4 whitespace-nowrap">MOBILE NUMBER</th>
                       <th className="py-4 px-4 whitespace-nowrap">STATUS</th>
                     </tr>
@@ -1760,8 +1760,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                           </td>
 
                           {/* 5. DOMAIN */}
-                          <td className="py-5 px-4 align-top text-center">
-                            <span className="px-3.5 py-1.5 bg-[#F0F4FA] border border-[#D9E2EC]/70 text-[#334E68] text-[11px] font-semibold rounded-2xl inline-block max-w-[170px] text-center leading-tight">
+                          <td className="py-5 px-4 align-top">
+                            <span className="text-xs font-semibold text-[#111827] leading-snug">
                               {team.domain || 'General Engineering'}
                             </span>
                           </td>
