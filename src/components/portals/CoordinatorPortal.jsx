@@ -1116,7 +1116,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       // Sync with AppContext
       assignReviewerToTeam(targetTeamId, selectedRev.id, reviewDeadlineInput);
 
-      showToast(`Reviewer ${selectedRev.name} successfully assigned to ${assignReviewerModalTeam.teamName || assignReviewerModalTeam.name}!`, 'success');
+      showToast(`Reviewer ${selectedRev.name} successfully assigned to ${assignReviewerModalTeam.id || assignReviewerModalTeam.teamId || assignReviewerModalTeam.name}!`, 'success');
       setAssignReviewerModalTeam(null);
       setSelectedReviewerIdToAssign('');
       fetchReviewersData();
@@ -1135,7 +1135,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       console.warn(e);
     }
     unassignReviewerFromTeam(targetTeamId);
-    showToast(`Reviewer unassigned from ${team.teamName || team.name}.`, 'info');
+    showToast(`Reviewer unassigned from ${team.id || team.teamId || team.teamName || team.name}.`, 'info');
     fetchReviewersData();
   };
 
@@ -1739,7 +1739,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                       <span className="px-2.5 py-1 bg-[#FF5F38]/15 text-[#FF5F38] rounded-full text-xs font-extrabold font-mono">
                         {team.id}
                       </span>
-                      <h3 className="text-sm font-extrabold text-[#111827]">{team.name}</h3>
+                      <h3 className="text-sm font-extrabold text-[#111827] font-mono">{team.id}</h3>
                       <span className="px-2.5 py-0.5 bg-slate-200 text-slate-700 rounded-full text-[11px] font-semibold">
                         {team.currentSemester || '6th Semester'}
                       </span>
@@ -2036,7 +2036,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                                 <td className="py-4 px-4 align-top">
                                   <div className="flex items-center gap-2">
                                     <span className="font-extrabold text-[#111827] text-xs">
-                                      {team.teamName || team.name}
+                                      {team.id || team.teamId || team.teamName || team.name}
                                     </span>
                                   </div>
                                   <div className="flex items-center gap-2 mt-1">
@@ -2195,7 +2195,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                                 key={idx}
                                 className="px-2 py-0.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold font-mono"
                               >
-                                {at.teamName || at.teamId}
+                                {at.teamId || at.teamName}
                               </span>
                             ))
                           ) : (
@@ -2325,7 +2325,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                         <div className="flex flex-wrap gap-1 mt-1">
                           {assignedTeams.map(t => (
                             <span key={t.id} className="px-2 py-0.5 bg-white border border-[#EADBD0] rounded-lg text-[11px] font-mono font-bold">
-                              {t.name} ({t.id})
+                              {t.id}
                             </span>
                           ))}
                         </div>
@@ -2353,7 +2353,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                 data.teams.filter(t => !t.mentorName || t.mentorName === 'Unassigned').map(t => (
                   <div key={t.id} className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 flex items-center justify-between">
                     <div>
-                      <h4 className="text-xs font-bold text-amber-900">{t.name} ({t.id})</h4>
+                      <h4 className="text-xs font-bold text-amber-900">{t.id}</h4>
                       <p className="text-[11px] text-amber-700">{t.projectTitle || 'Domain: ' + t.domain}</p>
                     </div>
 
@@ -3487,7 +3487,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
               <div key={team.id} className="p-5 rounded-3xl bg-[#FAF2EC]/60 border border-[#EADBD0] space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-extrabold text-[#111827]">{team.name} — {team.projectTitle}</h3>
+                    <h3 className="text-sm font-extrabold text-[#111827]">{team.id} — {team.projectTitle}</h3>
                     <p className="text-xs text-slate-500">Mentor: {team.mentorName || 'Unassigned'} • Semester: {team.currentSemester || '6th Semester'}</p>
                   </div>
 
@@ -3798,7 +3798,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
 
             <div className="space-y-3 text-xs">
               <p className="text-slate-600">
-                Select a faculty mentor for <strong>{assignMentorModalTeam.name}</strong> ({assignMentorModalTeam.id}).
+                Select a faculty mentor for <strong>{assignMentorModalTeam.id}</strong>.
               </p>
 
               <div>
@@ -3870,7 +3870,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
               <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-2 text-xs">
                 <div className="flex justify-between items-center">
                   <span className="font-black text-[#111827] text-sm">
-                    {assignReviewerModalTeam.teamName || assignReviewerModalTeam.name}
+                    {assignReviewerModalTeam.id || assignReviewerModalTeam.teamId || assignReviewerModalTeam.name}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#FF5F38]/15 text-[#FF5F38]">
                     {assignReviewerModalTeam.semester || 6}th Semester

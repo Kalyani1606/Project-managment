@@ -521,8 +521,8 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
 
       showToast(
         isDraft
-          ? `Draft marks saved for ${evalModalAssignment.project?.team?.teamName || "Team"}!`
-          : `Marks submitted successfully for ${evalModalAssignment.project?.team?.teamName || "Team"} (${selectedReview})!`,
+          ? `Draft marks saved for ${getTeamId(evalModalAssignment, 0)}!`
+          : `Marks submitted successfully for ${getTeamId(evalModalAssignment, 0)} (${selectedReview})!`,
         "success"
       );
 
@@ -1166,7 +1166,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                     {evalModalAssignment.project?.projectTitle}
                   </h3>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    Team: <strong>{evalModalAssignment.project?.team?.teamName}</strong> • Domain: {evalModalAssignment.project?.domain}
+                    Team ID: <strong className="font-mono">{getTeamId(evalModalAssignment, 0)}</strong> • Domain: {evalModalAssignment.project?.domain}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1507,7 +1507,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
             {assignments.filter(a => a.status === "SUBMITTED").map((a) => (
               <tr key={a.id} className="hover:bg-slate-50/50">
                 <td className="py-3.5 px-4 font-bold text-[#111827]">{a.project?.projectTitle}</td>
-                <td className="py-3.5 px-4 text-slate-600 font-medium">{a.project?.team?.teamName}</td>
+                <td className="py-3.5 px-4 text-slate-800 font-mono font-bold">{getTeamId(a, 0)}</td>
                 <td className="py-3.5 px-4 font-mono">{a.project?.semester || 8}th Semester</td>
                 <td className="py-3.5 px-4 text-center font-mono font-bold text-emerald-600">
                   {a.evaluation?.totalMarks || 45} / {a.evaluation?.maxTotalMarks || 50}
@@ -1545,7 +1545,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 <p className="text-xs font-bold text-[#111827]">
                   Project Assigned for Evaluation: &quot;{a.project?.projectTitle}&quot;
                 </p>
-                <p className="text-[10px] text-slate-500">{a.project?.semester}th Semester • Team: {a.project?.team?.teamName}</p>
+                <p className="text-[10px] text-slate-500">{a.project?.semester}th Semester • Team ID: {getTeamId(a, i)}</p>
               </div>
             </div>
             <button
@@ -1908,7 +1908,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
               <div>
                 <span className="text-[10px] font-bold uppercase text-slate-400 block">Team Name / Lead</span>
                 <span className="font-bold text-[#111827] text-xs mt-0.5 block">
-                  {team?.teamName || "Team"} ({members[0]?.user?.name || "Lead"})
+                  {getTeamId(assignment, idx) || "Team ID"} ({members[0]?.user?.name || "Lead"})
                 </span>
               </div>
               <div>

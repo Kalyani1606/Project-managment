@@ -100,7 +100,7 @@ export default function StudentQueryChatbot() {
         studentEmail,
         studentPhone,
         teamId: userTeam?.id || 'TEAM-GENERAL',
-        teamName: userTeam?.name || 'Academic Project Team',
+        teamName: userTeam?.id || 'TEAM-GENERAL',
         semester: userTeam?.currentSemester || '6th Semester',
         targetRole: selectedRecipient,
         targetName: selectedRecipient === 'MENTOR' ? assignedMentorName : coordinatorName,
@@ -210,8 +210,8 @@ export default function StudentQueryChatbot() {
               </button>
             </div>
 
-            <div className="text-[10px] text-slate-500 font-mono font-semibold truncate max-w-[150px]">
-              {userTeam?.name || 'Project Team'}
+            <div className="text-[10px] text-slate-500 font-mono font-bold truncate max-w-[150px]">
+              {userTeam?.id || 'Project Team'}
             </div>
           </div>
 

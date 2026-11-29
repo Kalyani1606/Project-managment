@@ -219,8 +219,11 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   const handleCreateTeamSubmit = async (e) => {
     e.preventDefault();
     if (!newTeamName.trim()) return;
-    const nameToCreate = newTeamName.trim();
-    createTeam(nameToCreate, profile);
+    let inputVal = newTeamName.trim().toUpperCase();
+    if (!inputVal.startsWith('TEAM-')) {
+      inputVal = `TEAM-${inputVal}`;
+    }
+    createTeam(inputVal, profile);
     setNewTeamName('');
 
     try {
@@ -863,7 +866,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                                 <div key={invTeam.id} className="bg-white p-3 rounded-xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                                   <div>
                                     <div className="text-xs font-mono font-bold text-[#FF5F38]">{invTeam.id}</div>
-                                    <div className="text-sm font-bold text-[#111827]">{invTeam.name}</div>
+                                    <div className="text-sm font-bold text-[#111827] font-mono">{invTeam.id}</div>
                                     <div className="text-xs text-slate-500">Leader: {invTeam.leaderEmail}</div>
                                   </div>
                                   <div className="flex items-center gap-2">
@@ -890,15 +893,15 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
 
                         <div className="p-5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-3">
                           <div>
-                            <h4 className="text-sm font-bold text-[#111827]">Create a New Project Team</h4>
+                            <h4 className="text-sm font-bold text-[#111827]">Register Project Team</h4>
                             <p className="text-xs text-slate-500 mt-0.5">
-                              You are not currently part of any team. Enter your desired team name below to create a team as Team Leader, or ask your leader to invite your email (<span className="font-mono text-[#FF5F38]">{profile.email}</span>).
+                              You are not currently part of any team. Enter your Team ID below to register your team as Team Leader, or ask your team leader to invite your email (<span className="font-mono text-[#FF5F38]">{profile.email}</span>).
                             </p>
                           </div>
                           <form onSubmit={handleCreateTeamSubmit} className="flex flex-col sm:flex-row gap-3 max-w-lg">
                             <input
                               type="text"
-                              placeholder="Enter Team Name (e.g. CodeCrafters Alpha)"
+                              placeholder="Enter Team ID (e.g. TEAM-605)"
                               className="flex-1 px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
                               value={newTeamName}
                               onChange={(e) => setNewTeamName(e.target.value)}
@@ -914,9 +917,11 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                       <div className="space-y-4">
                         <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                           <div>
-                            <div className="text-xs text-[#FF5F38] font-mono font-bold">Team ID: {userTeam.id}</div>
-                            <div className="text-base font-bold text-[#111827]">{userTeam.name}</div>
+                            <div>
+                            <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Project Team</div>
+                            <div className="text-lg font-black text-[#111827] font-mono">{userTeam.id}</div>
                             <div className="text-xs text-slate-500">Leader: {userTeam.leaderEmail}</div>
+                          </div>
                           </div>
 
                           <form onSubmit={handleInviteSubmit} className="flex items-center gap-2">
@@ -1551,7 +1556,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
           <span>Your Submitted Reviews</span>
           {userTeam && (
             <span className="text-xs font-mono font-bold bg-[#FAF2EC] px-3 py-1 rounded-xl text-[#FF5F38] border border-[#EADBD0] w-fit">
-              {userTeam.name} ({userTeam.id})
+              {userTeam.id}
             </span>
           )}
         </h4>

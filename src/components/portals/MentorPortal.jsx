@@ -303,7 +303,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   const getTeamSetupSteps = (team) => {
     if (!team) return [];
     return [
-      { id: 1, title: 'Create Team', isDone: !!team.name, detail: team.name ? `${team.name} (${team.id})` : 'Not created' },
+      { id: 1, title: 'Create Team', isDone: !!team.name, detail: team.id ? `${team.id}` : 'Not created' },
       { id: 2, title: 'Add Members', isDone: (team.members || []).length >= 2, detail: `${(team.members || []).length} Member(s)` },
       { id: 3, title: 'Select Mentor', isDone: !!team.mentorId || team.mentorStatus === 'Accepted', detail: team.mentorName || 'Pending Selection' },
       { id: 4, title: 'Domain & Topic', isDone: !!team.domain && !!team.projectTitle, detail: team.domain ? `${team.domain}` : 'Not Defined' },
@@ -645,7 +645,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                 <span className="text-[9px] font-mono font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">
                                   {team.id}
                                 </span>
-                                <h5 className="text-xs font-black text-[#111827] mt-1">{team.name}</h5>
+                                <h5 className="text-xs font-black text-[#111827] mt-1 font-mono">{team.id}</h5>
                                 <p className="text-[11px] text-slate-600 font-medium line-clamp-1">
                                   {team.projectTitle || team.domain || 'Academic Project Supervision'}
                                 </p>
@@ -1083,7 +1083,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                           </span>
                           <span className="text-xs font-bold text-slate-500">Team Leader: {currentTeam.members.find(m=>m.role==='Team Leader')?.name || currentTeam.members[0]?.name}</span>
                         </div>
-                        <h2 className="text-2xl font-black text-[#111827]">{currentTeam.name}</h2>
+                        <h2 className="text-2xl font-black text-[#111827] font-mono">{currentTeam.id}</h2>
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -1145,7 +1145,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                           <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
                              <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Team & Mentor</h3>
                              <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Team ID:</span> {currentTeam.id}</p>
-                             <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Name:</span> {currentTeam.name}</p>
+                             
                              <p className="text-sm font-semibold text-[#111827] mt-3 pt-3 border-t border-[#EADBD0]"><span className="text-slate-500 font-medium">Mentor:</span> {currentTeam.mentorName || "Pending Setup"}</p>
                           </div>
                           <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
@@ -1236,7 +1236,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             onClick={() => setSelectedTeamId(t.id)}
                             className="text-left p-5 rounded-3xl bg-white border border-[#EADBD0] hover:border-[#FF5F38] hover:shadow-md transition-all cursor-pointer group flex flex-col h-full"
                           >
-                            <div className="font-extrabold text-[#111827] mb-auto group-hover:text-[#FF5F38] transition-colors">{t.name}</div>
+                            <div className="font-black text-[#111827] mb-auto group-hover:text-[#FF5F38] transition-colors font-mono">{t.id}</div>
                             <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mt-3 border-t border-[#EADBD0] pt-3">
                               <User className="w-3 h-3 text-slate-400" />
                               <span className="truncate">Leader: {t.members.find(m=>m.role==='Team Leader')?.name || t.members[0]?.name}</span>
@@ -1785,7 +1785,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
             <div className="flex items-center justify-between border-b border-[#EADBD0] pb-4">
               <div>
                 <h3 className="text-lg font-black text-[#111827]">
-                  New Official Project Review Entry — {currentTeam.name}
+                  New Official Project Review Entry — {currentTeam.id}
                 </h3>
                 <p className="text-xs text-slate-500">Record attendance, demonstrated progress, mentor feedback & assigned tasks</p>
               </div>
@@ -2109,7 +2109,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     </span>
                   </div>
                   <h3 className="text-lg font-black text-[#111827]">
-                    Official Project Diary — {currentTeam.name}
+                    Official Project Diary — {currentTeam.id}
                   </h3>
                   <p className="text-xs text-slate-500 font-medium">
                     Topic: {currentTeam.projectTitle || currentTeam.domain || 'Topic Pending'}
@@ -2275,7 +2275,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 font-medium">
-                    {currentTeam.name} — SRS, Proposals, Reports, and Review Submissions
+                    {currentTeam.id} — SRS, Proposals, Reports, and Review Submissions
                   </p>
                 </div>
               </div>
@@ -2423,7 +2423,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 font-medium">
-                      {currentTeam.name} — Real-time 5-Step Project Setup Completion & Verification
+                      {currentTeam.id} — Real-time 5-Step Project Setup Completion & Verification
                     </p>
                   </div>
                 </div>
@@ -2449,7 +2449,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         📊 6th Semester Progress Tracker
                       </h3>
                       <p className="text-xs text-slate-500 font-medium mt-0.5">
-                        Track real-time completion of your 5-step project setup for {currentTeam.name}
+                        Track real-time completion of your 5-step project setup for {currentTeam.id}
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
@@ -2523,7 +2523,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     Evaluate & Approve {evaluatingEntry.reviewNumber}
                   </h3>
                   <p className="text-xs text-slate-500 font-medium">
-                    Team {evaluatingEntry.teamId} — {evaluatingEntry.teamName || currentTeam?.name}
+                    Team {evaluatingEntry.teamId}
                   </p>
                 </div>
               </div>
