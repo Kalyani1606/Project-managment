@@ -2112,81 +2112,121 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                   </div>
                 ) : (
                   <div className="overflow-hidden rounded-2xl border border-[#EADBD0] bg-white shadow-xs">
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs text-[#111827] border-collapse">
-                        <thead>
-                          <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-bold uppercase tracking-wider text-[#334E68] select-none">
-                            <th className="py-3.5 px-4 whitespace-nowrap">TEAM &amp; SEMESTER</th>
-                            <th className="py-3.5 px-4 whitespace-nowrap">PROJECT TITLE &amp; DOMAIN</th>
-                            <th className="py-3.5 px-4 whitespace-nowrap">ASSIGNED MENTOR</th>
-                            <th className="py-3.5 px-4 whitespace-nowrap">ASSIGNED REVIEWER</th>
-                            <th className="py-3.5 px-4 text-right whitespace-nowrap">ACTION</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#EADBD0]/60">
-                          {consolidatedTeams.map((team, idx) => {
-                            const mentor = getTeamMentor(team);
-                            const assignment = team.assignment;
-                            const formattedTeamId = getFormattedTeamId(team, idx);
+                    <table className="w-full table-fixed text-left text-xs text-[#111827] border-collapse">
+                      <thead>
+                        <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
+                          <th className="py-3 px-3 w-[15%]">Team &amp; Sem</th>
+                          <th className="py-3 px-3 w-[26%]">Project Title &amp; Domain</th>
+                          <th className="py-3 px-3 w-[23%]">Assigned Mentor</th>
+                          <th className="py-3 px-3 w-[22%]">Assigned Reviewer</th>
+                          <th className="py-3 px-3 w-[14%] text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#EADBD0]/60">
+                        {consolidatedTeams.map((team, idx) => {
+                          const mentor = getTeamMentor(team);
+                          const assignment = team.assignment;
+                          const formattedTeamId = getFormattedTeamId(team, idx);
 
-                            return (
-                              <tr key={team.teamId || team.id || idx} className="hover:bg-slate-50/70 transition">
-                                {/* Team & Semester */}
-                                <td className="py-4 px-4 align-top">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-extrabold text-[#111827] text-xs">
-                                      {formattedTeamId}
+                          return (
+                            <tr key={team.teamId || team.id || idx} className="hover:bg-slate-50/70 transition">
+                              {/* Team & Semester */}
+                              <td className="py-3.5 px-3 align-top">
+                                <div className="font-extrabold text-[#111827] text-xs">
+                                  {formattedTeamId}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1 mt-1">
+                                  <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold bg-[#FAF2EC] text-[#FF5F38] border border-[#EADBD0]">
+                                    {team.semester}th Sem
+                                  </span>
+                                  {team.teamName && !team.teamName.startsWith('TEAM-') && !team.teamName.includes('-') && (
+                                    <span className="text-[10px] text-slate-500 font-medium truncate max-w-[90px]" title={team.teamName}>
+                                      {team.teamName}
                                     </span>
-                                  </div>
-                                  <div className="flex items-center gap-2 mt-1">
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#FAF2EC] text-[#FF5F38] border border-[#EADBD0]">
-                                      {team.semester}th Sem
-                                    </span>
-                                    {team.teamName && !team.teamName.startsWith('TEAM-') && !team.teamName.includes('-') && (
-                                      <span className="text-[10px] text-slate-500 font-medium truncate max-w-[120px]">
-                                        {team.teamName}
-                                      </span>
-                                    )}
-                                  </div>
-                                </td>
+                                  )}
+                                </div>
+                              </td>
 
-                                {/* Project & Domain */}
-                                <td className="py-4 px-4 align-top max-w-xs">
-                                  <div className="font-bold text-slate-900 line-clamp-1">
-                                    {team.project?.title || 'Untitled Project'}
-                                  </div>
-                                  <div className="text-[11px] text-slate-500 font-mono mt-0.5">
-                                    {team.project?.domain || 'General Track'}
-                                  </div>
-                                </td>
+                              {/* Project & Domain */}
+                              <td className="py-3.5 px-3 align-top">
+                                <div className="font-bold text-slate-900 text-xs line-clamp-1" title={team.project?.title}>
+                                  {team.project?.title || 'Untitled Project'}
+                                </div>
+                                <div className="text-[10px] text-slate-500 font-mono mt-0.5 truncate" title={team.project?.domain}>
+                                  {team.project?.domain || 'General Track'}
+                                </div>
+                              </td>
 
-                                {/* Assigned Mentor */}
-                                <td className="py-4 px-4 align-top whitespace-nowrap">
-                                  {mentor ? (
-                                    <div className="flex items-center justify-between gap-3">
-                                      <div className="flex items-center gap-2">
-                                        <div className="w-7 h-7 rounded-lg bg-[#0A1628] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
-                                          {mentor.name?.charAt(0) || 'M'}
-                                        </div>
-                                        <div>
-                                          <div className="font-extrabold text-[#111827] text-xs">{mentor.name}</div>
-                                          <div className="text-[10px] text-[#FF5F38] font-bold">Faculty Mentor</div>
-                                        </div>
+                              {/* Assigned Mentor */}
+                              <td className="py-3.5 px-3 align-top">
+                                {mentor ? (
+                                  <div className="flex items-center justify-between gap-1.5">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <div className="w-6 h-6 rounded-md bg-[#0A1628] text-white flex items-center justify-center font-bold text-[10px] shrink-0 shadow-2xs">
+                                        {mentor.name?.charAt(0) || 'M'}
                                       </div>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setAssignMentorModalTeam(team);
-                                          const eligibleMentors = data.mentors.filter(m => !team.assignment || (m.name !== team.assignment.reviewerName && m.id !== team.assignment.reviewerId));
-                                          setSelectedMentorIdToAssign(mentor.id || eligibleMentors[0]?.id || data.mentors[0]?.id || '');
-                                        }}
-                                        title="Change Faculty Mentor"
-                                        className="text-[10px] font-bold text-slate-400 hover:text-[#FF5F38] transition px-1.5 py-0.5 rounded hover:bg-[#FAF2EC] cursor-pointer"
-                                      >
-                                        Change
-                                      </button>
+                                      <div className="min-w-0">
+                                        <div className="font-extrabold text-[#111827] text-xs truncate" title={mentor.name}>{mentor.name}</div>
+                                        <div className="text-[9px] text-[#FF5F38] font-bold">Faculty Mentor</div>
+                                      </div>
                                     </div>
-                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setAssignMentorModalTeam(team);
+                                        const eligibleMentors = data.mentors.filter(m => !team.assignment || (m.name !== team.assignment.reviewerName && m.id !== team.assignment.reviewerId));
+                                        setSelectedMentorIdToAssign(mentor.id || eligibleMentors[0]?.id || data.mentors[0]?.id || '');
+                                      }}
+                                      title="Change Faculty Mentor"
+                                      className="text-[10px] font-bold text-slate-400 hover:text-[#FF5F38] transition px-1 py-0.5 rounded hover:bg-[#FAF2EC] cursor-pointer shrink-0"
+                                    >
+                                      Change
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setAssignMentorModalTeam(team);
+                                      const eligibleMentors = data.mentors.filter(m => !team.assignment || (m.name !== team.assignment.reviewerName && m.id !== team.assignment.reviewerId));
+                                      setSelectedMentorIdToAssign(eligibleMentors[0]?.id || data.mentors[0]?.id || '');
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-[#FF5F38]/10 text-[#FF5F38] hover:bg-[#FF5F38] hover:text-white border border-[#FF5F38]/30 transition shadow-2xs cursor-pointer"
+                                  >
+                                    <UserPlus className="w-3 h-3" />
+                                    <span>Assign Mentor</span>
+                                  </button>
+                                )}
+                              </td>
+
+                              {/* Assigned Reviewer */}
+                              <td className="py-3.5 px-3 align-top">
+                                {assignment ? (
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <div className="w-6 h-6 rounded-md bg-[#0A1628] text-white flex items-center justify-center font-bold text-[10px] shrink-0 shadow-2xs">
+                                      {assignment.reviewerName?.charAt(0) || 'R'}
+                                    </div>
+                                    <div className="min-w-0">
+                                      <div className="font-extrabold text-[#111827] text-xs truncate" title={assignment.reviewerName}>
+                                        {assignment.reviewerName}
+                                      </div>
+                                      <div className="text-[10px] text-slate-500 font-mono truncate" title={assignment.reviewerDepartment}>
+                                        {assignment.reviewerDepartment || 'External Panel'}
+                                      </div>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200">
+                                    <AlertCircle className="w-2.5 h-2.5 text-amber-600" />
+                                    Needs Reviewer
+                                  </span>
+                                )}
+                              </td>
+
+                              {/* Action */}
+                              <td className="py-3.5 px-3 align-top text-right">
+                                <div className="flex items-center justify-end gap-1">
+                                  {!mentor && (
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -2194,92 +2234,48 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                                         const eligibleMentors = data.mentors.filter(m => !team.assignment || (m.name !== team.assignment.reviewerName && m.id !== team.assignment.reviewerId));
                                         setSelectedMentorIdToAssign(eligibleMentors[0]?.id || data.mentors[0]?.id || '');
                                       }}
-                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FF5F38]/10 text-[#FF5F38] hover:bg-[#FF5F38] hover:text-white border border-[#FF5F38]/30 transition shadow-xs cursor-pointer"
+                                      className="px-2 py-1 rounded-lg text-[11px] font-bold bg-[#0A1628] hover:bg-[#1E293B] text-white transition inline-flex items-center gap-1 shadow-2xs cursor-pointer"
                                     >
-                                      <UserPlus className="w-3.5 h-3.5" />
-                                      <span>Assign Mentor</span>
+                                      <UserPlus className="w-3 h-3" />
+                                      <span>Mentor</span>
                                     </button>
                                   )}
-                                </td>
 
-                                {/* Assigned Reviewer */}
-                                <td className="py-4 px-4 align-top whitespace-nowrap">
-                                  {assignment ? (
-                                    <div className="flex items-center gap-2">
-                                      <div className="w-7 h-7 rounded-lg bg-[#0A1628] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
-                                        {assignment.reviewerName?.charAt(0) || 'R'}
-                                      </div>
-                                      <div>
-                                        <div className="font-extrabold text-[#111827] text-xs">
-                                          {assignment.reviewerName}
-                                        </div>
-                                        <div className="text-[10px] text-slate-500 font-mono">
-                                          {assignment.reviewerDepartment || 'External Panel'}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200">
-                                      <AlertCircle className="w-3 h-3 text-amber-600" />
-                                      Needs Reviewer
-                                    </span>
-                                  )}
-                                </td>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setAssignReviewerModalTeam(team);
+                                      const eligible = activeReviewers.filter((r) => !checkReviewerConflict(team, r));
+                                      setSelectedReviewerIdToAssign(eligible[0]?.id || '');
+                                    }}
+                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1 cursor-pointer shadow-2xs ${
+                                      assignment
+                                        ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                                        : 'bg-[#FF5F38] hover:bg-[#E54D26] text-white'
+                                    }`}
+                                  >
+                                    <UserCheck className="w-3 h-3" />
+                                    <span>{assignment ? 'Reassign' : 'Assign'}</span>
+                                  </button>
 
-                                {/* Action */}
-                                <td className="py-4 px-4 align-top text-right whitespace-nowrap">
-                                  <div className="flex items-center justify-end gap-1.5">
-                                    {!mentor && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setAssignMentorModalTeam(team);
-                                          const eligibleMentors = data.mentors.filter(m => !team.assignment || (m.name !== team.assignment.reviewerName && m.id !== team.assignment.reviewerId));
-                                          setSelectedMentorIdToAssign(eligibleMentors[0]?.id || data.mentors[0]?.id || '');
-                                        }}
-                                        className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#0A1628] hover:bg-[#1E293B] text-white transition flex items-center gap-1 shadow-xs cursor-pointer"
-                                      >
-                                        <UserPlus className="w-3.5 h-3.5" />
-                                        <span>Assign Mentor</span>
-                                      </button>
-                                    )}
-
+                                  {assignment && (
                                     <button
                                       type="button"
-                                      onClick={() => {
-                                        setAssignReviewerModalTeam(team);
-                                        const eligible = activeReviewers.filter((r) => !checkReviewerConflict(team, r));
-                                        setSelectedReviewerIdToAssign(eligible[0]?.id || '');
-                                      }}
-                                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs ${
-                                        assignment
-                                          ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                                          : 'bg-[#FF5F38] hover:bg-[#E54D26] text-white'
-                                      }`}
+                                      onClick={() => handleUnassignReviewer(team)}
+                                      title="Unassign Reviewer"
+                                      className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                                     >
-                                      <UserCheck className="w-3.5 h-3.5" />
-                                      <span>{assignment ? 'Reassign' : 'Assign Reviewer'}</span>
+                                      <UserX className="w-3 h-3" />
                                     </button>
-
-                                    {assignment && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleUnassignReviewer(team)}
-                                        title="Unassign Reviewer"
-                                        className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                                      >
-                                        <UserX className="w-3.5 h-3.5" />
-                                      </button>
-                                    )}
-                                  </div>
-                                </td>
+                                  )}
+                                </div>
+                              </td>
                               </tr>
                             );
                           })}
                         </tbody>
                       </table>
                     </div>
-                  </div>
                 )}
               </div>
             )}
@@ -2288,102 +2284,102 @@ export default function CoordinatorPortal({ initialTab } = {}) {
             {reviewerSubTab === 'reviewers' && (
               <div className="space-y-4">
                 <div className="overflow-hidden rounded-2xl border border-[#EADBD0] bg-white shadow-xs">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-[#111827] border-collapse">
-                      <thead>
-                        <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-bold uppercase tracking-wider text-[#334E68] select-none">
-                          <th className="py-3.5 px-4 whitespace-nowrap">REVIEWER &amp; DESIGNATION</th>
-                          <th className="py-3.5 px-4 whitespace-nowrap">CONTACT INFO</th>
-                          <th className="py-3.5 px-4 whitespace-nowrap">DEPARTMENT</th>
-                          <th className="py-3.5 px-4 whitespace-nowrap">ASSIGNED TEAMS</th>
-                          <th className="py-3.5 px-4 text-right whitespace-nowrap">ACTIONS</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#EADBD0]/60">
-                        {activeReviewers.map((rev) => {
-                          const assignedTeams = rev.assignedTeams || [];
-                          return (
-                            <tr key={rev.id} className="hover:bg-slate-50/70 transition">
-                              {/* Reviewer & Designation */}
-                              <td className="py-4 px-4 align-top whitespace-nowrap">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-9 h-9 rounded-xl bg-[#0A1628] text-white flex items-center justify-center font-black text-sm shrink-0">
-                                    {rev.name?.charAt(0) || 'R'}
+                  <table className="w-full table-fixed text-left text-xs text-[#111827] border-collapse">
+                    <thead>
+                      <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
+                        <th className="py-3 px-3 w-[26%]">Reviewer &amp; Designation</th>
+                        <th className="py-3 px-3 w-[22%]">Contact Info</th>
+                        <th className="py-3 px-3 w-[22%]">Department</th>
+                        <th className="py-3 px-3 w-[20%]">Assigned Teams</th>
+                        <th className="py-3 px-3 w-[10%] text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EADBD0]/60">
+                      {activeReviewers.map((rev) => {
+                        const assignedTeams = rev.assignedTeams || [];
+                        return (
+                          <tr key={rev.id} className="hover:bg-slate-50/70 transition">
+                            {/* Reviewer & Designation */}
+                            <td className="py-3 px-3 align-top">
+                              <div className="flex items-start gap-2.5">
+                                <div className="w-8 h-8 rounded-xl bg-[#0A1628] text-white flex items-center justify-center font-black text-xs shrink-0 mt-0.5 shadow-2xs">
+                                  {rev.name?.charAt(0) || 'R'}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="font-extrabold text-[#111827] text-xs truncate" title={rev.name}>
+                                    {rev.name}
                                   </div>
-                                  <div>
-                                    <div className="font-extrabold text-[#111827] text-xs flex items-center gap-2">
-                                      <span>{rev.name}</span>
-                                      <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#FAF2EC] text-[#FF5F38] border border-[#EADBD0]">
-                                        {rev.designation || 'Panel Reviewer'}
-                                      </span>
-                                    </div>
-                                    <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                                  <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                                    <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold bg-[#FAF2EC] text-[#FF5F38] border border-[#EADBD0]">
+                                      {rev.designation || 'Panel Reviewer'}
+                                    </span>
+                                    <span className="text-[10px] text-slate-400 font-mono">
                                       {rev.staffId || 'REV-PANEL'}
-                                    </div>
+                                    </span>
                                   </div>
                                 </div>
-                              </td>
+                              </div>
+                            </td>
 
-                              {/* Contact Info */}
-                              <td className="py-4 px-4 align-top whitespace-nowrap">
-                                <div className="font-mono text-slate-800 text-xs font-semibold">{rev.email}</div>
-                                <div className="text-[10px] text-slate-400 font-mono mt-0.5">{rev.contactNumber || '+91 98451 98765'}</div>
-                              </td>
+                            {/* Contact Info */}
+                            <td className="py-3 px-3 align-top">
+                              <div className="font-mono text-slate-800 text-xs font-semibold truncate" title={rev.email}>{rev.email}</div>
+                              <div className="text-[10px] text-slate-400 font-mono mt-0.5">{rev.contactNumber || '+91 98451 98765'}</div>
+                            </td>
 
-                              {/* Department */}
-                              <td className="py-4 px-4 align-top whitespace-nowrap">
-                                <div className="font-semibold text-slate-700 text-xs">{rev.department || 'Computer Science & Engineering'}</div>
-                                <div className="text-[10px] text-slate-400 font-medium">Academic Evaluation Panel</div>
-                              </td>
+                            {/* Department */}
+                            <td className="py-3 px-3 align-top">
+                              <div className="font-semibold text-slate-700 text-xs truncate" title={rev.department}>{rev.department || 'Computer Science & Engineering'}</div>
+                              <div className="text-[10px] text-slate-400 font-medium">Academic Evaluation Panel</div>
+                            </td>
 
-                              {/* Assigned Teams */}
-                              <td className="py-4 px-4 align-top">
-                                <div className="flex items-center gap-2 mb-1.5">
-                                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-indigo-50 border border-indigo-200 text-indigo-700">
-                                    {assignedTeams.length} {assignedTeams.length === 1 ? 'Team' : 'Teams'} Assigned
-                                  </span>
-                                </div>
-                                <div className="flex flex-wrap gap-1 max-w-sm">
-                                  {assignedTeams.length > 0 ? (
-                                    assignedTeams.map((at, aIdx) => {
-                                      const matchedTeam = consolidatedTeams.find(t => t.teamId === at.teamId || t.id === at.teamId);
-                                      const cleanId = getFormattedTeamId(matchedTeam || at, aIdx);
-                                      return (
-                                        <span
-                                          key={aIdx}
-                                          title={at.projectTitle || at.teamName}
-                                          className="px-2 py-0.5 rounded-md bg-[#FAF2EC] border border-[#EADBD0] text-[#111827] text-[10px] font-bold font-mono hover:border-[#FF5F38] transition cursor-default"
-                                        >
-                                          {cleanId}
-                                        </span>
-                                      );
-                                    })
-                                  ) : (
-                                    <span className="text-[11px] text-slate-400 italic">No teams assigned yet</span>
-                                  )}
-                                </div>
-                              </td>
+                            {/* Assigned Teams */}
+                            <td className="py-3 px-3 align-top">
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono bg-indigo-50 border border-indigo-200 text-indigo-700">
+                                  {assignedTeams.length} {assignedTeams.length === 1 ? 'Team' : 'Teams'}
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {assignedTeams.length > 0 ? (
+                                  assignedTeams.map((at, aIdx) => {
+                                    const matchedTeam = consolidatedTeams.find(t => t.teamId === at.teamId || t.id === at.teamId);
+                                    const cleanId = getFormattedTeamId(matchedTeam || at, aIdx);
+                                    return (
+                                      <span
+                                        key={aIdx}
+                                        title={at.projectTitle || at.teamName}
+                                        className="px-1.5 py-0.2 rounded bg-[#FAF2EC] border border-[#EADBD0] text-[#111827] text-[10px] font-bold font-mono hover:border-[#FF5F38] transition cursor-default"
+                                      >
+                                        {cleanId}
+                                      </span>
+                                    );
+                                  })
+                                ) : (
+                                  <span className="text-[10px] text-slate-400 italic">No teams assigned</span>
+                                )}
+                              </div>
+                            </td>
 
-                              {/* Actions */}
-                              <td className="py-4 px-4 align-top text-right whitespace-nowrap">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setReviewerSubTab('teams');
-                                    setReviewerSearch(rev.name);
-                                  }}
-                                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] border border-[#EADBD0] transition shadow-2xs cursor-pointer flex items-center gap-1.5 ml-auto"
-                                >
-                                  <Users className="w-3.5 h-3.5" />
-                                  <span>View Teams</span>
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                            {/* Actions */}
+                            <td className="py-3 px-3 align-top text-right">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReviewerSubTab('teams');
+                                  setReviewerSearch(rev.name);
+                                }}
+                                className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] border border-[#EADBD0] transition shadow-2xs cursor-pointer inline-flex items-center gap-1.5"
+                              >
+                                <Users className="w-3.5 h-3.5" />
+                                <span>Teams</span>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             )}
@@ -2392,115 +2388,115 @@ export default function CoordinatorPortal({ initialTab } = {}) {
             {reviewerSubTab === 'mentors' && (
               <div className="space-y-4">
                 <div className="overflow-hidden rounded-2xl border border-[#EADBD0] bg-white shadow-xs">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-[#111827] border-collapse">
-                      <thead>
-                        <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-bold uppercase tracking-wider text-[#334E68] select-none">
-                          <th className="py-3.5 px-4 whitespace-nowrap">FACULTY MENTOR &amp; DESIGNATION</th>
-                          <th className="py-3.5 px-4 whitespace-nowrap">CONTACT INFO</th>
-                          <th className="py-3.5 px-4 whitespace-nowrap">DEPARTMENT &amp; EXPERTISE</th>
-                          <th className="py-3.5 px-4 whitespace-nowrap">MENTORED TEAMS</th>
-                          <th className="py-3.5 px-4 text-right whitespace-nowrap">ACTIONS</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#EADBD0]/60">
-                        {data.mentors.map((m) => {
-                          const mentorTeams = consolidatedTeams.filter((t) => {
-                            const tm = getTeamMentor(t);
-                            return tm && (tm.id === m.id || tm.name?.trim().toLowerCase() === m.name?.trim().toLowerCase());
-                          });
-                          const maxCapacity = m.maxTeams || 4;
-                          const workloadPercent = Math.min(100, Math.round((mentorTeams.length / maxCapacity) * 100));
+                  <table className="w-full table-fixed text-left text-xs text-[#111827] border-collapse">
+                    <thead>
+                      <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
+                        <th className="py-3 px-3 w-[26%]">Faculty Mentor</th>
+                        <th className="py-3 px-3 w-[21%]">Contact Info</th>
+                        <th className="py-3 px-3 w-[23%]">Department &amp; Expertise</th>
+                        <th className="py-3 px-3 w-[19%]">Mentored Teams</th>
+                        <th className="py-3 px-3 w-[11%] text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EADBD0]/60">
+                      {data.mentors.map((m) => {
+                        const mentorTeams = consolidatedTeams.filter((t) => {
+                          const tm = getTeamMentor(t);
+                          return tm && (tm.id === m.id || tm.name?.trim().toLowerCase() === m.name?.trim().toLowerCase());
+                        });
+                        const maxCapacity = m.maxTeams || 4;
+                        const workloadPercent = Math.min(100, Math.round((mentorTeams.length / maxCapacity) * 100));
 
-                          return (
-                            <tr key={m.id} className="hover:bg-slate-50/70 transition">
-                              {/* Mentor & Designation */}
-                              <td className="py-4 px-4 align-top whitespace-nowrap">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-9 h-9 rounded-xl bg-[#0A1628] text-white flex items-center justify-center font-black text-sm shrink-0">
-                                    {m.name?.charAt(0) || 'M'}
+                        return (
+                          <tr key={m.id} className="hover:bg-slate-50/70 transition">
+                            {/* Mentor & Designation */}
+                            <td className="py-3 px-3 align-top">
+                              <div className="flex items-start gap-2.5">
+                                <div className="w-8 h-8 rounded-xl bg-[#0A1628] text-white flex items-center justify-center font-black text-xs shrink-0 mt-0.5 shadow-2xs">
+                                  {m.name?.charAt(0) || 'M'}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="font-extrabold text-[#111827] text-xs truncate" title={m.name}>
+                                    {m.name}
                                   </div>
-                                  <div>
-                                    <div className="font-extrabold text-[#111827] text-xs flex items-center gap-2">
-                                      <span>{m.name}</span>
-                                      <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#FAF2EC] text-[#FF5F38] border border-[#EADBD0]">
-                                        {m.designation || 'Faculty Guide'}
-                                      </span>
-                                    </div>
-                                    <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                                  <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                                    <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold bg-[#FAF2EC] text-[#FF5F38] border border-[#EADBD0]">
+                                      {m.designation || 'Faculty Guide'}
+                                    </span>
+                                    <span className="text-[10px] text-slate-400 font-mono">
                                       {m.id}
-                                    </div>
+                                    </span>
                                   </div>
                                 </div>
-                              </td>
+                              </div>
+                            </td>
 
-                              {/* Contact Info */}
-                              <td className="py-4 px-4 align-top whitespace-nowrap">
-                                <div className="font-mono text-slate-800 text-xs font-semibold">{m.email}</div>
-                                <div className="text-[10px] text-slate-400 font-mono mt-0.5">{m.phone || '+91 98765 43210'}</div>
-                              </td>
+                            {/* Contact Info */}
+                            <td className="py-3 px-3 align-top">
+                              <div className="font-mono text-slate-800 text-xs font-semibold truncate" title={m.email}>{m.email}</div>
+                              <div className="text-[10px] text-slate-400 font-mono mt-0.5">{m.phone || '+91 98765 43210'}</div>
+                            </td>
 
-                              {/* Department & Expertise */}
-                              <td className="py-4 px-4 align-top max-w-xs">
-                                <div className="font-semibold text-slate-700 text-xs">{m.department || 'Computer Science & Engineering'}</div>
-                                <div className="text-[10px] text-slate-500 font-medium mt-0.5 line-clamp-1">
-                                  {m.expertise ? m.expertise.join(', ') : 'Machine Learning, Distributed Systems'}
-                                </div>
-                              </td>
+                            {/* Department & Expertise */}
+                            <td className="py-3 px-3 align-top">
+                              <div className="font-semibold text-slate-700 text-xs truncate" title={m.department}>{m.department || 'Computer Science & Engineering'}</div>
+                              <div className="text-[10px] text-slate-500 font-medium mt-0.5 line-clamp-1" title={m.expertise ? m.expertise.join(', ') : ''}>
+                                {m.expertise ? m.expertise.join(', ') : 'Machine Learning, Distributed Systems'}
+                              </div>
+                            </td>
 
-                              {/* Mentored Teams & Workload */}
-                              <td className="py-4 px-4 align-top">
-                                <div className="flex items-center gap-2 mb-1.5">
-                                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
-                                    {mentorTeams.length} / {maxCapacity} Teams ({workloadPercent}%)
-                                  </span>
-                                </div>
-                                <div className="w-28 bg-slate-100 h-1.5 rounded-full overflow-hidden mb-2 border border-slate-200/60">
+                            {/* Mentored Teams & Workload */}
+                            <td className="py-3 px-3 align-top">
+                              <div className="flex items-center gap-1.5 mb-1">
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
+                                  {mentorTeams.length}/{maxCapacity} ({workloadPercent}%)
+                                </span>
+                                <div className="w-14 bg-slate-100 h-1.5 rounded-full overflow-hidden border border-slate-200/60 shrink-0">
                                   <div
                                     className="h-full rounded-full bg-[#FF5F38] transition-all"
                                     style={{ width: `${workloadPercent}%` }}
                                   />
                                 </div>
-                                <div className="flex flex-wrap gap-1 max-w-sm">
-                                  {mentorTeams.length > 0 ? (
-                                    mentorTeams.map((t, tIdx) => {
-                                      const cleanId = getFormattedTeamId(t, tIdx);
-                                      return (
-                                        <span
-                                          key={tIdx}
-                                          title={t.project?.title || t.teamName}
-                                          className="px-2 py-0.5 rounded-md bg-[#FAF2EC] border border-[#EADBD0] text-[#111827] text-[10px] font-bold font-mono hover:border-[#FF5F38] transition cursor-default"
-                                        >
-                                          {cleanId}
-                                        </span>
-                                      );
-                                    })
-                                  ) : (
-                                    <span className="text-[11px] text-slate-400 italic">No teams mentored yet</span>
-                                  )}
-                                </div>
-                              </td>
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {mentorTeams.length > 0 ? (
+                                  mentorTeams.map((t, tIdx) => {
+                                    const cleanId = getFormattedTeamId(t, tIdx);
+                                    return (
+                                      <span
+                                        key={tIdx}
+                                        title={t.project?.title || t.teamName}
+                                        className="px-1.5 py-0.2 rounded bg-[#FAF2EC] border border-[#EADBD0] text-[#111827] text-[10px] font-bold font-mono hover:border-[#FF5F38] transition cursor-default"
+                                      >
+                                        {cleanId}
+                                      </span>
+                                    );
+                                  })
+                                ) : (
+                                  <span className="text-[10px] text-slate-400 italic">No teams mentored yet</span>
+                                )}
+                              </div>
+                            </td>
 
-                              {/* Actions */}
-                              <td className="py-4 px-4 align-top text-right whitespace-nowrap">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setReviewerSubTab('teams');
-                                    setReviewerSearch(m.name);
-                                  }}
-                                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] border border-[#EADBD0] transition shadow-2xs cursor-pointer flex items-center gap-1.5 ml-auto"
-                                >
-                                  <Users className="w-3.5 h-3.5" />
-                                  <span>View Teams</span>
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                            {/* Actions */}
+                            <td className="py-3 px-3 align-top text-right">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReviewerSubTab('teams');
+                                  setReviewerSearch(m.name);
+                                }}
+                                className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] border border-[#EADBD0] transition shadow-2xs cursor-pointer inline-flex items-center gap-1.5"
+                              >
+                                <Users className="w-3.5 h-3.5" />
+                                <span>Teams</span>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             )}
