@@ -221,6 +221,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
   const [selectedAnnouncementModal, setSelectedAnnouncementModal] = useState(null);
   const [annHistorySearch, setAnnHistorySearch] = useState('');
   const [annFilterAudience, setAnnFilterAudience] = useState('ALL');
+  const [showComposeModal, setShowComposeModal] = useState(false);
 
   const formatFileSize = (bytes) => {
     if (!bytes || bytes === 0) return '0 B';
@@ -391,6 +392,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       setAnnScheduledAt('');
       setAnnFiles([]);
       setShowPreviewModal(false);
+      setShowComposeModal(false);
     } catch (err) {
       showToast(err.message || 'Network error sending announcement', 'error');
     } finally {
@@ -2739,7 +2741,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                 </p>
               </div>
 
-              {/* Stats badges */}
+              {/* Stats badges & Create Broadcast Action */}
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-center min-w-[85px]">
                   <div className="text-base font-black font-mono text-[#111827]">{announcementHistory.length}</div>
@@ -2749,326 +2751,19 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                   <div className="text-base font-black font-mono text-emerald-700">3</div>
                   <div className="text-[10px] font-bold text-emerald-600">Semesters</div>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          {/* 1. COMPOSE & BROADCAST NOTICE CARD */}
-          <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#EADBD0] gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-orange-100 text-[#FF5F38] flex items-center justify-center shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowComposeModal(true)}
+                  className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-extrabold text-xs rounded-2xl shadow-md transition-all flex items-center gap-2 cursor-pointer hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
+                >
                   <Megaphone className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-extrabold text-[#111827]">Compose &amp; Broadcast Announcement</h3>
-                  <p className="text-[11px] text-slate-500">Broadcast circulars instantly to In-App notification bells and registered Gmail / College email inboxes</p>
-                </div>
+                  <span>Create Broadcast</span>
+                </button>
               </div>
-              <span className="px-2.5 py-1 bg-[#FAF2EC] text-[#111827] border border-[#EADBD0] rounded-full text-[10px] font-mono font-bold self-start sm:self-auto">
-                Official Broadcast
-              </span>
             </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSendAnnouncement();
-              }}
-              className="space-y-4 text-xs"
-            >
-              {/* Row 1: Title and Target Audience */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                {/* Title */}
-                <div className="lg:col-span-7">
-                  <label className="block font-bold text-[#111827] mb-1.5 flex items-center gap-1.5">
-                    <span>Announcement Title / Subject</span>
-                    <span className="text-[#FF5F38]">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. 6th Semester Project Progress Review Date Announced"
-                    value={annTitle}
-                    onChange={(e) => setAnnTitle(e.target.value)}
-                    className="w-full bg-[#FAF2EC]/50 hover:bg-[#FAF2EC] focus:bg-white border border-[#EADBD0] focus:border-[#FF5F38] rounded-xl px-3.5 py-2.5 text-xs text-[#111827] font-semibold transition outline-none"
-                  />
-                </div>
-
-                {/* Target Audience */}
-                <div className="lg:col-span-5">
-                  <label className="block font-bold text-[#111827] mb-1.5 flex items-center justify-between">
-                    <span>Target Recipients <span className="text-[#FF5F38]">*</span></span>
-                    <span className="text-[10px] text-slate-400 font-normal">Select Audience</span>
-                  </label>
-                  <select
-                    value={annRecipients}
-                    onChange={(e) => setAnnRecipients(e.target.value)}
-                    className="w-full bg-[#FAF2EC]/50 hover:bg-[#FAF2EC] focus:bg-white border border-[#EADBD0] focus:border-[#FF5F38] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[#111827] transition outline-none cursor-pointer"
-                  >
-                    <option value="ALL">🎓 All Students &amp; Faculty Mentors</option>
-                    <option value="SEM_6">📚 6th Semester Students Only</option>
-                    <option value="SEM_7">🚀 7th Semester Students Only</option>
-                    <option value="SEM_8">🏆 8th Semester Students Only</option>
-                    <option value="STUDENTS">👥 All Students (6th, 7th &amp; 8th Sem)</option>
-                    <option value="MENTORS">👨‍🏫 Faculty Mentors Only</option>
-                    <option value="REVIEWERS">⚖️ Evaluation Reviewers Panel</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Quick Audience Selection Pills */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <span className="text-[11px] font-bold text-slate-400 mr-1 flex items-center gap-1">
-                  <Filter className="w-3 h-3 text-slate-400" /> Quick Target:
-                </span>
-                {[
-                  { id: 'ALL', label: 'All College' },
-                  { id: 'SEM_6', label: '6th Sem' },
-                  { id: 'SEM_7', label: '7th Sem' },
-                  { id: 'SEM_8', label: '8th Sem' },
-                  { id: 'MENTORS', label: 'Faculty Mentors' },
-                  { id: 'REVIEWERS', label: 'Reviewers' }
-                ].map((pill) => (
-                  <button
-                    key={pill.id}
-                    type="button"
-                    onClick={() => setAnnRecipients(pill.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer border ${
-                      annRecipients === pill.id
-                        ? 'bg-[#FF5F38] text-white border-[#FF5F38] shadow-xs'
-                        : 'bg-[#FAF2EC] text-slate-700 border-[#EADBD0] hover:border-[#FF5F38]/60 hover:text-[#FF5F38]'
-                    }`}
-                  >
-                    {pill.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Delivery Channels */}
-              <div>
-                <label className="block font-bold text-[#111827] mb-1.5 flex items-center justify-between">
-                  <span>Delivery Channels</span>
-                  <span className="text-[10px] text-emerald-600 font-bold">Both channels active by default</span>
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* Channel 1: In-App */}
-                  <div
-                    onClick={() => setAnnSendInApp(!annSendInApp)}
-                    className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center gap-3 ${
-                      annSendInApp
-                        ? 'bg-emerald-50/70 border-emerald-300 shadow-2xs'
-                        : 'bg-white border-[#EADBD0] opacity-60 hover:opacity-100'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={annSendInApp}
-                      onChange={(e) => setAnnSendInApp(e.target.checked)}
-                      onClick={(e) => e.stopPropagation()}
-                      className="w-4 h-4 accent-emerald-600 cursor-pointer rounded"
-                    />
-                    <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                      <BellRing className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-extrabold text-[#111827] text-xs flex items-center gap-1.5">
-                        In-App Notification
-                        {annSendInApp && (
-                          <span className="text-[9px] font-bold uppercase bg-emerald-200 text-emerald-800 px-1.5 py-0.2 rounded-full">
-                            Active
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[10px] text-slate-500 leading-tight">
-                        Instant notification bell alert in recipient portal
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Channel 2: Gmail / Email */}
-                  <div
-                    onClick={() => setAnnSendEmail(!annSendEmail)}
-                    className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center gap-3 ${
-                      annSendEmail
-                        ? 'bg-blue-50/70 border-blue-300 shadow-2xs'
-                        : 'bg-white border-[#EADBD0] opacity-60 hover:opacity-100'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={annSendEmail}
-                      onChange={(e) => setAnnSendEmail(e.target.checked)}
-                      onClick={(e) => e.stopPropagation()}
-                      className="w-4 h-4 accent-blue-600 cursor-pointer rounded"
-                    />
-                    <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
-                      <Mail className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-extrabold text-[#111827] text-xs flex items-center gap-1.5">
-                        Gmail &amp; College Email
-                        {annSendEmail && (
-                          <span className="text-[9px] font-bold uppercase bg-blue-200 text-blue-800 px-1.5 py-0.2 rounded-full">
-                            Active
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[10px] text-slate-500 leading-tight">
-                        Dispatched to registered Google / college inboxes
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Message Body */}
-              <div>
-                <label className="block font-bold text-[#111827] mb-1.5 flex items-center justify-between">
-                  <span>Message Body <span className="text-[#FF5F38]">*</span></span>
-                  <span className="text-[10px] text-slate-400 font-normal">Supports multi-line text</span>
-                </label>
-                <textarea
-                  rows={4}
-                  required
-                  placeholder="Write clear project instructions, milestone deadlines, submission guidelines, or evaluation dates..."
-                  value={annMessage}
-                  onChange={(e) => setAnnMessage(e.target.value)}
-                  className="w-full bg-[#FAF2EC]/50 hover:bg-[#FAF2EC] focus:bg-white border border-[#EADBD0] focus:border-[#FF5F38] rounded-xl p-3 text-xs text-[#111827] leading-relaxed transition outline-none"
-                />
-              </div>
-
-              {/* Attach File Option */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="font-bold text-[#111827] flex items-center gap-1.5">
-                    <Paperclip className="w-3.5 h-3.5 text-[#FF5F38]" /> Attach Document / File
-                  </label>
-                  <span className="text-[11px] text-slate-400 font-medium">Optional • PDF, DOCX, XLSX, ZIP, Images (up to 25MB)</span>
-                </div>
-
-                <label className="group relative flex items-center gap-3 p-3.5 border-2 border-dashed border-[#EADBD0] hover:border-[#FF5F38] rounded-2xl bg-[#FAF2EC]/40 hover:bg-[#FAF2EC] transition-all cursor-pointer">
-                  <input
-                    type="file"
-                    multiple
-                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.png,.jpg,.jpeg"
-                    onChange={handleAnnFileChange}
-                    className="sr-only"
-                  />
-                  <div className="w-9 h-9 rounded-xl bg-white border border-[#EADBD0] text-[#FF5F38] group-hover:scale-105 group-hover:border-[#FF5F38] transition-transform flex items-center justify-center shrink-0 shadow-2xs">
-                    <UploadCloud className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-[#111827] text-xs group-hover:text-[#FF5F38] transition-colors">
-                      Click to upload documents or drag &amp; drop files here
-                    </div>
-                    <div className="text-[10px] text-slate-500">
-                      Evaluation rubrics, project templates, guidelines circulars, or schedule spreadsheets
-                    </div>
-                  </div>
-                </label>
-
-                {/* Attached Files List */}
-                {annFiles.length > 0 && (
-                  <div className="mt-2.5 space-y-1.5">
-                    {annFiles.map((f) => (
-                      <div
-                        key={f.id}
-                        className="flex items-center justify-between p-2.5 bg-[#FAF2EC]/50 border border-[#EADBD0] rounded-xl shadow-2xs"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-7 h-7 rounded-lg bg-white text-[#FF5F38] border border-[#EADBD0] flex items-center justify-center shrink-0">
-                            <FileText className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-bold text-[#111827] text-xs truncate max-w-[240px] sm:max-w-md">{f.name}</p>
-                            <p className="text-[10px] text-slate-400 font-mono flex items-center gap-1.5">
-                              <span>{f.sizeFormatted}</span>
-                              <span>•</span>
-                              <span className="text-emerald-600 font-bold flex items-center gap-0.5">
-                                <Check className="w-2.5 h-2.5" /> Ready to broadcast
-                              </span>
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {f.dataUrl && (
-                            <button
-                              type="button"
-                              onClick={() => downloadFile(f)}
-                              title="Download / Preview"
-                              className="p-1.5 text-slate-400 hover:text-[#FF5F38] hover:bg-white rounded-lg transition cursor-pointer"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => removeAnnFile(f.id)}
-                            title="Remove file"
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Form Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[#EADBD0]">
-                <div className="text-[11px] text-slate-500 font-medium">
-                  {annSendInApp && annSendEmail ? (
-                    <span className="text-emerald-700 font-bold flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Dispatching to In-App Portal &amp; Gmail Inboxes
-                    </span>
-                  ) : annSendInApp ? (
-                    <span className="text-emerald-700 font-bold flex items-center gap-1">
-                      <BellRing className="w-3.5 h-3.5 text-emerald-600" /> Dispatching to In-App Portal Notifications Only
-                    </span>
-                  ) : annSendEmail ? (
-                    <span className="text-blue-700 font-bold flex items-center gap-1">
-                      <Mail className="w-3.5 h-3.5 text-blue-600" /> Dispatching to Gmail &amp; College Email Inboxes Only
-                    </span>
-                  ) : (
-                    <span className="text-amber-700 font-bold flex items-center gap-1">
-                      <AlertCircle className="w-3.5 h-3.5 text-amber-600" /> Select at least one delivery channel above
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2.5 w-full sm:w-auto">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!annTitle || !annMessage) {
-                        showToast('Please enter announcement title and message first', 'error');
-                        return;
-                      }
-                      setShowPreviewModal(true);
-                    }}
-                    className="flex-1 sm:flex-initial px-4 py-2.5 bg-white hover:bg-[#FAF2EC] border border-[#EADBD0] hover:border-[#FF5F38] text-slate-700 hover:text-[#FF5F38] font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-                  >
-                    <Eye className="w-3.5 h-3.5" /> Preview Notice
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={isSendingAnn || (!annSendInApp && !annSendEmail)}
-                    className="flex-1 sm:flex-initial px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-extrabold rounded-xl text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{isSendingAnn ? 'Broadcasting...' : 'Broadcast Announcement (In-App & Gmail)'}</span>
-                  </button>
-                </div>
-              </div>
-            </form>
           </div>
 
-          {/* 2. ANNOUNCEMENT BROADCAST LOG IN FULL TABLE FORMAT */}
+          {/* ANNOUNCEMENT BROADCAST LOG IN FULL TABLE FORMAT */}
           <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-[#EADBD0]">
               <div>
@@ -3080,9 +2775,9 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                 </p>
               </div>
 
-              {/* Search & Audience Filter */}
+              {/* Search, Filter & Create Broadcast Action */}
               <div className="flex flex-wrap items-center gap-2.5">
-                <div className="relative min-w-[200px] sm:min-w-[240px]">
+                <div className="relative min-w-[180px] sm:min-w-[220px]">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
@@ -3113,6 +2808,15 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                   <option value="MENTORS">Faculty Mentors</option>
                   <option value="REVIEWERS">Reviewers</option>
                 </select>
+
+                <button
+                  type="button"
+                  onClick={() => setShowComposeModal(true)}
+                  className="px-3.5 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Megaphone className="w-3.5 h-3.5" />
+                  <span>Create Broadcast</span>
+                </button>
               </div>
             </div>
 
@@ -4255,6 +3959,345 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       )}
 
       {/* ========================================================================= */}
+      {/* MODAL: CREATE & BROADCAST ANNOUNCEMENT POPUP MODAL                        */}
+      {/* ========================================================================= */}
+      {showComposeModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADBD0] rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in duration-200 my-6 max-h-[92vh] overflow-y-auto">
+            {/* Modal Header */}
+            <div className="flex items-start justify-between pb-3 border-b border-[#EADBD0]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-orange-100 text-[#FF5F38] flex items-center justify-center shrink-0">
+                  <Megaphone className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-extrabold uppercase bg-orange-100 text-[#FF5F38] border border-orange-200">
+                      Official Broadcast
+                    </span>
+                  </div>
+                  <h3 className="text-base font-black text-[#111827] mt-0.5">Create &amp; Broadcast Announcement</h3>
+                  <p className="text-[11px] text-slate-500">Dispatch circular to In-App notification bells and registered Gmail / College inboxes</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowComposeModal(false)}
+                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs transition cursor-pointer shrink-0"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSendAnnouncement();
+              }}
+              className="space-y-4 text-xs"
+            >
+              {/* Row 1: Title and Target Audience */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+                {/* Title */}
+                <div className="sm:col-span-7">
+                  <label className="block font-bold text-[#111827] mb-1 flex items-center gap-1.5">
+                    <span>Announcement Title / Subject</span>
+                    <span className="text-[#FF5F38]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. 6th Semester Project Progress Review Date Announced"
+                    value={annTitle}
+                    onChange={(e) => setAnnTitle(e.target.value)}
+                    className="w-full bg-[#FAF2EC]/50 hover:bg-[#FAF2EC] focus:bg-white border border-[#EADBD0] focus:border-[#FF5F38] rounded-xl px-3.5 py-2 text-xs text-[#111827] font-semibold transition outline-none"
+                  />
+                </div>
+
+                {/* Target Audience */}
+                <div className="sm:col-span-5">
+                  <label className="block font-bold text-[#111827] mb-1 flex items-center justify-between">
+                    <span>Target Recipients <span className="text-[#FF5F38]">*</span></span>
+                    <span className="text-[10px] text-slate-400 font-normal">Audience</span>
+                  </label>
+                  <select
+                    value={annRecipients}
+                    onChange={(e) => setAnnRecipients(e.target.value)}
+                    className="w-full bg-[#FAF2EC]/50 hover:bg-[#FAF2EC] focus:bg-white border border-[#EADBD0] focus:border-[#FF5F38] rounded-xl px-3 py-2 text-xs font-bold text-[#111827] transition outline-none cursor-pointer"
+                  >
+                    <option value="ALL">🎓 All Students &amp; Faculty</option>
+                    <option value="SEM_6">📚 6th Semester Students Only</option>
+                    <option value="SEM_7">🚀 7th Semester Students Only</option>
+                    <option value="SEM_8">🏆 8th Semester Students Only</option>
+                    <option value="STUDENTS">👥 All Students (6th-8th Sem)</option>
+                    <option value="MENTORS">👨‍🏫 Faculty Mentors Only</option>
+                    <option value="REVIEWERS">⚖️ Evaluation Reviewers Panel</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Quick Audience Selection Pills */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold text-slate-400 mr-1 flex items-center gap-1">
+                  <Filter className="w-3 h-3 text-slate-400" /> Quick Target:
+                </span>
+                {[
+                  { id: 'ALL', label: 'All College' },
+                  { id: 'SEM_6', label: '6th Sem' },
+                  { id: 'SEM_7', label: '7th Sem' },
+                  { id: 'SEM_8', label: '8th Sem' },
+                  { id: 'MENTORS', label: 'Faculty Mentors' },
+                  { id: 'REVIEWERS', label: 'Reviewers' }
+                ].map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setAnnRecipients(pill.id)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer border ${
+                      annRecipients === pill.id
+                        ? 'bg-[#FF5F38] text-white border-[#FF5F38] shadow-xs'
+                        : 'bg-[#FAF2EC] text-slate-700 border-[#EADBD0] hover:border-[#FF5F38]/60 hover:text-[#FF5F38]'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Delivery Channels */}
+              <div>
+                <label className="block font-bold text-[#111827] mb-1.5 flex items-center justify-between">
+                  <span>Delivery Channels</span>
+                  <span className="text-[10px] text-emerald-600 font-bold">Both channels active by default</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {/* Channel 1: In-App */}
+                  <div
+                    onClick={() => setAnnSendInApp(!annSendInApp)}
+                    className={`p-2.5 rounded-2xl border transition-all cursor-pointer flex items-center gap-2.5 ${
+                      annSendInApp
+                        ? 'bg-emerald-50/70 border-emerald-300 shadow-2xs'
+                        : 'bg-white border-[#EADBD0] opacity-60 hover:opacity-100'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={annSendInApp}
+                      onChange={(e) => setAnnSendInApp(e.target.checked)}
+                      onClick={(e) => e.stopPropagation()}
+                      className="w-4 h-4 accent-emerald-600 cursor-pointer rounded"
+                    />
+                    <div className="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                      <BellRing className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-[#111827] text-xs flex items-center gap-1.5">
+                        In-App Notification
+                        {annSendInApp && (
+                          <span className="text-[9px] font-bold uppercase bg-emerald-200 text-emerald-800 px-1.5 py-0.2 rounded-full">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-slate-500 leading-tight">
+                        Instant notification bell alert in recipient portal
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Channel 2: Gmail / Email */}
+                  <div
+                    onClick={() => setAnnSendEmail(!annSendEmail)}
+                    className={`p-2.5 rounded-2xl border transition-all cursor-pointer flex items-center gap-2.5 ${
+                      annSendEmail
+                        ? 'bg-blue-50/70 border-blue-300 shadow-2xs'
+                        : 'bg-white border-[#EADBD0] opacity-60 hover:opacity-100'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={annSendEmail}
+                      onChange={(e) => setAnnSendEmail(e.target.checked)}
+                      onClick={(e) => e.stopPropagation()}
+                      className="w-4 h-4 accent-blue-600 cursor-pointer rounded"
+                    />
+                    <div className="w-7 h-7 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+                      <Mail className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-[#111827] text-xs flex items-center gap-1.5">
+                        Gmail &amp; College Email
+                        {annSendEmail && (
+                          <span className="text-[9px] font-bold uppercase bg-blue-200 text-blue-800 px-1.5 py-0.2 rounded-full">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-slate-500 leading-tight">
+                        Dispatched to registered Google / college inboxes
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Message Body */}
+              <div>
+                <label className="block font-bold text-[#111827] mb-1 flex items-center justify-between">
+                  <span>Message Body <span className="text-[#FF5F38]">*</span></span>
+                  <span className="text-[10px] text-slate-400 font-normal">Supports multi-line text</span>
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  placeholder="Write clear project instructions, milestone deadlines, submission guidelines, or evaluation dates..."
+                  value={annMessage}
+                  onChange={(e) => setAnnMessage(e.target.value)}
+                  className="w-full bg-[#FAF2EC]/50 hover:bg-[#FAF2EC] focus:bg-white border border-[#EADBD0] focus:border-[#FF5F38] rounded-xl p-3 text-xs text-[#111827] leading-relaxed transition outline-none"
+                />
+              </div>
+
+              {/* Attach File Option */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-bold text-[#111827] flex items-center gap-1.5">
+                    <Paperclip className="w-3.5 h-3.5 text-[#FF5F38]" /> Attach Document / File
+                  </label>
+                  <span className="text-[10px] text-slate-400 font-medium">Optional • PDF, DOCX, XLSX, ZIP, Images</span>
+                </div>
+
+                <label className="group relative flex items-center gap-3 p-3 border-2 border-dashed border-[#EADBD0] hover:border-[#FF5F38] rounded-2xl bg-[#FAF2EC]/40 hover:bg-[#FAF2EC] transition-all cursor-pointer">
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.png,.jpg,.jpeg"
+                    onChange={handleAnnFileChange}
+                    className="sr-only"
+                  />
+                  <div className="w-8 h-8 rounded-xl bg-white border border-[#EADBD0] text-[#FF5F38] group-hover:scale-105 group-hover:border-[#FF5F38] transition-transform flex items-center justify-center shrink-0 shadow-2xs">
+                    <UploadCloud className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-[#111827] text-xs group-hover:text-[#FF5F38] transition-colors">
+                      Click to upload documents or drag &amp; drop files here
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      Guidelines circulars, evaluation rubrics, schedule spreadsheets (up to 25MB)
+                    </div>
+                  </div>
+                </label>
+
+                {/* Attached Files List */}
+                {annFiles.length > 0 && (
+                  <div className="mt-2 space-y-1.5">
+                    {annFiles.map((f) => (
+                      <div
+                        key={f.id}
+                        className="flex items-center justify-between p-2 bg-[#FAF2EC]/50 border border-[#EADBD0] rounded-xl shadow-2xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-6 h-6 rounded-lg bg-white text-[#FF5F38] border border-[#EADBD0] flex items-center justify-center shrink-0">
+                            <FileText className="w-3 h-3" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-bold text-[#111827] text-xs truncate max-w-[200px] sm:max-w-xs">{f.name}</p>
+                            <p className="text-[10px] text-slate-400 font-mono flex items-center gap-1.5">
+                              <span>{f.sizeFormatted}</span>
+                              <span>•</span>
+                              <span className="text-emerald-600 font-bold flex items-center gap-0.5">
+                                <Check className="w-2.5 h-2.5" /> Ready
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {f.dataUrl && (
+                            <button
+                              type="button"
+                              onClick={() => downloadFile(f)}
+                              title="Download / Preview"
+                              className="p-1 text-slate-400 hover:text-[#FF5F38] hover:bg-white rounded-lg transition cursor-pointer"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => removeAnnFile(f.id)}
+                            title="Remove file"
+                            className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Form Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[#EADBD0]">
+                <div className="text-[11px] text-slate-500 font-medium">
+                  {annSendInApp && annSendEmail ? (
+                    <span className="text-emerald-700 font-bold flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> In-App Portal &amp; Gmail Inboxes
+                    </span>
+                  ) : annSendInApp ? (
+                    <span className="text-emerald-700 font-bold flex items-center gap-1">
+                      <BellRing className="w-3.5 h-3.5 text-emerald-600" /> In-App Portal Notifications Only
+                    </span>
+                  ) : annSendEmail ? (
+                    <span className="text-blue-700 font-bold flex items-center gap-1">
+                      <Mail className="w-3.5 h-3.5 text-blue-600" /> Gmail &amp; College Email Only
+                    </span>
+                  ) : (
+                    <span className="text-amber-700 font-bold flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-600" /> Select at least 1 delivery channel
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => setShowComposeModal(false)}
+                    className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!annTitle || !annMessage) {
+                        showToast('Please enter announcement title and message first', 'error');
+                        return;
+                      }
+                      setShowPreviewModal(true);
+                    }}
+                    className="px-4 py-2 bg-white hover:bg-[#FAF2EC] border border-[#EADBD0] hover:border-[#FF5F38] text-slate-700 hover:text-[#FF5F38] font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <Eye className="w-3.5 h-3.5" /> Preview Notice
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={isSendingAnn || (!annSendInApp && !annSendEmail)}
+                    className="px-5 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-extrabold rounded-xl text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{isSendingAnn ? 'Broadcasting...' : 'Broadcast Announcement'}</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
       {/* MODAL 0: DETAILED VIEW FOR BROADCAST ANNOUNCEMENT                         */}
       {/* ========================================================================= */}
       {selectedAnnouncementModal && (
@@ -4363,7 +4406,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       {/* MODAL 1: PREVIEW ANNOUNCEMENT BEFORE SENDING                             */}
       {/* ========================================================================= */}
       {showPreviewModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white border border-[#EADBD0] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
               <h3 className="text-sm font-extrabold text-[#111827] flex items-center gap-2">
