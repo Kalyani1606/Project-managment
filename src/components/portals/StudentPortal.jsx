@@ -51,7 +51,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   } = useApp();
 
   const { user } = useAuth();
-  
+
   // Merge true auth user with the fallback profile so names/emails display properly
   const profile = {
     ...data.studentProfile,
@@ -72,7 +72,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   );
 
   const [activeTab, setActiveTab] = useState(defaultTab);
-  
+
   useEffect(() => {
     setActiveTab(defaultTab);
   }, [defaultTab]);
@@ -127,10 +127,10 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
         initialAttendance[m.name] = 'Present';
       });
       const defaultNum = `Review ${String(data.projectDiary.filter(d => d.teamId === userTeam?.id).length + 1).padStart(2, '0')}`;
-      setReviewFormData(prev => ({ 
-        ...prev, 
+      setReviewFormData(prev => ({
+        ...prev,
         reviewNumber: prev.reviewNumber || defaultNum,
-        attendanceMap: initialAttendance 
+        attendanceMap: initialAttendance
       }));
     }
   }, [showReviewSubmitModal, userTeam, data.projectDiary]);
@@ -282,22 +282,22 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     setIsExtracting(true);
     setTimeout(() => {
       const aiMockExtracts = [
-          { title: "Deep Residual Learning for Image Recognition", authors: "He, K., Zhang, X.", publication: "IEEE CVPR", year: "2016" },
-          { title: "Attention Is All You Need", authors: "Vaswani, A., et al.", publication: "NeurIPS", year: "2017" },
-          { title: "YOLOv7: Trainable bag-of-freebies", authors: "Wang, C. Y., et al.", publication: "CVPR", year: "2023" },
-          { title: "ImageNet Classification with Deep Convolutional Neural Networks", authors: "Krizhevsky, A., Sutskever, I.", publication: "NIPS", year: "2012" },
-          { title: "Adam: A Method for Stochastic Optimization", authors: "Kingma, D. P., Ba, J.", publication: "ICLR", year: "2015" }
+        { title: "Deep Residual Learning for Image Recognition", authors: "He, K., Zhang, X.", publication: "IEEE CVPR", year: "2016" },
+        { title: "Attention Is All You Need", authors: "Vaswani, A., et al.", publication: "NeurIPS", year: "2017" },
+        { title: "YOLOv7: Trainable bag-of-freebies", authors: "Wang, C. Y., et al.", publication: "CVPR", year: "2023" },
+        { title: "ImageNet Classification with Deep Convolutional Neural Networks", authors: "Krizhevsky, A., Sutskever, I.", publication: "NIPS", year: "2012" },
+        { title: "Adam: A Method for Stochastic Optimization", authors: "Kingma, D. P., Ba, J.", publication: "ICLR", year: "2015" }
       ];
       aiMockExtracts.forEach(paper => addResearchPaper(userTeam.id, paper));
       setIsExtracting(false);
       setUploadedFiles([]);
-    }, 2500); 
+    }, 2500);
   };
-  
+
   const handleReviewSubmit = (e) => {
     e.preventDefault();
     if (!userTeam || !reviewFormData.workCompleted) return;
-    
+
     const studentsPresentList = Object.keys(reviewFormData.attendanceMap).filter(
       name => reviewFormData.attendanceMap[name] === 'Present'
     );
@@ -310,7 +310,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       studentsPresent: studentsPresentList,
       tasksGivenList: reviewFormData.tasks.filter(t => t.task.trim() !== '')
     });
-    
+
     setShowReviewSubmitModal(false);
     setSaveStatus('Review log submitted successfully for mentor approval!');
     setTimeout(() => setSaveStatus(''), 4000);
@@ -564,7 +564,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       {/* ==================== B. STUDENT HOME DASHBOARD TAB ==================== */}
       {activeTab === 'dashboard' && (
         <div className="space-y-6 animate-fadeIn">
-          
+
           {/* Top Banner */}
           <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 shadow-md">
             <div className="relative z-10 flex flex-col md:flex-row items-center justify-between">
@@ -581,7 +581,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                   "Big projects start with small steps. Keep going!"
                 </p>
               </div>
-              
+
               <div className="hidden md:flex flex-shrink-0 relative">
                 <div className="absolute inset-0 bg-[#FF5F38]/10 blur-3xl rounded-full" />
                 <span className="text-[120px] filter drop-shadow-xl relative z-10 animate-[bounce_3s_infinite]">🎓</span>
@@ -592,13 +592,13 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
             <div className="absolute bottom-10 left-1/2 w-4 h-4 rounded-full bg-[#FF5F38]/40" />
             <div className="absolute top-10 right-1/3 w-2 h-2 rounded-full bg-[#FF5F38]/60" />
             <div className="absolute bottom-20 right-1/4 w-3 h-3 justify-center items-center flex">
-               <span className="text-[#FF5F38]/40 font-bold rotate-45 text-xl">+</span>
+              <span className="text-[#FF5F38]/40 font-bold rotate-45 text-xl">+</span>
             </div>
           </div>
 
           {/* Semester Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            
+
             {/* 6th Semester Card */}
             <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-lg rounded-3xl p-6 flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
               <div className="absolute top-6 left-6 px-3 py-1 bg-[#FF5F38]/10 text-[#FF5F38] font-black text-sm rounded-lg">01</div>
@@ -613,7 +613,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                   Team formation, Mentor selection, Domain identification, Problem statement and 5 Research papers.
                 </p>
               </div>
-              <button 
+              <button
                 onClick={() => { localStorage.setItem('targetSemester', 'Capstone Phase 1'); router.push('/student/events'); }}
                 className="mt-6 flex items-center justify-between text-[#FF5F38] font-bold text-sm hover:text-[#E54D26] group"
               >
@@ -628,7 +628,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
             <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-lg rounded-3xl p-6 flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
               <div className="absolute top-6 left-6 px-3 py-1 bg-slate-100 text-slate-600 font-black text-sm rounded-lg">02</div>
               <div className="flex justify-center mt-8 mb-6 relative">
-                 <div className="absolute inset-0 bg-slate-400/10 blur-xl rounded-full" />
+                <div className="absolute inset-0 bg-slate-400/10 blur-xl rounded-full" />
                 <span className="text-[80px] filter drop-shadow-lg relative z-10 duration-300 hover:scale-110">💻</span>
               </div>
               <div className="flex-1 space-y-2">
@@ -638,7 +638,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                   Architecture design, Model training/API development, System integration and Mid-term demo.
                 </p>
               </div>
-              <button 
+              <button
                 onClick={() => { localStorage.setItem('targetSemester', 'Capstone Phase 2'); router.push('/student/events'); }}
                 className="mt-6 flex items-center justify-between text-[#FF5F38] font-bold text-sm hover:text-[#E54D26] group opacity-80 hover:opacity-100"
               >
@@ -653,7 +653,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
             <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-lg rounded-3xl p-6 flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
               <div className="absolute top-6 left-6 px-3 py-1 bg-slate-100 text-slate-600 font-black text-sm rounded-lg">03</div>
               <div className="flex justify-center mt-8 mb-6 relative">
-                 <div className="absolute inset-0 bg-[#FF5F38]/10 blur-xl rounded-full" />
+                <div className="absolute inset-0 bg-[#FF5F38]/10 blur-xl rounded-full" />
                 <span className="text-[80px] filter drop-shadow-lg relative z-10 duration-300 hover:scale-110">🚀</span>
               </div>
               <div className="flex-1 space-y-2">
@@ -663,7 +663,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                   Performance benchmarking, Final viva presentation, Thesis submission and Publication.
                 </p>
               </div>
-              <button 
+              <button
                 onClick={() => { localStorage.setItem('targetSemester', 'Capstone Phase 3'); router.push('/student/events'); }}
                 className="mt-6 flex items-center justify-between text-[#FF5F38] font-bold text-sm hover:text-[#E54D26] group opacity-80 hover:opacity-100"
               >
@@ -681,153 +681,151 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       {/* ==================== C. EVENTS / SEMESTER PAGE ==================== */}
       {activeTab === 'semester' && (
         <div className="space-y-6">
-          
+
           {/* Semester Selector Tabs */}
           {(activeSection === 'all' || activeSection === 'progress') && (
-          <div className="flex items-center justify-center gap-3 bg-white p-2 rounded-2xl border border-[#EADBD0] max-w-xl mx-auto shadow-sm">
-            {['Capstone Phase 1', 'Capstone Phase 2', 'Capstone Phase 3'].map((sem) => {
-              const isActive = selectedSemester === sem;
-              return (
-                <button
-                  key={sem}
-                  onClick={() => setSelectedSemester(sem)}
-                  className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all ${
-                    isActive
+            <div className="flex items-center justify-center gap-3 bg-white p-2 rounded-2xl border border-[#EADBD0] max-w-xl mx-auto shadow-sm">
+              {['Capstone Phase 1', 'Capstone Phase 2', 'Capstone Phase 3'].map((sem) => {
+                const isActive = selectedSemester === sem;
+                return (
+                  <button
+                    key={sem}
+                    onClick={() => setSelectedSemester(sem)}
+                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all ${isActive
                       ? 'bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20 scale-[1.02]'
                       : 'text-slate-600 hover:text-[#111827] hover:bg-slate-100'
-                  }`}
-                >
-                  {sem === 'Capstone Phase 1' && '🟢 Capstone Phase 1'}
-                  {sem === 'Capstone Phase 2' && '🟡 Capstone Phase 2'}
-                  {sem === 'Capstone Phase 3' && '🔵 Capstone Phase 3'}
-                </button>
-              );
-            })}
-          </div>
+                      }`}
+                  >
+                    {sem === 'Capstone Phase 1' && '🟢 Capstone Phase 1'}
+                    {sem === 'Capstone Phase 2' && '🟡 Capstone Phase 2'}
+                    {sem === 'Capstone Phase 3' && '🔵 Capstone Phase 3'}
+                  </button>
+                );
+              })}
+            </div>
           )}
 
           {/* 6th Semester Detailed Module */}
           {selectedSemester === 'Capstone Phase 1' ? (
             <div className="space-y-6">
-              
+
               {/* Progress Tracker Card */}
               {(activeSection === 'all' || activeSection === 'progress') && (
-              <div className="bg-white border border-[#EADBD0] shadow-sm p-6 rounded-3xl border border-blue-200 bg-white shadow-sm">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-                  <div>
-                    <h2 className="text-lg font-bold text-[#111827] flex items-center gap-2">
-                      <Sparkles className="w-5 h-5 text-[#FF5F38]" />
-                      📊 Capstone Phase 1 Progress Tracker
-                    </h2>
-                    <p className="text-xs text-slate-500">Track real-time completion of your 5-step project setup</p>
+                <div className="bg-white border border-[#EADBD0] shadow-sm p-6 rounded-3xl border border-blue-200 bg-white shadow-sm">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                    <div>
+                      <h2 className="text-lg font-bold text-[#111827] flex items-center gap-2">
+                        <Sparkles className="w-5 h-5 text-[#FF5F38]" />
+                        📊 Capstone Phase 1 Progress Tracker
+                      </h2>
+                      <p className="text-xs text-slate-500">Track real-time completion of your 5-step project setup</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xl font-extrabold text-[#FF5F38] font-mono">{progressPercentage}%</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-xl font-extrabold text-[#FF5F38] font-mono">{progressPercentage}%</span>
-                  </div>
-                </div>
 
-                <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden border border-[#EADBD0] mb-4">
-                  <div
-                    className="bg-gradient-to-r from-blue-600 to-indigo-600 h-full transition-all duration-500 rounded-full"
-                    style={{ width: `${progressPercentage}%` }}
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 pt-2 text-center text-xs">
-                  {steps.map(s => (
+                  <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden border border-[#EADBD0] mb-4">
                     <div
-                      key={s.id}
-                      className={`p-2.5 rounded-2xl border transition-all ${
-                        s.isDone
+                      className="bg-gradient-to-r from-blue-600 to-indigo-600 h-full transition-all duration-500 rounded-full"
+                      style={{ width: `${progressPercentage}%` }}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 pt-2 text-center text-xs">
+                    {steps.map(s => (
+                      <div
+                        key={s.id}
+                        className={`p-2.5 rounded-2xl border transition-all ${s.isDone
                           ? 'bg-[#FF5F38]/10 border-blue-200 text-blue-800 font-bold'
                           : 'bg-[#FAF2EC] border-[#EADBD0] text-slate-400'
-                      }`}
-                    >
-                      <div className="text-[10px] opacity-75">Step {s.id}</div>
-                      <div className="text-[11px] truncate mt-0.5">{s.title}</div>
-                      <div className="text-xs mt-1">{s.isDone ? '✓ Done' : '⏳ Pending'}</div>
-                    </div>
-                  ))}
+                          }`}
+                      >
+                        <div className="text-[10px] opacity-75">Step {s.id}</div>
+                        <div className="text-[11px] truncate mt-0.5">{s.title}</div>
+                        <div className="text-xs mt-1">{s.isDone ? '✓ Done' : '⏳ Pending'}</div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
               )}
 
               {/* Step-by-Step Module */}
               <div className="space-y-4">
                 {isSemesterCompleted ? (
-                   <div className="p-8 rounded-[24px] border border-[#EADBD0] bg-white shadow-lg space-y-6 animate-fade-in relative overflow-hidden">
-                     <div className="absolute top-0 left-0 w-2 h-full bg-[#FF5F38]"></div>
-                     <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#EADBD0] pb-4 gap-4">
-                        <h2 className="text-xl font-black text-[#111827] flex items-center gap-2">
-                           <CheckCircle2 className="w-6 h-6 text-[#FF5F38]" /> Final Submitted Details Summary
-                        </h2>
-                        <button onClick={() => setIsSemesterCompleted(false)} className="px-5 py-2.5 bg-[#FFF8F4] hover:bg-[#FADCC7] border border-[#FADCC7] text-[#D94625] text-xs font-bold rounded-xl transition-all cursor-pointer">
-                           Edit Details
-                        </button>
-                     </div>
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
-                           <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Team & Mentor</h3>
-                           <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Team ID:</span> {userTeam?.id}</p>
-                           <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Name:</span> {userTeam?.name}</p>
-                           <p className="text-sm font-semibold text-[#111827] mt-3 pt-3 border-t border-[#EADBD0]"><span className="text-slate-500 font-medium">Mentor:</span> {userTeam?.mentorName || "Pending Setup"}</p>
+                  <div className="p-8 rounded-[24px] border border-[#EADBD0] bg-white shadow-lg space-y-6 animate-fade-in relative overflow-hidden">
+                    <div className="absolute top-0 left-0 w-2 h-full bg-[#FF5F38]"></div>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#EADBD0] pb-4 gap-4">
+                      <h2 className="text-xl font-black text-[#111827] flex items-center gap-2">
+                        <CheckCircle2 className="w-6 h-6 text-[#FF5F38]" /> Final Submitted Details Summary
+                      </h2>
+                      <button onClick={() => setIsSemesterCompleted(false)} className="px-5 py-2.5 bg-[#FFF8F4] hover:bg-[#FADCC7] border border-[#FADCC7] text-[#D94625] text-xs font-bold rounded-xl transition-all cursor-pointer">
+                        Edit Details
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
+                        <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Team & Mentor</h3>
+                        <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Team ID:</span> {userTeam?.id}</p>
+                        <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Name:</span> {userTeam?.name}</p>
+                        <p className="text-sm font-semibold text-[#111827] mt-3 pt-3 border-t border-[#EADBD0]"><span className="text-slate-500 font-medium">Mentor:</span> {userTeam?.mentorName || "Pending Setup"}</p>
+                      </div>
+                      <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
+                        <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Domain & Topic</h3>
+                        <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Domain:</span> {userTeam?.domain || "Not Selected"}</p>
+                        <p className="text-sm font-semibold text-[#111827] mt-2 leading-relaxed"><span className="text-slate-500 font-medium">Topic:</span> {userTeam?.projectTitle || "Not Selected"}</p>
+                      </div>
+                    </div>
+                    <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
+                      <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Members ({userTeam?.members?.length || 0})</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {userTeam?.members?.map((m, idx) => (
+                          <div key={idx} className="bg-white border border-[#EADBD0] text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs shadow-2xs">
+                            <span className="font-bold text-[#111827]">{m.name}</span>
+                            <span className="text-[11px] font-mono text-slate-500 font-semibold">({m.regNo || m.rollNumber || "Student"})</span>
+                            <span className="text-[11px] font-mono text-[#FF5F38] font-bold flex items-center gap-1 border-l border-slate-200 pl-2">
+                              <Phone className="w-3 h-3 text-[#FF5F38]" />
+                              {m.phoneNumber || m.phone || "+91 97410 65839"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0] md:col-span-2">
+                      <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Literature Survey ({userTeam?.researchPapers?.length || 0} Papers)</h3>
+                      {userTeam?.researchPapers?.length > 0 ? (
+                        <div className="overflow-x-auto bg-white rounded-xl border border-[#EADBD0] p-1">
+                          <table className="w-full text-left text-xs border-collapse">
+                            <thead>
+                              <tr className="border-b border-[#EADBD0] text-slate-500 bg-slate-50/50">
+                                <th className="py-2 px-3">No.</th>
+                                <th className="py-2 px-3">Paper Title</th>
+                                <th className="py-2 px-3">Author(s)</th>
+                                <th className="py-2 px-3">Publication / Journal</th>
+                                <th className="py-2 px-3">Year</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {userTeam?.researchPapers?.map((p, idx) => (
+                                <tr key={idx} className="hover:bg-slate-50 transition-colors">
+                                  <td className="py-2.5 px-3 font-mono font-bold text-[#FF5F38]">{idx + 1}</td>
+                                  <td className="py-2.5 px-3 font-semibold text-[#111827]">{p.title}</td>
+                                  <td className="py-2.5 px-3 text-slate-700">{p.authors}</td>
+                                  <td className="py-2.5 px-3 text-slate-500">{p.publication}</td>
+                                  <td className="py-2.5 px-3 font-mono text-slate-600">{p.year}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
                         </div>
-                        <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
-                           <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Domain & Topic</h3>
-                           <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Domain:</span> {userTeam?.domain || "Not Selected"}</p>
-                           <p className="text-sm font-semibold text-[#111827] mt-2 leading-relaxed"><span className="text-slate-500 font-medium">Topic:</span> {userTeam?.projectTitle || "Not Selected"}</p>
-                        </div>
-                     </div>
-                     <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
-                         <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Members ({userTeam?.members?.length || 0})</h3>
-                         <div className="flex flex-wrap gap-2">
-                            {userTeam?.members?.map((m, idx) => (
-                               <div key={idx} className="bg-white border border-[#EADBD0] text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs shadow-2xs">
-                                 <span className="font-bold text-[#111827]">{m.name}</span>
-                                 <span className="text-[11px] font-mono text-slate-500 font-semibold">({m.regNo || m.rollNumber || "Student"})</span>
-                                 <span className="text-[11px] font-mono text-[#FF5F38] font-bold flex items-center gap-1 border-l border-slate-200 pl-2">
-                                   <Phone className="w-3 h-3 text-[#FF5F38]" />
-                                   {m.phoneNumber || m.phone || "+91 97410 65839"}
-                                 </span>
-                               </div>
-                            ))}
-                         </div>
-                     </div>
-                     <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0] md:col-span-2">
-                         <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Literature Survey ({userTeam?.researchPapers?.length || 0} Papers)</h3>
-                         {userTeam?.researchPapers?.length > 0 ? (
-                           <div className="overflow-x-auto bg-white rounded-xl border border-[#EADBD0] p-1">
-                             <table className="w-full text-left text-xs border-collapse">
-                               <thead>
-                                 <tr className="border-b border-[#EADBD0] text-slate-500 bg-slate-50/50">
-                                   <th className="py-2 px-3">No.</th>
-                                   <th className="py-2 px-3">Paper Title</th>
-                                   <th className="py-2 px-3">Author(s)</th>
-                                   <th className="py-2 px-3">Publication / Journal</th>
-                                   <th className="py-2 px-3">Year</th>
-                                 </tr>
-                               </thead>
-                               <tbody className="divide-y divide-slate-100">
-                                 {userTeam?.researchPapers?.map((p, idx) => (
-                                   <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                                     <td className="py-2.5 px-3 font-mono font-bold text-[#FF5F38]">{idx + 1}</td>
-                                     <td className="py-2.5 px-3 font-semibold text-[#111827]">{p.title}</td>
-                                     <td className="py-2.5 px-3 text-slate-700">{p.authors}</td>
-                                     <td className="py-2.5 px-3 text-slate-500">{p.publication}</td>
-                                     <td className="py-2.5 px-3 font-mono text-slate-600">{p.year}</td>
-                                   </tr>
-                                 ))}
-                               </tbody>
-                             </table>
-                           </div>
-                         ) : (
-                           <div className="text-xs text-slate-500 font-medium italic">No research papers added.</div>
-                         )}
-                     </div>
-                   </div>
+                      ) : (
+                        <div className="text-xs text-slate-500 font-medium italic">No research papers added.</div>
+                      )}
+                    </div>
+                  </div>
                 ) : (
                   <>
-                
+
                 {/* STEP 1 & 2 */}
                 {(activeSection === 'all' || activeSection === 'team') && (
                 <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
@@ -1002,431 +1000,430 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                 )}
 
                 {/* STEP 3 */}
-                {(activeSection === 'all' || activeSection === 'mentor') && (
-                <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">
-                        3
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-[#111827]">Step 3: Select Faculty Mentor 👨‍🏫</h3>
-                        <p className="text-xs text-slate-500">Enter the name or email of your desired faculty mentor</p>
-                      </div>
-                    </div>
+                    {(activeSection === 'all' || activeSection === 'mentor') && (
+                      <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
+                        <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">
+                              3
+                            </div>
+                            <div>
+                              <h3 className="text-sm font-bold text-[#111827]">Step 3: Select Faculty Mentor 👨‍🏫</h3>
+                              <p className="text-xs text-slate-500">Enter the name or email of your desired faculty mentor</p>
+                            </div>
+                          </div>
 
-                    {userTeam?.mentorStatus === 'Accepted' ? (
-                      <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
-                        <Check className="w-3.5 h-3.5" /> Mentor Accepted
-                      </span>
-                    ) : userTeam?.mentorStatus === 'Pending' ? (
-                      <span className="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" /> Request Pending
-                      </span>
-                    ) : null}
-                  </div>
+                          {userTeam?.mentorStatus === 'Accepted' ? (
+                            <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" /> Mentor Accepted
+                            </span>
+                          ) : userTeam?.mentorStatus === 'Pending' ? (
+                            <span className="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5" /> Request Pending
+                            </span>
+                          ) : null}
+                        </div>
 
-                  {userTeam?.mentorName && (
-                    <div className="p-3 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0] text-xs flex items-center justify-between">
-                      <div>
-                        <span className="font-bold text-slate-700">Selected Mentor:</span>{" "}
-                        <span className="font-bold text-[#111827]">{userTeam.mentorName}</span>
-                        {userTeam.mentorEmail && <span className="text-slate-500 ml-1 font-mono">({userTeam.mentorEmail})</span>}
-                      </div>
-                      <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-md ${
-                        userTeam.mentorStatus === 'Accepted' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
-                      }`}>
-                        {userTeam.mentorStatus || 'Pending'}
-                      </span>
-                    </div>
-                  )}
+                        {userTeam?.mentorName && (
+                          <div className="p-3 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0] text-xs flex items-center justify-between">
+                            <div>
+                              <span className="font-bold text-slate-700">Selected Mentor:</span>{" "}
+                              <span className="font-bold text-[#111827]">{userTeam.mentorName}</span>
+                              {userTeam.mentorEmail && <span className="text-slate-500 ml-1 font-mono">({userTeam.mentorEmail})</span>}
+                            </div>
+                            <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-md ${userTeam.mentorStatus === 'Accepted' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                              }`}>
+                              {userTeam.mentorStatus || 'Pending'}
+                            </span>
+                          </div>
+                        )}
 
-                  <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                    <input 
-                      type="text" 
-                      placeholder="e.g. amanrjain@gcu.edu.in or Dr. Sarah Jenkins" 
-                      value={mentorInputText}
-                      onChange={(e) => setMentorInputText(e.target.value)}
-                      className="flex-1 px-4 py-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
-                    />
-                    <button 
-                      type="button"
-                      onClick={() => {
-                        const val = mentorInputText.trim() || userTeam?.mentorEmail || userTeam?.mentorName;
-                        if (!val) {
-                          alert("Please enter a mentor name or email address.");
-                          return;
-                        }
-                        if (!userTeam) {
-                          alert("Please create or join a team first!");
-                          return;
-                        }
-                        selectMentor(userTeam.id, val);
-                        setMentorRequestStatus(`Supervision request successfully sent to ${val}!`);
-                        setTimeout(() => setMentorRequestStatus(''), 5000);
-                      }}
-                      className="px-6 py-3 bg-[#0B2E26] hover:bg-[#0B2E26]/90 text-white font-bold text-sm rounded-xl transition-colors whitespace-nowrap cursor-pointer shadow-sm"
-                    >
-                      Send Request
-                    </button>
-                  </div>
-
-                  {mentorRequestStatus && (
-                    <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl animate-in fade-in">
-                      ✓ {mentorRequestStatus}
-                    </p>
-                  )}
-                </div>
-                )}
-
-                {/* STEP 4 & 5 */}
-                {(activeSection === 'all' || activeSection === 'domain') && (
-                <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-xs">
-                        4
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-[#111827]">Step 4: Domain Selection 💡</h3>
-                      </div>
-                    </div>
-                  </div>
-
-                  <form onSubmit={handleDomainTopicSubmit} className="space-y-5 pt-2">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <div>
-                        <label className="text-[13px] font-bold text-[#111827] mb-2 block tracking-tight">Project Domain</label>
-                        <select
-                          className="w-full px-4 py-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all cursor-pointer"
-                          value={domain}
-                          onChange={(e) => setDomain(e.target.value)}
-                        >
-                          <option value="Artificial Intelligence">Artificial Intelligence</option>
-                          <option value="Machine Learning">Machine Learning</option>
-                          <option value="Web Development">Web Development</option>
-                          <option value="Cybersecurity">Cybersecurity</option>
-                          <option value="IoT">IoT (Internet of Things)</option>
-                          <option value="Cloud Computing">Cloud Computing</option>
-                          <option value="Data Science">Data Science</option>
-                          <option value="Others">Others</option>
-                        </select>
-                        {domain === 'Others' && (
+                        <div className="flex flex-col sm:flex-row gap-3 pt-1">
                           <input
                             type="text"
-                            placeholder="Type your custom domain..."
-                            className="w-full px-4 py-3 mt-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all"
-                            value={customDomain}
-                            onChange={(e) => setCustomDomain(e.target.value)}
-                            required
+                            placeholder="e.g. amanrjain@gcu.edu.in or Dr. Sarah Jenkins"
+                            value={mentorInputText}
+                            onChange={(e) => setMentorInputText(e.target.value)}
+                            className="flex-1 px-4 py-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
                           />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const val = mentorInputText.trim() || userTeam?.mentorEmail || userTeam?.mentorName;
+                              if (!val) {
+                                alert("Please enter a mentor name or email address.");
+                                return;
+                              }
+                              if (!userTeam) {
+                                alert("Please create or join a team first!");
+                                return;
+                              }
+                              selectMentor(userTeam.id, val);
+                              setMentorRequestStatus(`Supervision request successfully sent to ${val}!`);
+                              setTimeout(() => setMentorRequestStatus(''), 5000);
+                            }}
+                            className="px-6 py-3 bg-[#0B2E26] hover:bg-[#0B2E26]/90 text-white font-bold text-sm rounded-xl transition-colors whitespace-nowrap cursor-pointer shadow-sm"
+                          >
+                            Send Request
+                          </button>
+                        </div>
+
+                        {mentorRequestStatus && (
+                          <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl animate-in fade-in">
+                            ✓ {mentorRequestStatus}
+                          </p>
                         )}
-                      </div>
-
-                      <div>
-                        <label className="text-[13px] font-bold text-[#111827] mb-2 block tracking-tight">Proposed Project Title</label>
-                        <input
-                          type="text"
-                          className="w-full px-4 py-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all placeholder-slate-400"
-                          placeholder="e.g. Intelligent Auto-Scaler"
-                          value={projectTitle}
-                          onChange={(e) => setProjectTitle(e.target.value)}
-                          required
-                        />
-                      </div>
-                    </div>
-
-
-
-                    <div className="flex items-center justify-end gap-4 pt-3">
-                      {saveStatus === 'success' && <span className="text-[13px] font-bold text-emerald-600 animate-pulse">✓ Saved Successfully!</span>}
-                      {saveStatus === 'error' && <span className="text-[13px] font-bold text-rose-500">Error: Create a Team first!</span>}
-                      <button type="button" onClick={handleDomainTopicSubmit} className="px-8 py-4 bg-[#FF5F38] hover:bg-[#E54D26] hover:-translate-y-0.5 hover:shadow-lg text-white font-black text-[15px] tracking-wide rounded-2xl shadow-md transition-all flex items-center gap-2.5 cursor-pointer">
-                        <Save className="w-5 h-5" />
-                        Save Domain & Topic Details
-                      </button>
-                    </div>
-                  </form>
-                </div>
-                )}
-
-                {/* STEP 6 */}
-                {(activeSection === 'all' || activeSection === 'papers') && (
-                <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
-                        5
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-[#111827]">Step 5: Research Paper Literature Survey 📚</h3>
-                        <p className="text-xs text-slate-500">Upload all the five research papers</p>
-                      </div>
-                    </div>
-
-                    <span className="badge badge-primary font-mono">
-                      {userTeam?.researchPapers?.length || 0} / 5 Papers Added
-                    </span>
-                  </div>
-
-                  {(userTeam?.researchPapers?.length || 0) < 5 ? (
-                  <div className="p-6 rounded-[24px] bg-[#FFF8F4] border border-[#FADCC7]/60 shadow-sm mt-4">
-                    <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-[#FADCC7] rounded-2xl bg-white hover:bg-slate-50 transition-all cursor-pointer relative">
-                      <input 
-                        type="file" 
-                        multiple
-                        accept="application/pdf"
-                        onChange={handleUploadFile}
-                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" 
-                      />
-                      <div className="w-12 h-12 bg-rose-100 text-rose-500 rounded-full flex items-center justify-center mb-3">
-                        <FileText className="w-6 h-6" />
-                      </div>
-                      <h4 className="text-[15px] font-black text-[#D94625] uppercase tracking-wide">
-                        Upload Research Papers
-                      </h4>
-                      <p className="text-xs text-slate-500 font-semibold mt-1">Drag and drop or click to upload 5 PDFs</p>
-                    </div>
-                    
-                    {uploadedFiles.length > 0 && (
-                      <div className="mt-5 space-y-3">
-                        {uploadedFiles.map((file, idx) => (
-                          <div key={idx} className="flex items-center justify-between p-3 bg-white border border-[#FADCC7] rounded-xl shadow-sm">
-                            <div className="flex items-center gap-3">
-                              <FileText className="w-4 h-4 text-slate-400" />
-                              <span className="text-sm font-semibold text-slate-700 truncate max-w-[200px] sm:max-w-md">{file.name}</span>
-                            </div>
-                            <button onClick={() => removeUploadedFile(idx)} className="text-rose-400 hover:text-rose-600">
-                              <X className="w-4 h-4" />
-                            </button>
-                          </div>
-                        ))}
                       </div>
                     )}
 
-                    <div className="flex justify-end pt-5">
-                      <button 
-                        onClick={handleExtractDetails} 
-                        disabled={uploadedFiles.length < 5 || isExtracting}
-                        className="px-8 py-3.5 bg-[#FF5F38] disabled:bg-[#FADCC7] disabled:cursor-not-allowed hover:bg-[#E54D26] text-white font-black text-[14px] tracking-wide rounded-2xl shadow-md transition-all flex items-center gap-2"
-                      >
-                        {isExtracting ? (
-                          <>
-                            <Sparkles className="w-5 h-5 animate-pulse" />
-                            Extracting AI Details...
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="w-5 h-5" />
-                            Extract Details
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                  ) : (
-                    <div className="p-4 px-5 rounded-2xl bg-emerald-50 border border-emerald-200 shadow-sm mt-4 flex items-center justify-between">
-                       <div className="flex items-center gap-4">
-                         <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
-                           <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                         </div>
-                         <div>
-                           <p className="font-black text-sm text-emerald-900 tracking-wide uppercase">Literature Survey Completed</p>
-                           <p className="text-[13px] font-medium text-emerald-700 mt-0.5">All 5 research papers extracted successfully.</p>
-                         </div>
-                       </div>
-                       <button 
-                         onClick={() => clearResearchPapers(userTeam.id)}
-                         className="px-4 py-2 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[13px] rounded-xl transition-colors shrink-0"
-                       >
-                         Clear Papers
-                       </button>
-                    </div>
-                  )}
+                    {/* STEP 4 & 5 */}
+                    {(activeSection === 'all' || activeSection === 'domain') && (
+                      <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
+                        <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-xs">
+                              4
+                            </div>
+                            <div>
+                              <h3 className="text-sm font-bold text-[#111827]">Step 4: Domain Selection 💡</h3>
+                            </div>
+                          </div>
+                        </div>
 
-                  {userTeam?.researchPapers?.length > 0 && (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs border-collapse mt-4">
-                        <thead>
-                          <tr className="border-b border-[#EADBD0] text-slate-500">
-                            <th className="py-2 px-2">No.</th>
-                            <th className="py-2 px-3">Paper Title</th>
-                            <th className="py-2 px-3">Author(s)</th>
-                            <th className="py-2 px-3">Publication / Journal</th>
-                            <th className="py-2 px-2">Year</th>
-                            <th className="py-2 px-2 text-right">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {userTeam?.researchPapers?.map((p, idx) => (
-                            <tr key={idx}>
-                              <td className="py-2 px-2 font-mono font-bold text-[#FF5F38]">{idx + 1}</td>
-                              <td className="py-2 px-3 font-semibold text-[#111827]">{p.title}</td>
-                              <td className="py-2 px-3 text-slate-700">{p.authors}</td>
-                              <td className="py-2 px-3 text-slate-500">{p.publication}</td>
-                              <td className="py-2 px-2 font-mono text-slate-600">{p.year}</td>
-                              <td className="py-2 px-2 text-right">
-                                {userTeam.basePaper?.id === p.id ? (
-                                  <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-100 text-emerald-700 font-bold text-xs rounded-full">
-                                    <CheckCircle2 className="w-3.5 h-3.5" /> Base Paper
-                                  </span>
+                        <form onSubmit={handleDomainTopicSubmit} className="space-y-5 pt-2">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                              <label className="text-[13px] font-bold text-[#111827] mb-2 block tracking-tight">Project Domain</label>
+                              <select
+                                className="w-full px-4 py-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all cursor-pointer"
+                                value={domain}
+                                onChange={(e) => setDomain(e.target.value)}
+                              >
+                                <option value="Artificial Intelligence">Artificial Intelligence</option>
+                                <option value="Machine Learning">Machine Learning</option>
+                                <option value="Web Development">Web Development</option>
+                                <option value="Cybersecurity">Cybersecurity</option>
+                                <option value="IoT">IoT (Internet of Things)</option>
+                                <option value="Cloud Computing">Cloud Computing</option>
+                                <option value="Data Science">Data Science</option>
+                                <option value="Others">Others</option>
+                              </select>
+                              {domain === 'Others' && (
+                                <input
+                                  type="text"
+                                  placeholder="Type your custom domain..."
+                                  className="w-full px-4 py-3 mt-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all"
+                                  value={customDomain}
+                                  onChange={(e) => setCustomDomain(e.target.value)}
+                                  required
+                                />
+                              )}
+                            </div>
+
+                            <div>
+                              <label className="text-[13px] font-bold text-[#111827] mb-2 block tracking-tight">Proposed Project Title</label>
+                              <input
+                                type="text"
+                                className="w-full px-4 py-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all placeholder-slate-400"
+                                placeholder="e.g. Intelligent Auto-Scaler"
+                                value={projectTitle}
+                                onChange={(e) => setProjectTitle(e.target.value)}
+                                required
+                              />
+                            </div>
+                          </div>
+
+
+
+                          <div className="flex items-center justify-end gap-4 pt-3">
+                            {saveStatus === 'success' && <span className="text-[13px] font-bold text-emerald-600 animate-pulse">✓ Saved Successfully!</span>}
+                            {saveStatus === 'error' && <span className="text-[13px] font-bold text-rose-500">Error: Create a Team first!</span>}
+                            <button type="button" onClick={handleDomainTopicSubmit} className="px-8 py-4 bg-[#FF5F38] hover:bg-[#E54D26] hover:-translate-y-0.5 hover:shadow-lg text-white font-black text-[15px] tracking-wide rounded-2xl shadow-md transition-all flex items-center gap-2.5 cursor-pointer">
+                              <Save className="w-5 h-5" />
+                              Save Domain & Topic Details
+                            </button>
+                          </div>
+                        </form>
+                      </div>
+                    )}
+
+                    {/* STEP 6 */}
+                    {(activeSection === 'all' || activeSection === 'papers') && (
+                      <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
+                        <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                              5
+                            </div>
+                            <div>
+                              <h3 className="text-sm font-bold text-[#111827]">Step 5: Research Paper Literature Survey 📚</h3>
+                              <p className="text-xs text-slate-500">Upload all the five research papers</p>
+                            </div>
+                          </div>
+
+                          <span className="badge badge-primary font-mono">
+                            {userTeam?.researchPapers?.length || 0} / 5 Papers Added
+                          </span>
+                        </div>
+
+                        {(userTeam?.researchPapers?.length || 0) < 5 ? (
+                          <div className="p-6 rounded-[24px] bg-[#FFF8F4] border border-[#FADCC7]/60 shadow-sm mt-4">
+                            <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-[#FADCC7] rounded-2xl bg-white hover:bg-slate-50 transition-all cursor-pointer relative">
+                              <input
+                                type="file"
+                                multiple
+                                accept="application/pdf"
+                                onChange={handleUploadFile}
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                              />
+                              <div className="w-12 h-12 bg-rose-100 text-rose-500 rounded-full flex items-center justify-center mb-3">
+                                <FileText className="w-6 h-6" />
+                              </div>
+                              <h4 className="text-[15px] font-black text-[#D94625] uppercase tracking-wide">
+                                Upload Research Papers
+                              </h4>
+                              <p className="text-xs text-slate-500 font-semibold mt-1">Drag and drop or click to upload 5 PDFs</p>
+                            </div>
+
+                            {uploadedFiles.length > 0 && (
+                              <div className="mt-5 space-y-3">
+                                {uploadedFiles.map((file, idx) => (
+                                  <div key={idx} className="flex items-center justify-between p-3 bg-white border border-[#FADCC7] rounded-xl shadow-sm">
+                                    <div className="flex items-center gap-3">
+                                      <FileText className="w-4 h-4 text-slate-400" />
+                                      <span className="text-sm font-semibold text-slate-700 truncate max-w-[200px] sm:max-w-md">{file.name}</span>
+                                    </div>
+                                    <button onClick={() => removeUploadedFile(idx)} className="text-rose-400 hover:text-rose-600">
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="flex justify-end pt-5">
+                              <button
+                                onClick={handleExtractDetails}
+                                disabled={uploadedFiles.length < 5 || isExtracting}
+                                className="px-8 py-3.5 bg-[#FF5F38] disabled:bg-[#FADCC7] disabled:cursor-not-allowed hover:bg-[#E54D26] text-white font-black text-[14px] tracking-wide rounded-2xl shadow-md transition-all flex items-center gap-2"
+                              >
+                                {isExtracting ? (
+                                  <>
+                                    <Sparkles className="w-5 h-5 animate-pulse" />
+                                    Extracting AI Details...
+                                  </>
                                 ) : (
-                                  <button
-                                    onClick={() => setBasePaper(userTeam.id, p.id)}
-                                    className="px-3 py-1 bg-slate-100 hover:bg-[#FF5F38] text-slate-600 hover:text-white font-bold text-xs rounded-full transition-colors"
-                                  >
-                                    Select
-                                  </button>
+                                  <>
+                                    <Sparkles className="w-5 h-5" />
+                                    Extract Details
+                                  </>
                                 )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="p-4 px-5 rounded-2xl bg-emerald-50 border border-emerald-200 shadow-sm mt-4 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                              <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
+                                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                              </div>
+                              <div>
+                                <p className="font-black text-sm text-emerald-900 tracking-wide uppercase">Literature Survey Completed</p>
+                                <p className="text-[13px] font-medium text-emerald-700 mt-0.5">All 5 research papers extracted successfully.</p>
+                              </div>
+                            </div>
+                            <button
+                              onClick={() => clearResearchPapers(userTeam.id)}
+                              className="px-4 py-2 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[13px] rounded-xl transition-colors shrink-0"
+                            >
+                              Clear Papers
+                            </button>
+                          </div>
+                        )}
 
-                </div>
-                )}
+                        {userTeam?.researchPapers?.length > 0 && (
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-left text-xs border-collapse mt-4">
+                              <thead>
+                                <tr className="border-b border-[#EADBD0] text-slate-500">
+                                  <th className="py-2 px-2">No.</th>
+                                  <th className="py-2 px-3">Paper Title</th>
+                                  <th className="py-2 px-3">Author(s)</th>
+                                  <th className="py-2 px-3">Publication / Journal</th>
+                                  <th className="py-2 px-2">Year</th>
+                                  <th className="py-2 px-2 text-right">Action</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100">
+                                {userTeam?.researchPapers?.map((p, idx) => (
+                                  <tr key={idx}>
+                                    <td className="py-2 px-2 font-mono font-bold text-[#FF5F38]">{idx + 1}</td>
+                                    <td className="py-2 px-3 font-semibold text-[#111827]">{p.title}</td>
+                                    <td className="py-2 px-3 text-slate-700">{p.authors}</td>
+                                    <td className="py-2 px-3 text-slate-500">{p.publication}</td>
+                                    <td className="py-2 px-2 font-mono text-slate-600">{p.year}</td>
+                                    <td className="py-2 px-2 text-right">
+                                      {userTeam.basePaper?.id === p.id ? (
+                                        <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-100 text-emerald-700 font-bold text-xs rounded-full">
+                                          <CheckCircle2 className="w-3.5 h-3.5" /> Base Paper
+                                        </span>
+                                      ) : (
+                                        <button
+                                          onClick={() => setBasePaper(userTeam.id, p.id)}
+                                          className="px-3 py-1 bg-slate-100 hover:bg-[#FF5F38] text-slate-600 hover:text-white font-bold text-xs rounded-full transition-colors"
+                                        >
+                                          Select
+                                        </button>
+                                      )}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
 
-                {/* Final Submit Button */}
-                {userTeam && (
-                  <div className="flex justify-end pt-4 mt-8 pb-4">
-                     <button
-                       onClick={() => setIsSemesterCompleted(true)}
-                       className="px-8 py-3.5 bg-[#0B2E26] hover:bg-[#071f1a] text-white font-black text-sm tracking-wide rounded-full shadow-lg hover:shadow-xl transition-all flex items-center gap-2 cursor-pointer"
-                     >
-                        <CheckCircle2 className="w-5 h-5" />
-                        Complete & Submit Details
-                     </button>
-                  </div>
-                )}
-                </>
+                      </div>
+                    )}
+
+                    {/* Final Submit Button */}
+                    {userTeam && (
+                      <div className="flex justify-end pt-4 mt-8 pb-4">
+                        <button
+                          onClick={() => setIsSemesterCompleted(true)}
+                          className="px-8 py-3.5 bg-[#0B2E26] hover:bg-[#071f1a] text-white font-black text-sm tracking-wide rounded-full shadow-lg hover:shadow-xl transition-all flex items-center gap-2 cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-5 h-5" />
+                          Complete & Submit Details
+                        </button>
+                      </div>
+                    )}
+                  </>
                 )}
 
                 {/* MARKS DISPLAY */}
                 {(activeSection === 'all' || activeSection === 'reports') && (
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-bold text-[#111827]">Capstone Phase 1 Evaluation</h2>
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#FEECE5] text-[#D94625] text-xs font-bold rounded-full">
-                      <Info className="w-3.5 h-3.5" /> 2-Credit Subject
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-lg font-bold text-[#111827]">Capstone Phase 1 Evaluation</h2>
+                      <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#FEECE5] text-[#D94625] text-xs font-bold rounded-full">
+                        <Info className="w-3.5 h-3.5" /> 2-Credit Subject
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Visual Summary */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="bg-white p-5 rounded-[24px] border border-[#EADBD0] shadow-sm flex items-center justify-between hover:border-[#FF5F38]/50 transition-all">
-                      <div className="flex items-center gap-3">
-                         <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] text-[#FF5F38] flex items-center justify-center border border-[#FADCC7]">
-                           <Target className="w-5 h-5" />
-                         </div>
-                         <div>
-                           <p className="text-xs font-bold text-slate-500 uppercase">CIA Evaluation</p>
-                           <p className="text-xl font-bold text-[#111827]">25 <span className="text-sm font-medium text-slate-500">Marks</span></p>
-                         </div>
-                      </div>
-                    </div>
-                    <div className="bg-white p-5 rounded-[24px] border border-[#EADBD0] shadow-sm flex items-center justify-between hover:border-[#FF5F38]/50 transition-all">
-                      <div className="flex items-center gap-3">
-                         <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] text-[#FF5F38] flex items-center justify-center border border-[#FADCC7]">
-                           <Target className="w-5 h-5" />
-                         </div>
-                         <div>
-                           <p className="text-xs font-bold text-slate-500 uppercase">End Semester Evaluation</p>
-                           <p className="text-xl font-bold text-[#111827]">25 <span className="text-sm font-medium text-slate-500">Marks</span></p>
-                         </div>
-                      </div>
-                    </div>
-                    <div className="bg-[#FF5F38] p-5 rounded-[24px] shadow-md flex items-center justify-between relative overflow-hidden">
-                      <div className="absolute -right-4 -bottom-4 opacity-10">
-                         <Award className="w-24 h-24 text-white" />
-                      </div>
-                      <div className="flex items-center gap-3 relative z-10">
-                         <div className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center">
-                           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
-                         </div>
-                         <div>
-                           <p className="text-xs font-bold text-white/90 uppercase">Total Evaluation</p>
-                           <p className="text-2xl font-bold text-white">50 <span className="text-sm font-medium text-white/80">Marks</span></p>
-                         </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Main Review Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    
-                    {/* CIA Card */}
-                    <div className="bg-white rounded-[24px] border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 group flex flex-col">
-                      <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between">
-                        <h2 className="text-base font-bold text-[#111827]">CIA Evaluation</h2>
-                        <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">Total: 25</span>
-                      </div>
-                      <div className="p-6 space-y-4 flex-1">
-                        <div className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
-                          <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
-                              <FileText className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <h4 className="text-sm font-bold text-[#111827]">Report Review-1 & Activities</h4>
-                              <p className="text-xs font-semibold text-slate-500">Based on semester work</p>
-                            </div>
+                    {/* Visual Summary */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="bg-white p-5 rounded-[24px] border border-[#EADBD0] shadow-sm flex items-center justify-between hover:border-[#FF5F38]/50 transition-all">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] text-[#FF5F38] flex items-center justify-center border border-[#FADCC7]">
+                            <Target className="w-5 h-5" />
                           </div>
-                          <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
-                            25 M
+                          <div>
+                            <p className="text-xs font-bold text-slate-500 uppercase">CIA Evaluation</p>
+                            <p className="text-xl font-bold text-[#111827]">25 <span className="text-sm font-medium text-slate-500">Marks</span></p>
                           </div>
                         </div>
                       </div>
-                      <div className="p-5 bg-[#0B2E26] text-white flex justify-between items-center">
-                        <span className="font-bold text-xs tracking-wide text-emerald-100/70 uppercase">Total Marks</span>
-                        <span className="text-lg font-bold">25</span>
-                      </div>
-                    </div>
-
-                    {/* End Semester Card */}
-                    <div className="bg-white rounded-[24px] border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 group flex flex-col">
-                      <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between">
-                        <h2 className="text-base font-bold text-[#111827]">End Semester Evaluation</h2>
-                        <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">Total: 25</span>
-                      </div>
-                      <div className="p-6 space-y-4 flex-1">
-                        <div className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
-                          <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
-                              <User className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <h4 className="text-sm font-bold text-[#111827]">Presentation & Viva</h4>
-                            </div>
+                      <div className="bg-white p-5 rounded-[24px] border border-[#EADBD0] shadow-sm flex items-center justify-between hover:border-[#FF5F38]/50 transition-all">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] text-[#FF5F38] flex items-center justify-center border border-[#FADCC7]">
+                            <Target className="w-5 h-5" />
                           </div>
-                          <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
-                            10 M
-                          </div>
-                        </div>
-                        <div className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
-                          <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
-                              <FileText className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <h4 className="text-sm font-bold text-[#111827]">Final Report</h4>
-                            </div>
-                          </div>
-                          <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
-                            15 M
+                          <div>
+                            <p className="text-xs font-bold text-slate-500 uppercase">End Semester Evaluation</p>
+                            <p className="text-xl font-bold text-[#111827]">25 <span className="text-sm font-medium text-slate-500">Marks</span></p>
                           </div>
                         </div>
                       </div>
-                      <div className="p-5 bg-[#0B2E26] text-white flex justify-between items-center">
-                        <span className="font-bold text-xs tracking-wide text-emerald-100/70 uppercase">Total Marks</span>
-                        <span className="text-lg font-bold">25</span>
+                      <div className="bg-[#FF5F38] p-5 rounded-[24px] shadow-md flex items-center justify-between relative overflow-hidden">
+                        <div className="absolute -right-4 -bottom-4 opacity-10">
+                          <Award className="w-24 h-24 text-white" />
+                        </div>
+                        <div className="flex items-center gap-3 relative z-10">
+                          <div className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="6" /><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" /></svg>
+                          </div>
+                          <div>
+                            <p className="text-xs font-bold text-white/90 uppercase">Total Evaluation</p>
+                            <p className="text-2xl font-bold text-white">50 <span className="text-sm font-medium text-white/80">Marks</span></p>
+                          </div>
+                        </div>
                       </div>
                     </div>
 
+                    {/* Main Review Cards */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+                      {/* CIA Card */}
+                      <div className="bg-white rounded-[24px] border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 group flex flex-col">
+                        <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between">
+                          <h2 className="text-base font-bold text-[#111827]">CIA Evaluation</h2>
+                          <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">Total: 25</span>
+                        </div>
+                        <div className="p-6 space-y-4 flex-1">
+                          <div className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
+                            <div className="flex items-center gap-4">
+                              <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
+                                <FileText className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-bold text-[#111827]">Report Review-1 & Activities</h4>
+                                <p className="text-xs font-semibold text-slate-500">Based on semester work</p>
+                              </div>
+                            </div>
+                            <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
+                              25 M
+                            </div>
+                          </div>
+                        </div>
+                        <div className="p-5 bg-[#0B2E26] text-white flex justify-between items-center">
+                          <span className="font-bold text-xs tracking-wide text-emerald-100/70 uppercase">Total Marks</span>
+                          <span className="text-lg font-bold">25</span>
+                        </div>
+                      </div>
+
+                      {/* End Semester Card */}
+                      <div className="bg-white rounded-[24px] border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 group flex flex-col">
+                        <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between">
+                          <h2 className="text-base font-bold text-[#111827]">End Semester Evaluation</h2>
+                          <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">Total: 25</span>
+                        </div>
+                        <div className="p-6 space-y-4 flex-1">
+                          <div className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
+                            <div className="flex items-center gap-4">
+                              <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
+                                <User className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-bold text-[#111827]">Presentation & Viva</h4>
+                              </div>
+                            </div>
+                            <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
+                              10 M
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
+                            <div className="flex items-center gap-4">
+                              <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
+                                <FileText className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-bold text-[#111827]">Final Report</h4>
+                              </div>
+                            </div>
+                            <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
+                              15 M
+                            </div>
+                          </div>
+                        </div>
+                        <div className="p-5 bg-[#0B2E26] text-white flex justify-between items-center">
+                          <span className="font-bold text-xs tracking-wide text-emerald-100/70 uppercase">Total Marks</span>
+                          <span className="text-lg font-bold">25</span>
+                        </div>
+                      </div>
+
+                    </div>
                   </div>
-                </div>
                 )}
 
 
@@ -1438,7 +1435,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                       <p className="text-xs text-emerald-600">You have completed all requirements for Capstone Phase 1.</p>
                     </div>
                     {!isSemesterCompleted ? (
-                      <button 
+                      <button
                         type="button"
                         className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
                         onClick={() => setIsSemesterCompleted(true)}
@@ -1446,7 +1443,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                         <CheckCircle2 className="w-5 h-5" /> Complete Phase 1 Submission
                       </button>
                     ) : (
-                      <button 
+                      <button
                         type="button"
                         disabled
                         className="px-6 py-3 bg-emerald-700/80 text-white/90 font-black text-sm rounded-xl transition-all flex items-center gap-2 cursor-default shadow-inner"
@@ -1501,7 +1498,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
             <div className="flex flex-wrap items-center gap-3">
               {userTeam && (
                 <>
-                  <button 
+                  <button
                     onClick={() => {
                       setProgressUpdateForm({
                         stage: userTeam.currentStage || 'Development',
@@ -1516,7 +1513,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                     <span>Update Stage & Progress</span>
                   </button>
 
-                  <button 
+                  <button
                     onClick={() => setShowReviewSubmitModal(true)}
                     className="px-5 py-3 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-extrabold text-xs rounded-2xl shadow-lg shadow-[#FF5F38]/25 transition-all flex items-center gap-2 cursor-pointer shrink-0"
                   >
@@ -1541,7 +1538,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
               </span>
             </div>
           )}
-          
+
           {/* List of Previous Submissions */}
           <div className="bg-white p-6 sm:p-8 rounded-[24px] border border-[#EADBD0] shadow-sm min-h-[50vh] flex flex-col">
             <h4 className="text-lg font-black text-[#111827] mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-[#EADBD0]/60">
@@ -1553,92 +1550,92 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
               )}
             </h4>
             {!userTeam ? (
-               <div className="flex-1 flex flex-col items-center justify-center text-slate-400 opacity-60 pb-10">
-                 <FileText className="w-16 h-16 mb-4" />
-                 <p className="font-bold">You must be in a team to submit reviews.</p>
-               </div>
+              <div className="flex-1 flex flex-col items-center justify-center text-slate-400 opacity-60 pb-10">
+                <FileText className="w-16 h-16 mb-4" />
+                <p className="font-bold">You must be in a team to submit reviews.</p>
+              </div>
             ) : data.projectDiary.filter(d => d.teamId === userTeam.id).length === 0 ? (
-               <div className="flex-1 flex flex-col items-center justify-center text-slate-400 opacity-80 pb-10 mt-8 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 p-10">
-                 <Clock className="w-12 h-12 mb-3 text-slate-300" />
-                 <h3 className="text-base font-black text-slate-500 mb-1">No Reviews Submitted</h3>
-                 <p className="text-xs font-medium text-slate-400 text-center max-w-xs">
-                   When you submit a review log, it will appear here for your mentor to evaluate and approve.
-                 </p>
-               </div>
+              <div className="flex-1 flex flex-col items-center justify-center text-slate-400 opacity-80 pb-10 mt-8 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 p-10">
+                <Clock className="w-12 h-12 mb-3 text-slate-300" />
+                <h3 className="text-base font-black text-slate-500 mb-1">No Reviews Submitted</h3>
+                <p className="text-xs font-medium text-slate-400 text-center max-w-xs">
+                  When you submit a review log, it will appear here for your mentor to evaluate and approve.
+                </p>
+              </div>
             ) : (
-               <div className="overflow-x-auto border border-[#EADBD0] rounded-2xl">
-                 <table className="w-full text-left text-sm border-collapse bg-white">
-                   <thead>
-                     <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-black text-[#111827] uppercase tracking-wider">
-                       <th className="py-3.5 px-4">Review #</th>
-                       <th className="py-3.5 px-4">Date</th>
-                       <th className="py-3.5 px-4">Stage</th>
-                       <th className="py-3.5 px-4">Work Completed & Demo</th>
-                       <th className="py-3.5 px-4">Attendance</th>
-                       <th className="py-3.5 px-4">Mentor Feedback</th>
-                       <th className="py-3.5 px-4 text-center">Status</th>
-                     </tr>
-                   </thead>
-                   <tbody className="divide-y divide-[#EADBD0]">
-                     {data.projectDiary.filter(d => d.teamId === userTeam.id).map((entry, idx) => (
-                       <tr key={entry.id} className="hover:bg-[#FAF2EC]/30 transition-colors">
-                         <td className="py-4 px-4 whitespace-nowrap">
-                           <span className="bg-[#111827] text-white text-xs font-bold px-3 py-1 rounded-full font-mono">
-                             {entry.reviewNumber || `Review ${String(idx + 1).padStart(2, '0')}`}
-                           </span>
-                         </td>
-                         <td className="py-4 px-4 whitespace-nowrap text-xs font-bold text-slate-600 font-mono">
-                           {entry.date}
-                         </td>
-                         <td className="py-4 px-4 whitespace-nowrap">
-                           <span className="text-xs font-bold text-slate-800 bg-[#FAF2EC] px-2.5 py-1 rounded-lg border border-[#EADBD0]">
-                             {entry.stage || 'Development'}
-                           </span>
-                         </td>
-                         <td className="py-4 px-4 text-xs text-slate-700 min-w-[200px] max-w-xs">
-                           <p className="font-semibold text-[#111827] line-clamp-2">{entry.workCompleted}</p>
-                           {entry.workDemonstrated && (
-                             <p className="text-[11px] text-slate-500 mt-1 italic line-clamp-1">Demo: {entry.workDemonstrated}</p>
-                           )}
-                         </td>
-                         <td className="py-4 px-4 whitespace-nowrap text-xs">
-                           <div className="flex flex-wrap gap-1 max-w-[160px]">
-                             {(userTeam.members || []).map(m => {
-                               const isPresent = (entry.studentsPresent || []).includes(m.name) || (entry.attendanceMap && entry.attendanceMap[m.name] === 'Present');
-                               return (
-                                 <span key={m.regNo} className={`text-[10px] px-2 py-0.5 rounded-md font-bold ${isPresent ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700 opacity-60'}`}>
-                                   {m.name.split(' ')[0]} ({isPresent ? 'P' : 'A'})
-                                 </span>
-                               );
-                             })}
-                           </div>
-                         </td>
-                         <td className="py-4 px-4 text-xs min-w-[180px] max-w-xs">
-                           {entry.mentorFeedback ? (
-                             <div className="bg-emerald-50/70 border border-emerald-200/60 p-2.5 rounded-xl text-slate-700 leading-snug">
-                               <span className="font-bold text-[#0B2E26] text-[10px] block mb-0.5">Mentor Feedback:</span>
-                               <span className="line-clamp-2 font-medium">{entry.mentorFeedback}</span>
-                             </div>
-                           ) : (
-                             <span className="text-slate-400 italic text-xs">Awaiting mentor review</span>
-                           )}
-                         </td>
-                         <td className="py-4 px-4 whitespace-nowrap text-center">
-                           {entry.status === 'Pending' ? (
-                             <span className="inline-flex items-center gap-1 text-xs bg-amber-100 text-amber-800 px-3 py-1 rounded-full font-bold">
-                               <Clock className="w-3 h-3" /> Pending
-                             </span>
-                           ) : (
-                             <span className="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full font-bold">
-                               <CheckCircle2 className="w-3 h-3" /> Approved
-                             </span>
-                           )}
-                         </td>
-                       </tr>
-                     ))}
-                   </tbody>
-                 </table>
-               </div>
+              <div className="overflow-x-auto border border-[#EADBD0] rounded-2xl">
+                <table className="w-full text-left text-sm border-collapse bg-white">
+                  <thead>
+                    <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-black text-[#111827] uppercase tracking-wider">
+                      <th className="py-3.5 px-4">Review #</th>
+                      <th className="py-3.5 px-4">Date</th>
+                      <th className="py-3.5 px-4">Stage</th>
+                      <th className="py-3.5 px-4">Work Completed & Demo</th>
+                      <th className="py-3.5 px-4">Attendance</th>
+                      <th className="py-3.5 px-4">Mentor Feedback</th>
+                      <th className="py-3.5 px-4 text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EADBD0]">
+                    {data.projectDiary.filter(d => d.teamId === userTeam.id).map((entry, idx) => (
+                      <tr key={entry.id} className="hover:bg-[#FAF2EC]/30 transition-colors">
+                        <td className="py-4 px-4 whitespace-nowrap">
+                          <span className="bg-[#111827] text-white text-xs font-bold px-3 py-1 rounded-full font-mono">
+                            {entry.reviewNumber || `Review ${String(idx + 1).padStart(2, '0')}`}
+                          </span>
+                        </td>
+                        <td className="py-4 px-4 whitespace-nowrap text-xs font-bold text-slate-600 font-mono">
+                          {entry.date}
+                        </td>
+                        <td className="py-4 px-4 whitespace-nowrap">
+                          <span className="text-xs font-bold text-slate-800 bg-[#FAF2EC] px-2.5 py-1 rounded-lg border border-[#EADBD0]">
+                            {entry.stage || 'Development'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-4 text-xs text-slate-700 min-w-[200px] max-w-xs">
+                          <p className="font-semibold text-[#111827] line-clamp-2">{entry.workCompleted}</p>
+                          {entry.workDemonstrated && (
+                            <p className="text-[11px] text-slate-500 mt-1 italic line-clamp-1">Demo: {entry.workDemonstrated}</p>
+                          )}
+                        </td>
+                        <td className="py-4 px-4 whitespace-nowrap text-xs">
+                          <div className="flex flex-wrap gap-1 max-w-[160px]">
+                            {(userTeam.members || []).map(m => {
+                              const isPresent = (entry.studentsPresent || []).includes(m.name) || (entry.attendanceMap && entry.attendanceMap[m.name] === 'Present');
+                              return (
+                                <span key={m.regNo} className={`text-[10px] px-2 py-0.5 rounded-md font-bold ${isPresent ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700 opacity-60'}`}>
+                                  {m.name.split(' ')[0]} ({isPresent ? 'P' : 'A'})
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </td>
+                        <td className="py-4 px-4 text-xs min-w-[180px] max-w-xs">
+                          {entry.mentorFeedback ? (
+                            <div className="bg-emerald-50/70 border border-emerald-200/60 p-2.5 rounded-xl text-slate-700 leading-snug">
+                              <span className="font-bold text-[#0B2E26] text-[10px] block mb-0.5">Mentor Feedback:</span>
+                              <span className="line-clamp-2 font-medium">{entry.mentorFeedback}</span>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400 italic text-xs">Awaiting mentor review</span>
+                          )}
+                        </td>
+                        <td className="py-4 px-4 whitespace-nowrap text-center">
+                          {entry.status === 'Pending' ? (
+                            <span className="inline-flex items-center gap-1 text-xs bg-amber-100 text-amber-800 px-3 py-1 rounded-full font-bold">
+                              <Clock className="w-3 h-3" /> Pending
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full font-bold">
+                              <CheckCircle2 className="w-3 h-3" /> Approved
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </div>
@@ -1658,26 +1655,26 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                 <X className="w-5 h-5" />
               </button>
             </div>
-            
+
             <form onSubmit={handleReviewSubmit} className="p-8 overflow-y-auto space-y-6 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Review Number</label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     placeholder="e.g. Review 01"
-                    value={reviewFormData.reviewNumber} 
-                    onChange={e => setReviewFormData({ ...reviewFormData, reviewNumber: e.target.value })} 
-                    className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#FF5F38]" 
+                    value={reviewFormData.reviewNumber}
+                    onChange={e => setReviewFormData({ ...reviewFormData, reviewNumber: e.target.value })}
+                    className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#FF5F38]"
                   />
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Review Date</label>
-                  <input type="date" required value={reviewFormData.date} onChange={e => setReviewFormData({...reviewFormData, date: e.target.value})} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold" />
+                  <input type="date" required value={reviewFormData.date} onChange={e => setReviewFormData({ ...reviewFormData, date: e.target.value })} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold" />
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Next Review Date</label>
-                  <input type="date" value={reviewFormData.nextReviewDate} onChange={e => setReviewFormData({...reviewFormData, nextReviewDate: e.target.value})} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold" />
+                  <input type="date" value={reviewFormData.nextReviewDate} onChange={e => setReviewFormData({ ...reviewFormData, nextReviewDate: e.target.value })} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold" />
                 </div>
               </div>
 
@@ -1693,8 +1690,8 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                           <div className="text-[10px] text-slate-500 font-mono">USN: {m.regNo}</div>
                         </div>
                         <div className="flex bg-white rounded-xl overflow-hidden border border-[#EADBD0] shadow-sm">
-                          <button type="button" onClick={() => setReviewFormData(prev => ({...prev, attendanceMap: {...prev.attendanceMap, [m.name]: 'Present'}}))} className={`px-3 py-1 text-xs font-bold transition ${status === 'Present' ? 'bg-[#0B2E26] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>Present</button>
-                          <button type="button" onClick={() => setReviewFormData(prev => ({...prev, attendanceMap: {...prev.attendanceMap, [m.name]: 'Absent'}}))} className={`px-3 py-1 text-xs font-bold transition ${status === 'Absent' ? 'bg-red-50 text-red-600' : 'text-slate-500 hover:bg-slate-50'}`}>Absent</button>
+                          <button type="button" onClick={() => setReviewFormData(prev => ({ ...prev, attendanceMap: { ...prev.attendanceMap, [m.name]: 'Present' } }))} className={`px-3 py-1 text-xs font-bold transition ${status === 'Present' ? 'bg-[#0B2E26] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>Present</button>
+                          <button type="button" onClick={() => setReviewFormData(prev => ({ ...prev, attendanceMap: { ...prev.attendanceMap, [m.name]: 'Absent' } }))} className={`px-3 py-1 text-xs font-bold transition ${status === 'Absent' ? 'bg-red-50 text-red-600' : 'text-slate-500 hover:bg-slate-50'}`}>Absent</button>
                         </div>
                       </div>
                     );
@@ -1705,17 +1702,17 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Work Completed Since Last Review</label>
-                  <textarea rows="3" required placeholder="Students completed database setup..." value={reviewFormData.workCompleted} onChange={e => setReviewFormData({...reviewFormData, workCompleted: e.target.value})} className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium"></textarea>
+                  <textarea rows="3" required placeholder="Students completed database setup..." value={reviewFormData.workCompleted} onChange={e => setReviewFormData({ ...reviewFormData, workCompleted: e.target.value })} className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium"></textarea>
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Work Demonstrated by Students</label>
-                  <textarea rows="3" placeholder="Demonstrated user login..." value={reviewFormData.workDemonstrated} onChange={e => setReviewFormData({...reviewFormData, workDemonstrated: e.target.value})} className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium"></textarea>
+                  <textarea rows="3" placeholder="Demonstrated user login..." value={reviewFormData.workDemonstrated} onChange={e => setReviewFormData({ ...reviewFormData, workDemonstrated: e.target.value })} className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium"></textarea>
                 </div>
               </div>
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Current Project Stage</label>
-                <select value={reviewFormData.stage} onChange={e => setReviewFormData({...reviewFormData, stage: e.target.value})} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-bold">
+                <select value={reviewFormData.stage} onChange={e => setReviewFormData({ ...reviewFormData, stage: e.target.value })} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-bold">
                   <option>Project Selection</option>
                   <option>Problem Identification</option>
                   <option>Research & SRS</option>
@@ -1751,7 +1748,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                   Request stage transition & milestone completion for mentor approval
                 </p>
               </div>
-              <button 
+              <button
                 onClick={() => setShowProgressUpdateModal(false)}
                 className="bg-white hover:bg-slate-100 p-2 rounded-2xl border border-[#EADBD0] text-slate-500 transition cursor-pointer"
               >
