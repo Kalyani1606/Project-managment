@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Home,
@@ -28,11 +28,17 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
   const { notifications, showToast } = useNotification();
   const router = useRouter();
 
+  const searchParams = useSearchParams();
   const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("dashboard");
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const profileDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Dynamically resolve active tab from URL query params
+  const rawTabParam = searchParams.get("tab") || "dashboard";
+  const activeTab = (rawTabParam === "projects" || rawTabParam === "history")
+    ? "evaluate"
+    : (rawTabParam === "notifications" ? "dashboard" : rawTabParam);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -63,21 +69,11 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [user, loading, router]);
 
-  // Detect active tab from URL for highlighting
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const tab = params.get("tab");
-      if (tab === "notifications") {
-        setNotificationDrawerOpen(true);
-        setActiveTab("dashboard");
-      } else if (tab === "projects" || tab === "history") {
-        setActiveTab("evaluate");
-      } else {
-        setActiveTab(tab || "dashboard");
-      }
+    if (rawTabParam === "notifications") {
+      setNotificationDrawerOpen(true);
     }
-  }, []);
+  }, [rawTabParam]);
 
   if (loading) {
     return (
@@ -269,37 +265,6 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
 
         {/* MAIN BODY CONTENT */}
         <main className="flex-1 w-full p-4 sm:p-8 relative">
-          
-          {/* DASHBOARD HERO BANNER (Matches Student Portal) */}
-          {activeTab === "dashboard" && (
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 shadow-md mb-8">
-              <div className="relative z-10 flex flex-col md:flex-row items-center justify-between">
-                <div className="space-y-4 max-w-lg">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-[#FF5F38]"></span>
-                    <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">Reviewer Portal</span>
-                  </div>
-                  <h1 className="text-4xl md:text-5xl font-black text-[#111827] tracking-tight">
-                    Welcome back,<br />
-                    <span className="text-[#FF5F38]">{(user?.name || 'Reviewer').split(' ')[0]}!</span>
-                  </h1>
-                  <p className="text-slate-600 font-medium text-sm sm:text-base leading-relaxed max-w-md">
-                    "Rigorous evaluation empowers student innovation. Keep reviewing!"
-                  </p>
-                </div>
-
-                <div className="hidden md:flex flex-shrink-0 relative">
-                  <div className="absolute inset-0 bg-[#FF5F38]/10 blur-3xl rounded-full" />
-                  <span className="text-[120px] filter drop-shadow-xl relative z-10 animate-[bounce_3s_infinite]">⚖️</span>
-                </div>
-              </div>
-              {/* Decorative background elements */}
-              <div className="absolute top-0 right-0 -mt-10 -mr-10 text-[180px] text-[#FF5F38]/5 transform rotate-12 blur-sm pointer-events-none">⚖️</div>
-              <div className="absolute bottom-10 left-1/2 w-4 h-4 rounded-full bg-[#FF5F38]/40" />
-              <div className="absolute top-10 right-1/4 w-3 h-3 rounded-full bg-[#FF5F38]/60" />
-            </div>
-          )}
-
           {children}
         </main>
       </div>
