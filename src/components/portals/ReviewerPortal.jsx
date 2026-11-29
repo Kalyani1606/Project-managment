@@ -949,17 +949,6 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
               </div>
             </div>
           </div>
-
-          {/* Bottom Back Button */}
-          <div className="pt-2 flex items-center justify-start">
-            <button
-              onClick={() => setSelectedSemester(null)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-[#FAF2EC] text-slate-700 hover:text-[#FF5F38] border border-[#EADBD0] transition shadow-2xs cursor-pointer font-bold text-xs group"
-            >
-              <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:-translate-x-0.5 transition-transform" />
-              <span>Back to Semesters</span>
-            </button>
-          </div>
         </div>
       );
     }
@@ -1221,28 +1210,6 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                   })}
                 </tbody>
               </table>
-            </div>
-
-            {/* Bottom Back Navigation */}
-            <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setSelectedReview(null)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-[#FAF2EC] text-slate-700 hover:text-[#FF5F38] border border-[#EADBD0] transition shadow-2xs cursor-pointer font-bold text-xs group"
-                >
-                  <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:-translate-x-0.5 transition-transform" />
-                  <span>Back to Review Phases</span>
-                </button>
-                <button
-                  onClick={() => { setSelectedSemester(null); setSelectedReview(null); }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FAF2EC] hover:bg-slate-100 text-slate-600 hover:text-[#111827] border border-[#EADBD0] transition font-bold text-xs cursor-pointer"
-                >
-                  <span>Back to Semesters</span>
-                </button>
-              </div>
-              <span className="text-xs text-slate-400 font-medium">
-                Showing {filteredSemesterProjects.length} of {currentSemesterAssignments.length} Teams
-              </span>
             </div>
           </div>
         )}

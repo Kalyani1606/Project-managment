@@ -1248,17 +1248,6 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     )}
                   </div>
                 )}
-
-                {/* Bottom Back Button */}
-                <div className="pt-4 flex items-center justify-start">
-                  <button
-                    onClick={() => setSelectedSemester(null)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] text-xs font-extrabold transition-all cursor-pointer group shadow-xs border border-[#EADBD0]"
-                  >
-                    <ChevronLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white group-hover:-translate-x-0.5 transition-all" />
-                    <span>Back to Semesters</span>
-                  </button>
-                </div>
               </div>
             </div>
           )}
