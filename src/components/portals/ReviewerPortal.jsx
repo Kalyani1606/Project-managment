@@ -1881,7 +1881,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
   // ═══════════════════════════════════════════════════════════════════════════
   const renderProjectDiaryModal = () => {
     if (!diaryModalTeam) return null;
-    const { project, team, teamId } = diaryModalTeam;
+    const { project, team, teamId, assignment } = diaryModalTeam;
     const members = team?.members || [];
     const guideName = project?.guideRequests?.[0]?.teacher?.user?.name || "Prof. Kalyani";
 
@@ -1974,9 +1974,9 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 </span>
               </div>
               <div>
-                <span className="text-[10px] font-bold uppercase text-slate-400 block">Team Name / Lead</span>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Team ID / Lead</span>
                 <span className="font-bold text-[#111827] text-xs mt-0.5 block">
-                  {getTeamId(assignment, idx) || "Team ID"} ({members[0]?.user?.name || "Lead"})
+                  {teamId || (assignment ? getTeamId(assignment, 0) : "Team ID")} ({members[0]?.user?.name || "Lead"})
                 </span>
               </div>
               <div>
