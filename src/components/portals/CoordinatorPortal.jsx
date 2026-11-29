@@ -3662,64 +3662,122 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                   </div>
                 </div>
 
-                {/* Reviewer Cards Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-4">
-                  {getReviewersForMarksSem(selectedMarksSem)
-                    .filter((rev) =>
-                      rev.name.toLowerCase().includes(marksReviewerSearch.toLowerCase()) ||
-                      rev.department.toLowerCase().includes(marksReviewerSearch.toLowerCase())
-                    )
-                    .map((rev) => (
-                      <div
-                        key={rev.id}
-                        onClick={() => {
-                          setSelectedMarksReviewer(rev);
-                          setSelectedMarksReviewPhase(null);
-                        }}
-                        className="bg-[#FAF2EC]/50 hover:bg-white border border-[#EADBD0] hover:border-[#FF5F38] rounded-2xl p-5 shadow-xs hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
-                      >
-                        <div>
-                          <div className="flex items-start justify-between gap-3 mb-3">
-                            <div className="flex items-center gap-3">
-                              <div className="w-11 h-11 rounded-2xl bg-[#FF5F38]/10 border border-[#FF5F38]/20 flex items-center justify-center text-lg font-black text-[#FF5F38] shrink-0 group-hover:scale-105 transition">
-                                👨‍🏫
-                              </div>
-                              <div>
-                                <h4 className="text-sm font-extrabold text-[#111827] group-hover:text-[#FF5F38] transition">
-                                  {rev.name}
-                                </h4>
-                                <p className="text-[11px] text-slate-500 font-medium">
+                {/* Reviewers Assigned Table */}
+                <div className="pt-4">
+                  <div className="overflow-hidden rounded-2xl border border-[#EADBD0] bg-white shadow-xs">
+                    <table className="w-full table-fixed text-left text-xs text-[#111827] border-collapse">
+                      <thead>
+                        <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
+                          <th className="py-3 px-4 w-[30%]">Faculty Reviewer</th>
+                          <th className="py-3 px-3 w-[15%]">Department</th>
+                          <th className="py-3 px-3 w-[15%]">Assigned Teams</th>
+                          <th className="py-3 px-3 w-[13%]">Review 1 Status</th>
+                          <th className="py-3 px-3 w-[13%]">Review 2 Status</th>
+                          <th className="py-3 px-4 w-[14%] text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#EADBD0]/60">
+                        {(() => {
+                          const filtered = getReviewersForMarksSem(selectedMarksSem).filter((rev) =>
+                            rev.name.toLowerCase().includes(marksReviewerSearch.toLowerCase()) ||
+                            rev.department.toLowerCase().includes(marksReviewerSearch.toLowerCase())
+                          );
+
+                          if (filtered.length === 0) {
+                            return (
+                              <tr>
+                                <td colSpan={6} className="py-12 text-center text-slate-400 font-medium">
+                                  <div className="flex flex-col items-center justify-center gap-2">
+                                    <Users className="w-8 h-8 text-slate-300" />
+                                    <p className="text-xs font-bold text-slate-600">No reviewers found</p>
+                                    <p className="text-[11px] text-slate-400">Try adjusting your search query</p>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          }
+
+                          return filtered.map((rev) => (
+                            <tr
+                              key={rev.id}
+                              onClick={() => {
+                                setSelectedMarksReviewer(rev);
+                                setSelectedMarksReviewPhase(null);
+                              }}
+                              className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                            >
+                              {/* Faculty Reviewer */}
+                              <td className="py-3.5 px-4">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div className="w-9 h-9 rounded-xl bg-[#0A1628] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-2xs group-hover:bg-[#FF5F38] transition-colors">
+                                    {rev.name?.charAt(0) || 'R'}
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="font-extrabold text-[#111827] text-xs truncate group-hover:text-[#FF5F38] transition-colors">
+                                      {rev.name}
+                                    </div>
+                                    <div className="text-[10px] text-slate-400 font-mono truncate">
+                                      {rev.email || `${rev.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@university.edu`}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+
+                              {/* Department */}
+                              <td className="py-3.5 px-3">
+                                <div className="text-xs text-slate-700 font-semibold truncate" title={rev.department}>
                                   {rev.department}
-                                </p>
-                              </div>
-                            </div>
-                            <span className="text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full shrink-0">
-                              {rev.semester}
-                            </span>
-                          </div>
+                                </div>
+                                <span className="inline-block mt-0.5 text-[9px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.2 rounded-full">
+                                  {rev.semester || selectedMarksSem}
+                                </span>
+                              </td>
 
-                          <div className="bg-white border border-[#EADBD0] rounded-xl p-3 space-y-1.5 my-3">
-                            <div className="flex justify-between items-center text-xs">
-                              <span className="text-slate-500">Assigned Teams:</span>
-                              <span className="font-mono font-bold text-[#111827]">{rev.assignedTeamsCount} Teams</span>
-                            </div>
-                            <div className="flex justify-between items-center text-xs">
-                              <span className="text-slate-500">Review 1 Status:</span>
-                              <span className="font-bold text-emerald-700">✓ Submitted</span>
-                            </div>
-                            <div className="flex justify-between items-center text-xs">
-                              <span className="text-slate-500">Review 2 Status:</span>
-                              <span className="font-bold text-emerald-700">✓ Submitted</span>
-                            </div>
-                          </div>
-                        </div>
+                              {/* Assigned Teams */}
+                              <td className="py-3.5 px-3">
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827] font-mono font-bold text-xs">
+                                  <Users className="w-3.5 h-3.5 text-[#FF5F38]" />
+                                  <span>{rev.assignedTeamsCount || 3} Teams</span>
+                                </div>
+                              </td>
 
-                        <div className="pt-2 flex items-center justify-between text-xs font-bold text-[#FF5F38] group-hover:translate-x-0.5 transition">
-                          <span>Select Reviewer & View Reviews</span>
-                          <ChevronRight className="w-4 h-4" />
-                        </div>
-                      </div>
-                    ))}
+                              {/* Review 1 Status */}
+                              <td className="py-3.5 px-3">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                  ✓ Submitted
+                                </span>
+                              </td>
+
+                              {/* Review 2 Status */}
+                              <td className="py-3.5 px-3">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                  ✓ Submitted
+                                </span>
+                              </td>
+
+                              {/* Actions */}
+                              <td className="py-3.5 px-4 text-right">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedMarksReviewer(rev);
+                                    setSelectedMarksReviewPhase(null);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#FAF2EC] hover:bg-[#FF5F38] text-slate-700 hover:text-white text-xs font-bold rounded-xl border border-[#EADBD0] hover:border-[#FF5F38] transition cursor-pointer shadow-2xs group-hover:border-[#FF5F38]"
+                                >
+                                  <span>Select & View</span>
+                                  <ChevronRight className="w-3.5 h-3.5 text-[#FF5F38] group-hover:text-white transition-colors" />
+                                </button>
+                              </td>
+                            </tr>
+                          ));
+                        })()}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             </div>
