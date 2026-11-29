@@ -62,12 +62,12 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     phone: user?.studentProfile?.phoneNumber || user?.phoneNumber || user?.phone || data.currentUser?.phone || data.studentProfile.phone || '',
     phoneNumber: user?.studentProfile?.phoneNumber || user?.phoneNumber || user?.phone || data.currentUser?.phone || data.studentProfile.phone || '',
   };
-  const userTeam = data.teams.find(t => 
-    (t.leaderEmail && profile.email && t.leaderEmail.toLowerCase() === profile.email.toLowerCase()) || 
+  const userTeam = data.teams.find(t =>
+    (t.leaderEmail && profile.email && t.leaderEmail.toLowerCase() === profile.email.toLowerCase()) ||
     (t.members && profile.email && t.members.some(m => m.email && m.email.toLowerCase() === profile.email.toLowerCase()))
   );
 
-  const pendingInvitations = (data.teams || []).filter(t => 
+  const pendingInvitations = (data.teams || []).filter(t =>
     t.invitations?.some(inv => inv.email && profile.email && inv.email.toLowerCase() === profile.email.toLowerCase() && inv.status === 'Pending')
   );
 
@@ -846,995 +846,1008 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                     )}
                   </div>
 
-                  {!userTeam ? (
-                    <div className="space-y-4 pt-2">
-                      {pendingInvitations.length > 0 && (
-                        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
-                          <div className="flex items-center gap-2 text-amber-800 font-bold text-xs uppercase tracking-wider">
-                            <Mail className="w-4 h-4 text-amber-600" />
-                            Pending Team Invitations ({pendingInvitations.length})
-                          </div>
-                          <p className="text-xs text-slate-600">
-                            You have been invited to join the following team(s). You can accept an invitation to join, or create your own team below.
-                          </p>
-                          <div className="space-y-2">
-                            {pendingInvitations.map(invTeam => (
-                              <div key={invTeam.id} className="bg-white p-3 rounded-xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-                                <div>
-                                  <div className="text-xs font-mono font-bold text-[#FF5F38]">{invTeam.id}</div>
-                                  <div className="text-sm font-bold text-[#111827]">{invTeam.name}</div>
-                                  <div className="text-xs text-slate-500">Leader: {invTeam.leaderEmail}</div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => respondToInvitation(invTeam.id, profile.email, 'Accepted')}
-                                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
-                                  >
-                                    <Check className="w-3.5 h-3.5" /> Accept
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => respondToInvitation(invTeam.id, profile.email, 'Rejected')}
-                                    className="px-3 py-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-bold text-xs rounded-xl transition-colors cursor-pointer"
-                                  >
-                                    Decline
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
 
-                      <div className="p-5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-3">
-                        <div>
-                          <h4 className="text-sm font-bold text-[#111827]">Create a New Project Team</h4>
-                          <p className="text-xs text-slate-500 mt-0.5">
-                            You are not currently part of any team. Enter your desired team name below to create a team as Team Leader, or ask your leader to invite your email (<span className="font-mono text-[#FF5F38]">{profile.email}</span>).
-                          </p>
-                        </div>
-                        <form onSubmit={handleCreateTeamSubmit} className="flex flex-col sm:flex-row gap-3 max-w-lg">
-                          <input
-                            type="text"
-                            placeholder="Enter Team Name (e.g. CodeCrafters Alpha)"
-                            className="flex-1 px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
-                            value={newTeamName}
-                            onChange={(e) => setNewTeamName(e.target.value)}
-                            required
-                          />
-                          <button type="submit" className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap">
-                            Create Team
-                          </button>
-                        </form>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                          <div className="text-xs text-[#FF5F38] font-mono font-bold">Team ID: {userTeam.id}</div>
-                          <div className="text-base font-bold text-[#111827]">{userTeam.name}</div>
-                          <div className="text-xs text-slate-500">Leader: {userTeam.leaderEmail}</div>
-                        </div>
-
-                        <form onSubmit={handleInviteSubmit} className="flex items-center gap-2">
-                          <input
-                            type="email"
-                            placeholder="teammate@university.edu"
-                            className="px-3 py-2 bg-white border border-[#EADBD0] rounded-xl text-xs text-[#111827] focus:outline-none focus:border-[#FF5F38] placeholder-slate-400 w-52 sm:w-60 shadow-xs"
-                            value={inviteEmail}
-                            onChange={(e) => setInviteEmail(e.target.value)}
-                            required
-                          />
-                          <button type="submit" className="px-4 py-2 bg-[#0B2E26] hover:bg-[#071f1a] text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5">
-                            <Send className="w-3.5 h-3.5" /> Send Invite
-                          </button>
-                        </form>
-                      </div>
-
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs border-collapse">
-                          <thead>
-                            <tr className="border-b border-[#EADBD0] text-slate-500">
-                              <th className="py-2 px-3">Student Name</th>
-                              <th className="py-2 px-3">Email Address</th>
-                              <th className="py-2 px-3">Mobile Number</th>
-                              <th className="py-2 px-3">Register No</th>
-                              <th className="py-2 px-3">Role</th>
-                              <th className="py-2 px-3">Invitation Status</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100">
-                            {userTeam.members.map((m, idx) => (
-                              <tr key={idx}>
-                                <td className="py-2.5 px-3 font-bold text-[#111827]">{m.name}</td>
-                                <td className="py-2.5 px-3 text-slate-600">{m.email}</td>
-                                <td className="py-2.5 px-3 font-mono text-slate-700 font-semibold">
-                                  <div className="flex items-center gap-1.5">
-                                    <Phone className="w-3 h-3 text-[#FF5F38]" />
-                                    <span>{m.phoneNumber || m.phone || "+91 97410 65839"}</span>
+                    {!userTeam ? (
+                      <div className="space-y-4 pt-2">
+                        {pendingInvitations.length > 0 && (
+                          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+                            <div className="flex items-center gap-2 text-amber-800 font-bold text-xs uppercase tracking-wider">
+                              <Mail className="w-4 h-4 text-amber-600" />
+                              Pending Team Invitations ({pendingInvitations.length})
+                            </div>
+                            <p className="text-xs text-slate-600">
+                              You have been invited to join the following team(s). You can accept an invitation to join, or create your own team below.
+                            </p>
+                            <div className="space-y-2">
+                              {pendingInvitations.map(invTeam => (
+                                <div key={invTeam.id} className="bg-white p-3 rounded-xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                                  <div>
+                                    <div className="text-xs font-mono font-bold text-[#FF5F38]">{invTeam.id}</div>
+                                    <div className="text-sm font-bold text-[#111827]">{invTeam.name}</div>
+                                    <div className="text-xs text-slate-500">Leader: {invTeam.leaderEmail}</div>
                                   </div>
-                                </td>
-                                <td className="py-2.5 px-3 font-mono text-slate-500">{m.regNo || m.rollNumber || "—"}</td>
-                                <td className="py-2.5 px-3 font-semibold text-[#FF5F38]">{m.role}</td>
-                                <td className="py-2.5 px-3">
-                                  <span className="badge badge-success font-mono">Accepted ✅</span>
-                                </td>
-                              </tr>
-                            ))}
-
-                            {userTeam.invitations?.map((inv, idx) => (
-                              <tr key={idx} className="bg-amber-50/50">
-                                <td className="py-2.5 px-3 text-slate-500">Invited Member</td>
-                                <td className="py-2.5 px-3 text-amber-800 font-mono">{inv.email}</td>
-                                <td className="py-2.5 px-3 text-slate-400">Pending</td>
-                                <td className="py-2.5 px-3 font-mono text-slate-400">—</td>
-                                <td className="py-2.5 px-3 font-semibold text-slate-500">Team Member</td>
-                                <td className="py-2.5 px-3 flex items-center gap-2">
-                                  <span className="badge badge-warning">Pending Invite ⏳</span>
-                                  <button
-                                    onClick={() => respondToInvitation(userTeam.id, inv.email, 'Accepted')}
-                                    className="p-1 rounded bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
-                                    title="Simulate Accept"
-                                  >
-                                    <Check className="w-3 h-3" />
-                                  </button>
-                                  <button
-                                    onClick={() => respondToInvitation(userTeam.id, inv.email, 'Rejected')}
-                                    className="p-1 rounded bg-rose-100 text-rose-700 hover:bg-rose-200"
-                                    title="Simulate Reject"
-                                  >
-                                    <X className="w-3 h-3" />
-                                  </button>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-
-                    </div>
-                  )}
-                </div>
-                )}
-
-                {/* STEP 3 */}
-                    {(activeSection === 'all' || activeSection === 'mentor') && (
-                      <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
-                        <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">
-                              3
-                            </div>
-                            <div>
-                              <h3 className="text-sm font-bold text-[#111827]">Step 3: Select Faculty Mentor 👨‍🏫</h3>
-                              <p className="text-xs text-slate-500">Enter the name or email of your desired faculty mentor</p>
-                            </div>
-                          </div>
-
-                          {userTeam?.mentorStatus === 'Accepted' ? (
-                            <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
-                              <Check className="w-3.5 h-3.5" /> Mentor Accepted
-                            </span>
-                          ) : userTeam?.mentorStatus === 'Pending' ? (
-                            <span className="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
-                              <Clock className="w-3.5 h-3.5" /> Request Pending
-                            </span>
-                          ) : null}
-                        </div>
-
-                        {userTeam?.mentorName && (
-                          <div className="p-3 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0] text-xs flex items-center justify-between">
-                            <div>
-                              <span className="font-bold text-slate-700">Selected Mentor:</span>{" "}
-                              <span className="font-bold text-[#111827]">{userTeam.mentorName}</span>
-                              {userTeam.mentorEmail && <span className="text-slate-500 ml-1 font-mono">({userTeam.mentorEmail})</span>}
-                            </div>
-                            <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-md ${userTeam.mentorStatus === 'Accepted' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
-                              }`}>
-                              {userTeam.mentorStatus || 'Pending'}
-                            </span>
-                          </div>
-                        )}
-
-                        <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                          <input
-                            type="text"
-                            placeholder="e.g. amanrjain@gcu.edu.in or Dr. Sarah Jenkins"
-                            value={mentorInputText}
-                            onChange={(e) => setMentorInputText(e.target.value)}
-                            className="flex-1 px-4 py-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const val = mentorInputText.trim() || userTeam?.mentorEmail || userTeam?.mentorName;
-                              if (!val) {
-                                alert("Please enter a mentor name or email address.");
-                                return;
-                              }
-                              if (!userTeam) {
-                                alert("Please create or join a team first!");
-                                return;
-                              }
-                              selectMentor(userTeam.id, val);
-                              setMentorRequestStatus(`Supervision request successfully sent to ${val}!`);
-                              setTimeout(() => setMentorRequestStatus(''), 5000);
-                            }}
-                            className="px-6 py-3 bg-[#0B2E26] hover:bg-[#0B2E26]/90 text-white font-bold text-sm rounded-xl transition-colors whitespace-nowrap cursor-pointer shadow-sm"
-                          >
-                            Send Request
-                          </button>
-                        </div>
-
-                        {mentorRequestStatus && (
-                          <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl animate-in fade-in">
-                            ✓ {mentorRequestStatus}
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    {/* STEP 4 & 5 */}
-                    {(activeSection === 'all' || activeSection === 'domain') && (
-                      <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
-                        <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-xs">
-                              4
-                            </div>
-                            <div>
-                              <h3 className="text-sm font-bold text-[#111827]">Step 4: Domain Selection 💡</h3>
-                            </div>
-                          </div>
-                        </div>
-
-                        <form onSubmit={handleDomainTopicSubmit} className="space-y-5 pt-2">
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                            <div>
-                              <label className="text-[13px] font-bold text-[#111827] mb-2 block tracking-tight">Project Domain</label>
-                              <select
-                                className="w-full px-4 py-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all cursor-pointer"
-                                value={domain}
-                                onChange={(e) => setDomain(e.target.value)}
-                              >
-                                <option value="Artificial Intelligence">Artificial Intelligence</option>
-                                <option value="Machine Learning">Machine Learning</option>
-                                <option value="Web Development">Web Development</option>
-                                <option value="Cybersecurity">Cybersecurity</option>
-                                <option value="IoT">IoT (Internet of Things)</option>
-                                <option value="Cloud Computing">Cloud Computing</option>
-                                <option value="Data Science">Data Science</option>
-                                <option value="Others">Others</option>
-                              </select>
-                              {domain === 'Others' && (
-                                <input
-                                  type="text"
-                                  placeholder="Type your custom domain..."
-                                  className="w-full px-4 py-3 mt-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all"
-                                  value={customDomain}
-                                  onChange={(e) => setCustomDomain(e.target.value)}
-                                  required
-                                />
-                              )}
-                            </div>
-
-                            <div>
-                              <label className="text-[13px] font-bold text-[#111827] mb-2 block tracking-tight">Proposed Project Title</label>
-                              <input
-                                type="text"
-                                className="w-full px-4 py-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all placeholder-slate-400"
-                                placeholder="e.g. Intelligent Auto-Scaler"
-                                value={projectTitle}
-                                onChange={(e) => setProjectTitle(e.target.value)}
-                                required
-                              />
-                            </div>
-                          </div>
-
-
-
-                          <div className="flex items-center justify-end gap-4 pt-3">
-                            {saveStatus === 'success' && <span className="text-[13px] font-bold text-emerald-600 animate-pulse">✓ Saved Successfully!</span>}
-                            {saveStatus === 'error' && <span className="text-[13px] font-bold text-rose-500">Error: Create a Team first!</span>}
-                            <button type="button" onClick={handleDomainTopicSubmit} className="px-8 py-4 bg-[#FF5F38] hover:bg-[#E54D26] hover:-translate-y-0.5 hover:shadow-lg text-white font-black text-[15px] tracking-wide rounded-2xl shadow-md transition-all flex items-center gap-2.5 cursor-pointer">
-                              <Save className="w-5 h-5" />
-                              Save Domain & Topic Details
-                            </button>
-                          </div>
-                        </form>
-                      </div>
-                    )}
-
-                    {/* STEP 6 */}
-                    {(activeSection === 'all' || activeSection === 'papers') && (
-                      <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
-                        <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
-                              5
-                            </div>
-                            <div>
-                              <h3 className="text-sm font-bold text-[#111827]">Step 5: Research Paper Literature Survey 📚</h3>
-                              <p className="text-xs text-slate-500">Upload all the five research papers</p>
-                            </div>
-                          </div>
-
-                          <span className="badge badge-primary font-mono">
-                            {userTeam?.researchPapers?.length || 0} / 5 Papers Added
-                          </span>
-                        </div>
-
-                        {(userTeam?.researchPapers?.length || 0) < 5 ? (
-                          <div className="p-6 rounded-[24px] bg-[#FFF8F4] border border-[#FADCC7]/60 shadow-sm mt-4">
-                            <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-[#FADCC7] rounded-2xl bg-white hover:bg-slate-50 transition-all cursor-pointer relative">
-                              <input
-                                type="file"
-                                multiple
-                                accept="application/pdf"
-                                onChange={handleUploadFile}
-                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                              />
-                              <div className="w-12 h-12 bg-rose-100 text-rose-500 rounded-full flex items-center justify-center mb-3">
-                                <FileText className="w-6 h-6" />
-                              </div>
-                              <h4 className="text-[15px] font-black text-[#D94625] uppercase tracking-wide">
-                                Upload Research Papers
-                              </h4>
-                              <p className="text-xs text-slate-500 font-semibold mt-1">Drag and drop or click to upload 5 PDFs</p>
-                            </div>
-
-                            {uploadedFiles.length > 0 && (
-                              <div className="mt-5 space-y-3">
-                                {uploadedFiles.map((file, idx) => (
-                                  <div key={idx} className="flex items-center justify-between p-3 bg-white border border-[#FADCC7] rounded-xl shadow-sm">
-                                    <div className="flex items-center gap-3">
-                                      <FileText className="w-4 h-4 text-slate-400" />
-                                      <span className="text-sm font-semibold text-slate-700 truncate max-w-[200px] sm:max-w-md">{file.name}</span>
-                                    </div>
-                                    <button onClick={() => removeUploadedFile(idx)} className="text-rose-400 hover:text-rose-600">
-                                      <X className="w-4 h-4" />
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => respondToInvitation(invTeam.id, profile.email, 'Accepted')}
+                                      className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <Check className="w-3.5 h-3.5" /> Accept
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => respondToInvitation(invTeam.id, profile.email, 'Rejected')}
+                                      className="px-3 py-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                                    >
+                                      Decline
                                     </button>
                                   </div>
-                                ))}
-                              </div>
-                            )}
-
-                            <div className="flex justify-end pt-5">
-                              <button
-                                onClick={handleExtractDetails}
-                                disabled={uploadedFiles.length < 5 || isExtracting}
-                                className="px-8 py-3.5 bg-[#FF5F38] disabled:bg-[#FADCC7] disabled:cursor-not-allowed hover:bg-[#E54D26] text-white font-black text-[14px] tracking-wide rounded-2xl shadow-md transition-all flex items-center gap-2"
-                              >
-                                {isExtracting ? (
-                                  <>
-                                    <Sparkles className="w-5 h-5 animate-pulse" />
-                                    Extracting AI Details...
-                                  </>
-                                ) : (
-                                  <>
-                                    <Sparkles className="w-5 h-5" />
-                                    Extract Details
-                                  </>
-                                )}
-                              </button>
+                                </div>
+                              ))}
                             </div>
                           </div>
-                        ) : (
-                          <div className="p-4 px-5 rounded-2xl bg-emerald-50 border border-emerald-200 shadow-sm mt-4 flex items-center justify-between">
-                            <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
-                                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                              </div>
-                              <div>
-                                <p className="font-black text-sm text-emerald-900 tracking-wide uppercase">Literature Survey Completed</p>
-                                <p className="text-[13px] font-medium text-emerald-700 mt-0.5">All 5 research papers extracted successfully.</p>
-                              </div>
-                            </div>
-                            <button
-                              onClick={() => clearResearchPapers(userTeam.id)}
-                              className="px-4 py-2 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[13px] rounded-xl transition-colors shrink-0"
-                            >
-                              Clear Papers
+                        )}
+
+                        <div className="p-5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-3">
+                          <div>
+                            <h4 className="text-sm font-bold text-[#111827]">Create a New Project Team</h4>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              You are not currently part of any team. Enter your desired team name below to create a team as Team Leader, or ask your leader to invite your email (<span className="font-mono text-[#FF5F38]">{profile.email}</span>).
+                            </p>
+                          </div>
+                          <form onSubmit={handleCreateTeamSubmit} className="flex flex-col sm:flex-row gap-3 max-w-lg">
+                            <input
+                              type="text"
+                              placeholder="Enter Team Name (e.g. CodeCrafters Alpha)"
+                              className="flex-1 px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
+                              value={newTeamName}
+                              onChange={(e) => setNewTeamName(e.target.value)}
+                              required
+                            />
+                            <button type="submit" className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap">
+                              Create Team
                             </button>
-                          </div>
-                        )}
-
-                        {userTeam?.researchPapers?.length > 0 && (
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs border-collapse mt-4">
-                              <thead>
-                                <tr className="border-b border-[#EADBD0] text-slate-500">
-                                  <th className="py-2 px-2">No.</th>
-                                  <th className="py-2 px-3">Paper Title</th>
-                                  <th className="py-2 px-3">Author(s)</th>
-                                  <th className="py-2 px-3">Publication / Journal</th>
-                                  <th className="py-2 px-2">Year</th>
-                                  <th className="py-2 px-2 text-right">Action</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-slate-100">
-                                {userTeam?.researchPapers?.map((p, idx) => (
-                                  <tr key={idx}>
-                                    <td className="py-2 px-2 font-mono font-bold text-[#FF5F38]">{idx + 1}</td>
-                                    <td className="py-2 px-3 font-semibold text-[#111827]">{p.title}</td>
-                                    <td className="py-2 px-3 text-slate-700">{p.authors}</td>
-                                    <td className="py-2 px-3 text-slate-500">{p.publication}</td>
-                                    <td className="py-2 px-2 font-mono text-slate-600">{p.year}</td>
-                                    <td className="py-2 px-2 text-right">
-                                      {userTeam.basePaper?.id === p.id ? (
-                                        <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-100 text-emerald-700 font-bold text-xs rounded-full">
-                                          <CheckCircle2 className="w-3.5 h-3.5" /> Base Paper
-                                        </span>
-                                      ) : (
-                                        <button
-                                          onClick={() => setBasePaper(userTeam.id, p.id)}
-                                          className="px-3 py-1 bg-slate-100 hover:bg-[#FF5F38] text-slate-600 hover:text-white font-bold text-xs rounded-full transition-colors"
-                                        >
-                                          Select
-                                        </button>
-                                      )}
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        )}
-
-                      </div>
-                    )}
-
-                    {/* Final Submit Button */}
-                    {userTeam && (
-                      <div className="flex justify-end pt-4 mt-8 pb-4">
-                        <button
-                          onClick={() => setIsSemesterCompleted(true)}
-                          className="px-8 py-3.5 bg-[#0B2E26] hover:bg-[#071f1a] text-white font-black text-sm tracking-wide rounded-full shadow-lg hover:shadow-xl transition-all flex items-center gap-2 cursor-pointer"
-                        >
-                          <CheckCircle2 className="w-5 h-5" />
-                          Complete & Submit Details
-                        </button>
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {/* MARKS DISPLAY */}
-                {(activeSection === 'all' || activeSection === 'reports') && (
-                  <div className="space-y-6">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-lg font-bold text-[#111827]">Capstone Phase 1 Evaluation</h2>
-                      <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#FEECE5] text-[#D94625] text-xs font-bold rounded-full">
-                        <Info className="w-3.5 h-3.5" /> 2-Credit Subject
-                      </div>
-                    </div>
-
-                    {/* Visual Summary */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="bg-white p-5 rounded-[24px] border border-[#EADBD0] shadow-sm flex items-center justify-between hover:border-[#FF5F38]/50 transition-all">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] text-[#FF5F38] flex items-center justify-center border border-[#FADCC7]">
-                            <Target className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <p className="text-xs font-bold text-slate-500 uppercase">CIA Evaluation</p>
-                            <p className="text-xl font-bold text-[#111827]">25 <span className="text-sm font-medium text-slate-500">Marks</span></p>
-                          </div>
+                          </form>
                         </div>
                       </div>
-                      <div className="bg-white p-5 rounded-[24px] border border-[#EADBD0] shadow-sm flex items-center justify-between hover:border-[#FF5F38]/50 transition-all">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] text-[#FF5F38] flex items-center justify-center border border-[#FADCC7]">
-                            <Target className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <p className="text-xs font-bold text-slate-500 uppercase">End Semester Evaluation</p>
-                            <p className="text-xl font-bold text-[#111827]">25 <span className="text-sm font-medium text-slate-500">Marks</span></p>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="bg-[#FF5F38] p-5 rounded-[24px] shadow-md flex items-center justify-between relative overflow-hidden">
-                        <div className="absolute -right-4 -bottom-4 opacity-10">
-                          <Award className="w-24 h-24 text-white" />
-                        </div>
-                        <div className="flex items-center gap-3 relative z-10">
-                          <div className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="6" /><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" /></svg>
-                          </div>
-                          <div>
-                            <p className="text-xs font-bold text-white/90 uppercase">Total Evaluation</p>
-                            <p className="text-2xl font-bold text-white">50 <span className="text-sm font-medium text-white/80">Marks</span></p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Main Review Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-
-                      {/* CIA Card */}
-                      <div className="bg-white rounded-[24px] border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 group flex flex-col">
-                        <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between">
-                          <h2 className="text-base font-bold text-[#111827]">CIA Evaluation</h2>
-                          <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">Total: 25</span>
-                        </div>
-                        <div className="p-6 space-y-4 flex-1">
-                          <div className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
-                            <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
-                                <FileText className="w-5 h-5" />
-                              </div>
-                              <div>
-                                <h4 className="text-sm font-bold text-[#111827]">Report Review-1 & Activities</h4>
-                                <p className="text-xs font-semibold text-slate-500">Based on semester work</p>
-                              </div>
-                            </div>
-                            <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
-                              25 M
-                            </div>
-                          </div>
-                        </div>
-                        <div className="p-5 bg-[#0B2E26] text-white flex justify-between items-center">
-                          <span className="font-bold text-xs tracking-wide text-emerald-100/70 uppercase">Total Marks</span>
-                          <span className="text-lg font-bold">25</span>
-                        </div>
-                      </div>
-
-                      {/* End Semester Card */}
-                      <div className="bg-white rounded-[24px] border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 group flex flex-col">
-                        <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between">
-                          <h2 className="text-base font-bold text-[#111827]">End Semester Evaluation</h2>
-                          <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">Total: 25</span>
-                        </div>
-                        <div className="p-6 space-y-4 flex-1">
-                          <div className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
-                            <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
-                                <User className="w-5 h-5" />
-                              </div>
-                              <div>
-                                <h4 className="text-sm font-bold text-[#111827]">Presentation & Viva</h4>
-                              </div>
-                            </div>
-                            <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
-                              10 M
-                            </div>
-                          </div>
-                          <div className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
-                            <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
-                                <FileText className="w-5 h-5" />
-                              </div>
-                              <div>
-                                <h4 className="text-sm font-bold text-[#111827]">Final Report</h4>
-                              </div>
-                            </div>
-                            <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
-                              15 M
-                            </div>
-                          </div>
-                        </div>
-                        <div className="p-5 bg-[#0B2E26] text-white flex justify-between items-center">
-                          <span className="font-bold text-xs tracking-wide text-emerald-100/70 uppercase">Total Marks</span>
-                          <span className="text-lg font-bold">25</span>
-                        </div>
-                      </div>
-
-                    </div>
-                  </div>
-                )}
-
-
-                {/* SEMESTER COMPLETE BUTTON */}
-                {activeSection === 'all' && progressPercentage === 100 && (
-                  <div className="p-6 mt-6 rounded-3xl border border-emerald-200 bg-emerald-50 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div>
-                      <h3 className="text-lg font-bold text-emerald-800">Ready to Submit?</h3>
-                      <p className="text-xs text-emerald-600">You have completed all requirements for Capstone Phase 1.</p>
-                    </div>
-                    {!isSemesterCompleted ? (
-                      <button
-                        type="button"
-                        className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
-                        onClick={() => setIsSemesterCompleted(true)}
-                      >
-                        <CheckCircle2 className="w-5 h-5" /> Complete Phase 1 Submission
-                      </button>
                     ) : (
-                      <button
-                        type="button"
-                        disabled
-                        className="px-6 py-3 bg-emerald-700/80 text-white/90 font-black text-sm rounded-xl transition-all flex items-center gap-2 cursor-default shadow-inner"
-                      >
-                        <CheckCircle2 className="w-5 h-5" /> Completed Successfully
-                      </button>
-                    )}
-                  </div>
-                )}
+                      <div className="space-y-4">
+                        <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div>
+                            <div className="text-xs text-[#FF5F38] font-mono font-bold">Team ID: {userTeam.id}</div>
+                            <div className="text-base font-bold text-[#111827]">{userTeam.name}</div>
+                            <div className="text-xs text-slate-500">Leader: {userTeam.leaderEmail}</div>
+                          </div>
 
-                {/* MARKS DISPLAY */}
+                          <form onSubmit={handleInviteSubmit} className="flex items-center gap-2">
+                            <input
+                              type="email"
+                              placeholder="teammate@university.edu"
+                              className="px-3 py-2 bg-white border border-[#EADBD0] rounded-xl text-xs text-[#111827] focus:outline-none focus:border-[#FF5F38] placeholder-slate-400 w-52 sm:w-60 shadow-xs"
+                              value={inviteEmail}
+                              onChange={(e) => setInviteEmail(e.target.value)}
+                              required
+                            />
+                            <button type="submit" className="px-4 py-2 bg-[#0B2E26] hover:bg-[#071f1a] text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5">
+                              <Send className="w-3.5 h-3.5" /> Send Invite
+                            </button>
+                          </form>
+                        </div>
 
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-xs border-collapse">
+                            <thead>
+                              <tr className="border-b border-[#EADBD0] text-slate-500">
+                                <th className="py-2 px-3">Student Name</th>
+                                <th className="py-2 px-3">Email Address</th>
+                                <th className="py-2 px-3">Mobile Number</th>
+                                <th className="py-2 px-3">Register No</th>
+                                <th className="py-2 px-3">Role</th>
+                                <th className="py-2 px-3">Invitation Status</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {userTeam.members.map((m, idx) => (
+                                <tr key={idx}>
+                                  <td className="py-2.5 px-3 font-bold text-[#111827]">{m.name}</td>
+                                  <td className="py-2.5 px-3 text-slate-600">{m.email}</td>
+                                  <td className="py-2.5 px-3 font-mono text-slate-700 font-semibold">
+                                    <div className="flex items-center gap-1.5">
+                                      <Phone className="w-3 h-3 text-[#FF5F38]" />
+                                      <span>{m.phoneNumber || m.phone || "+91 97410 65839"}</span>
+                                    </div>
+                                  </td>
+                                  <td className="py-2.5 px-3 font-mono text-slate-500">{m.regNo || m.rollNumber || "—"}</td>
+                                  <td className="py-2.5 px-3 font-semibold text-[#FF5F38]">{m.role}</td>
+                                  <td className="py-2.5 px-3">
+                                    <span className="badge badge-success font-mono">Accepted ✅</span>
+                                  </td>
+                                </tr>
+                              ))}
+
+                        {userTeam.invitations?.map((inv, idx) => (
+                          <tr key={idx} className="bg-amber-50/50">
+                            <td className="py-2.5 px-3 text-slate-500">Invited Member</td>
+                            <td className="py-2.5 px-3 text-amber-800 font-mono">{inv.email}</td>
+                            <td className="py-2.5 px-3 text-slate-400">Pending</td>
+                            <td className="py-2.5 px-3 text-slate-500">Member</td>
+                            <td className="py-2.5 px-3 flex items-center gap-2">
+                              <span className="badge badge-warning">Pending Invite ⏳</span>
+                              <button
+                                onClick={() => respondToInvitation(userTeam.id, inv.email, 'Accepted')}
+                                className="p-1 rounded bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
+                                title="Simulate Accept"
+                              >
+                                <Check className="w-3 h-3" />
+                              </button>
+                              <button
+                                onClick={() => respondToInvitation(userTeam.id, inv.email, 'Rejected')}
+                                className="p-1 rounded bg-rose-100 text-rose-700 hover:bg-rose-200"
+                                title="Simulate Reject"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                              </table>
               </div>
-            </div>
-          ) : selectedSemester === 'Capstone Phase 2' ? (
-            <SeventhSemesterReview userTeam={userTeam} />
-          ) : selectedSemester === 'Capstone Phase 3' ? (
-            <EighthSemesterReview userTeam={userTeam} />
-          ) : (
-            <div className="bg-white border border-[#EADBD0] shadow-sm p-12 text-center rounded-3xl border border-[#EADBD0] bg-white text-slate-500">
-              <Clock className="w-12 h-12 mx-auto mb-3 text-[#FF5F38] opacity-50" />
-              <h3 className="text-lg font-bold text-[#111827] mb-1">{selectedSemester} Upcoming</h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Tasks for {selectedSemester} will unlock automatically upon completion of Capstone Phase 1 work.
-              </p>
+
             </div>
           )}
-
         </div>
       )}
 
-      {/* ==================== C. PROJECT REVIEWS TAB ==================== */}
-      {activeTab === 'reviews' && (
-        <div className="space-y-6 animate-fadeIn">
-          {/* Subtle Banner */}
-          <div className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#FFDAC5] via-[#FFF3EB] to-[#FFECD9] border border-[#FF5F38]/30 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
-            <div className="flex items-center gap-5">
-              <div className="w-14 h-14 rounded-2xl bg-[#FF5F38] text-white flex items-center justify-center font-black shrink-0 shadow-md shadow-[#FF5F38]/20">
-                <FileText className="w-7 h-7" />
+      {/* STEP 3 */}
+      {(activeSection === 'all' || activeSection === 'mentor') && (
+        <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
+          <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">
+                3
               </div>
               <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="w-2 h-2 rounded-full bg-[#FF5F38]"></span>
-                  <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">Project Records</span>
-                </div>
-                <h3 className="text-2xl font-black text-[#111827] tracking-tight">Project Review Logs</h3>
-                <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1 max-w-md leading-relaxed">
-                  Submit detailed progress reports to your mentor and maintain an official tracking history.
-                </p>
+                <h3 className="text-sm font-bold text-[#111827]">Step 3: Select Faculty Mentor 👨‍🏫</h3>
+                <p className="text-xs text-slate-500">Enter the name or email of your desired faculty mentor</p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              {userTeam && (
-                <>
-                  <button
-                    onClick={() => {
-                      setProgressUpdateForm({
-                        stage: userTeam.currentStage || 'Development',
-                        progress: userTeam.progress || 50,
-                        notes: ''
-                      });
-                      setShowProgressUpdateModal(true);
-                    }}
-                    className="px-5 py-3 bg-[#0B2E26] hover:bg-[#071f1a] text-white font-extrabold text-xs rounded-2xl shadow-md transition-all flex items-center gap-2 cursor-pointer shrink-0"
-                  >
-                    <Target className="w-4 h-4 text-[#FF5F38]" />
-                    <span>Update Stage & Progress</span>
-                  </button>
 
-                  <button
-                    onClick={() => setShowReviewSubmitModal(true)}
-                    className="px-5 py-3 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-extrabold text-xs rounded-2xl shadow-lg shadow-[#FF5F38]/25 transition-all flex items-center gap-2 cursor-pointer shrink-0"
-                  >
-                    + Submit Review Log
-                  </button>
-                </>
-              )}
-            </div>
+            {userTeam?.mentorStatus === 'Accepted' ? (
+              <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                <Check className="w-3.5 h-3.5" /> Mentor Accepted
+              </span>
+            ) : userTeam?.mentorStatus === 'Pending' ? (
+              <span className="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5" /> Request Pending
+              </span>
+            ) : null}
           </div>
 
-          {/* Pending Progress Notification Banner */}
-          {userTeam?.pendingProgressUpdate?.status === 'Pending' && (
-            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-3 text-xs font-bold text-amber-900">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping" />
-                <span>
-                  Stage & Progress update to <strong>"{userTeam.pendingProgressUpdate.stage} ({userTeam.pendingProgressUpdate.progress}%)"</strong> submitted — Awaiting faculty mentor evaluation and approval.
-                </span>
+          {userTeam?.mentorName && (
+            <div className="p-3 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0] text-xs flex items-center justify-between">
+              <div>
+                <span className="font-bold text-slate-700">Selected Mentor:</span>{" "}
+                <span className="font-bold text-[#111827]">{userTeam.mentorName}</span>
+                {userTeam.mentorEmail && <span className="text-slate-500 ml-1 font-mono">({userTeam.mentorEmail})</span>}
               </div>
-              <span className="font-mono text-[11px] text-amber-700 font-normal">
-                Submitted {userTeam.pendingProgressUpdate.submittedAt}
+              <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-md ${userTeam.mentorStatus === 'Accepted' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                }`}>
+                {userTeam.mentorStatus || 'Pending'}
               </span>
             </div>
           )}
 
-          {/* List of Previous Submissions */}
-          <div className="bg-white p-6 sm:p-8 rounded-[24px] border border-[#EADBD0] shadow-sm min-h-[50vh] flex flex-col">
-            <h4 className="text-lg font-black text-[#111827] mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-[#EADBD0]/60">
-              <span>Your Submitted Reviews</span>
-              {userTeam && (
-                <span className="text-xs font-mono font-bold bg-[#FAF2EC] px-3 py-1 rounded-xl text-[#FF5F38] border border-[#EADBD0] w-fit">
-                  {userTeam.name} ({userTeam.id})
-                </span>
-              )}
-            </h4>
-            {!userTeam ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-slate-400 opacity-60 pb-10">
-                <FileText className="w-16 h-16 mb-4" />
-                <p className="font-bold">You must be in a team to submit reviews.</p>
-              </div>
-            ) : data.projectDiary.filter(d => d.teamId === userTeam.id).length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-slate-400 opacity-80 pb-10 mt-8 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 p-10">
-                <Clock className="w-12 h-12 mb-3 text-slate-300" />
-                <h3 className="text-base font-black text-slate-500 mb-1">No Reviews Submitted</h3>
-                <p className="text-xs font-medium text-slate-400 text-center max-w-xs">
-                  When you submit a review log, it will appear here for your mentor to evaluate and approve.
-                </p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto border border-[#EADBD0] rounded-2xl">
-                <table className="w-full text-left text-sm border-collapse bg-white">
-                  <thead>
-                    <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-black text-[#111827] uppercase tracking-wider">
-                      <th className="py-3.5 px-4">Review #</th>
-                      <th className="py-3.5 px-4">Date</th>
-                      <th className="py-3.5 px-4">Stage</th>
-                      <th className="py-3.5 px-4">Work Completed & Demo</th>
-                      <th className="py-3.5 px-4">Attendance</th>
-                      <th className="py-3.5 px-4">Mentor Feedback</th>
-                      <th className="py-3.5 px-4 text-center">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EADBD0]">
-                    {data.projectDiary.filter(d => d.teamId === userTeam.id).map((entry, idx) => (
-                      <tr key={entry.id} className="hover:bg-[#FAF2EC]/30 transition-colors">
-                        <td className="py-4 px-4 whitespace-nowrap">
-                          <span className="bg-[#111827] text-white text-xs font-bold px-3 py-1 rounded-full font-mono">
-                            {entry.reviewNumber || `Review ${String(idx + 1).padStart(2, '0')}`}
-                          </span>
-                        </td>
-                        <td className="py-4 px-4 whitespace-nowrap text-xs font-bold text-slate-600 font-mono">
-                          {entry.date}
-                        </td>
-                        <td className="py-4 px-4 whitespace-nowrap">
-                          <span className="text-xs font-bold text-slate-800 bg-[#FAF2EC] px-2.5 py-1 rounded-lg border border-[#EADBD0]">
-                            {entry.stage || 'Development'}
-                          </span>
-                        </td>
-                        <td className="py-4 px-4 text-xs text-slate-700 min-w-[200px] max-w-xs">
-                          <p className="font-semibold text-[#111827] line-clamp-2">{entry.workCompleted}</p>
-                          {entry.workDemonstrated && (
-                            <p className="text-[11px] text-slate-500 mt-1 italic line-clamp-1">Demo: {entry.workDemonstrated}</p>
-                          )}
-                        </td>
-                        <td className="py-4 px-4 whitespace-nowrap text-xs">
-                          <div className="flex flex-wrap gap-1 max-w-[160px]">
-                            {(userTeam.members || []).map(m => {
-                              const isPresent = (entry.studentsPresent || []).includes(m.name) || (entry.attendanceMap && entry.attendanceMap[m.name] === 'Present');
-                              return (
-                                <span key={m.regNo} className={`text-[10px] px-2 py-0.5 rounded-md font-bold ${isPresent ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700 opacity-60'}`}>
-                                  {m.name.split(' ')[0]} ({isPresent ? 'P' : 'A'})
-                                </span>
-                              );
-                            })}
-                          </div>
-                        </td>
-                        <td className="py-4 px-4 text-xs min-w-[180px] max-w-xs">
-                          {entry.mentorFeedback ? (
-                            <div className="bg-emerald-50/70 border border-emerald-200/60 p-2.5 rounded-xl text-slate-700 leading-snug">
-                              <span className="font-bold text-[#0B2E26] text-[10px] block mb-0.5">Mentor Feedback:</span>
-                              <span className="line-clamp-2 font-medium">{entry.mentorFeedback}</span>
-                            </div>
-                          ) : (
-                            <span className="text-slate-400 italic text-xs">Awaiting mentor review</span>
-                          )}
-                        </td>
-                        <td className="py-4 px-4 whitespace-nowrap text-center">
-                          {entry.status === 'Pending' ? (
-                            <span className="inline-flex items-center gap-1 text-xs bg-amber-100 text-amber-800 px-3 py-1 rounded-full font-bold">
-                              <Clock className="w-3 h-3" /> Pending
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full font-bold">
-                              <CheckCircle2 className="w-3 h-3" /> Approved
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+          <div className="flex flex-col sm:flex-row gap-3 pt-1">
+            <input
+              type="text"
+              placeholder="e.g. amanrjain@gcu.edu.in or Dr. Sarah Jenkins"
+              value={mentorInputText}
+              onChange={(e) => setMentorInputText(e.target.value)}
+              className="flex-1 px-4 py-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const val = mentorInputText.trim() || userTeam?.mentorEmail || userTeam?.mentorName;
+                if (!val) {
+                  alert("Please enter a mentor name or email address.");
+                  return;
+                }
+                if (!userTeam) {
+                  alert("Please create or join a team first!");
+                  return;
+                }
+                selectMentor(userTeam.id, val);
+                setMentorRequestStatus(`Supervision request successfully sent to ${val}!`);
+                setTimeout(() => setMentorRequestStatus(''), 5000);
+              }}
+              className="px-6 py-3 bg-[#0B2E26] hover:bg-[#0B2E26]/90 text-white font-bold text-sm rounded-xl transition-colors whitespace-nowrap cursor-pointer shadow-sm"
+            >
+              Send Request
+            </button>
           </div>
+
+          {mentorRequestStatus && (
+            <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl animate-in fade-in">
+              ✓ {mentorRequestStatus}
+            </p>
+          )}
         </div>
       )}
 
-      {showReviewSubmitModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl">
-          <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-4xl overflow-hidden border border-[#EADBD0] animate-fade-in flex flex-col max-h-[90vh]">
-            <div className="bg-white px-8 py-5 flex items-center justify-between border-b border-[#EADBD0]">
-              <div>
-                <h2 className="text-xl font-black text-[#111827]">
-                  New Official Project Review Entry — {userTeam?.name}
-                </h2>
-                <p className="text-xs text-slate-500 mt-1 font-medium">Record review date, attendance, work completed & demonstrated progress for mentor approval</p>
+      {/* STEP 4 & 5 */}
+      {(activeSection === 'all' || activeSection === 'domain') && (
+        <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
+          <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-xs">
+                4
               </div>
-              <button onClick={() => setShowReviewSubmitModal(false)} className="bg-slate-100 hover:bg-slate-200 p-2 rounded-full text-slate-500 transition">
-                <X className="w-5 h-5" />
-              </button>
+              <div>
+                <h3 className="text-sm font-bold text-[#111827]">Step 4: Domain Selection 💡</h3>
+              </div>
             </div>
+          </div>
 
-            <form onSubmit={handleReviewSubmit} className="p-8 overflow-y-auto space-y-6 text-sm">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Review Number</label>
+          <form onSubmit={handleDomainTopicSubmit} className="space-y-5 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label className="text-[13px] font-bold text-[#111827] mb-2 block tracking-tight">Project Domain</label>
+                <select
+                  className="w-full px-4 py-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all cursor-pointer"
+                  value={domain}
+                  onChange={(e) => setDomain(e.target.value)}
+                >
+                  <option value="Artificial Intelligence">Artificial Intelligence</option>
+                  <option value="Machine Learning">Machine Learning</option>
+                  <option value="Web Development">Web Development</option>
+                  <option value="Cybersecurity">Cybersecurity</option>
+                  <option value="IoT">IoT (Internet of Things)</option>
+                  <option value="Cloud Computing">Cloud Computing</option>
+                  <option value="Data Science">Data Science</option>
+                  <option value="Others">Others</option>
+                </select>
+                {domain === 'Others' && (
                   <input
                     type="text"
-                    placeholder="e.g. Review 01"
-                    value={reviewFormData.reviewNumber}
-                    onChange={e => setReviewFormData({ ...reviewFormData, reviewNumber: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#FF5F38]"
+                    placeholder="Type your custom domain..."
+                    className="w-full px-4 py-3 mt-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all"
+                    value={customDomain}
+                    onChange={(e) => setCustomDomain(e.target.value)}
+                    required
                   />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Review Date</label>
-                  <input type="date" required value={reviewFormData.date} onChange={e => setReviewFormData({ ...reviewFormData, date: e.target.value })} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold" />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Next Review Date</label>
-                  <input type="date" value={reviewFormData.nextReviewDate} onChange={e => setReviewFormData({ ...reviewFormData, nextReviewDate: e.target.value })} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold" />
-                </div>
+                )}
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-2">Record Student Attendance</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {(userTeam?.members || []).map(m => {
-                    const status = reviewFormData.attendanceMap[m.name] || 'Absent';
-                    return (
-                      <div key={m.regNo} className="bg-[#FAF2EC] p-3 rounded-2xl border border-[#EADBD0] flex items-center justify-between">
-                        <div>
-                          <div className="font-bold text-sm text-[#111827]">{m.name}</div>
-                          <div className="text-[10px] text-slate-500 font-mono">USN: {m.regNo}</div>
-                        </div>
-                        <div className="flex bg-white rounded-xl overflow-hidden border border-[#EADBD0] shadow-sm">
-                          <button type="button" onClick={() => setReviewFormData(prev => ({ ...prev, attendanceMap: { ...prev.attendanceMap, [m.name]: 'Present' } }))} className={`px-3 py-1 text-xs font-bold transition ${status === 'Present' ? 'bg-[#0B2E26] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>Present</button>
-                          <button type="button" onClick={() => setReviewFormData(prev => ({ ...prev, attendanceMap: { ...prev.attendanceMap, [m.name]: 'Absent' } }))} className={`px-3 py-1 text-xs font-bold transition ${status === 'Absent' ? 'bg-red-50 text-red-600' : 'text-slate-500 hover:bg-slate-50'}`}>Absent</button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                <label className="text-[13px] font-bold text-[#111827] mb-2 block tracking-tight">Proposed Project Title</label>
+                <input
+                  type="text"
+                  className="w-full px-4 py-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all placeholder-slate-400"
+                  placeholder="e.g. Intelligent Auto-Scaler"
+                  value={projectTitle}
+                  onChange={(e) => setProjectTitle(e.target.value)}
+                  required
+                />
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Work Completed Since Last Review</label>
-                  <textarea rows="3" required placeholder="Students completed database setup..." value={reviewFormData.workCompleted} onChange={e => setReviewFormData({ ...reviewFormData, workCompleted: e.target.value })} className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium"></textarea>
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Work Demonstrated by Students</label>
-                  <textarea rows="3" placeholder="Demonstrated user login..." value={reviewFormData.workDemonstrated} onChange={e => setReviewFormData({ ...reviewFormData, workDemonstrated: e.target.value })} className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium"></textarea>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Current Project Stage</label>
-                <select value={reviewFormData.stage} onChange={e => setReviewFormData({ ...reviewFormData, stage: e.target.value })} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-bold">
-                  <option>Project Selection</option>
-                  <option>Problem Identification</option>
-                  <option>Research & SRS</option>
-                  <option>Planning & Architecture</option>
-                  <option>Design & Prototype</option>
-                  <option>Development</option>
-                  <option>Testing & QA</option>
-                  <option>Documentation</option>
-                  <option>Final Presentation</option>
-                  <option>Final Submission</option>
-                </select>
-              </div>
-
-              <div className="pt-4 border-t border-[#EADBD0] flex justify-end gap-3">
-                <button type="button" onClick={() => setShowReviewSubmitModal(false)} className="px-6 py-2.5 rounded-xl border border-[#EADBD0] text-slate-600 font-bold hover:bg-slate-100 cursor-pointer text-sm">Cancel</button>
-                <button type="submit" className="px-6 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-sm font-extrabold shadow-md cursor-pointer rounded-xl">Submit Review Entry</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: UPDATE STAGE & PROGRESS */}
-      {showProgressUpdateModal && userTeam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl">
-          <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-lg overflow-hidden border border-[#EADBD0] animate-fade-in flex flex-col">
-            <div className="bg-[#FAF2EC] px-6 py-5 flex items-center justify-between border-b border-[#EADBD0]">
-              <div>
-                <h3 className="text-base font-black text-[#111827]">
-                  Submit Stage & Progress Update
-                </h3>
-                <p className="text-xs text-slate-500 font-medium mt-0.5">
-                  Request stage transition & milestone completion for mentor approval
-                </p>
-              </div>
-              <button
-                onClick={() => setShowProgressUpdateModal(false)}
-                className="bg-white hover:bg-slate-100 p-2 rounded-2xl border border-[#EADBD0] text-slate-500 transition cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
             </div>
 
-            <form onSubmit={handleProgressUpdateSubmit} className="p-6 space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Target Project Lifecycle Stage</label>
-                <select
-                  value={progressUpdateForm.stage}
-                  onChange={e => setProgressUpdateForm({ ...progressUpdateForm, stage: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-bold text-[#111827]"
-                >
-                  {[
-                    'Project Selection',
-                    'Problem Identification',
-                    'Research & SRS',
-                    'Planning & Architecture',
-                    'Design & Prototype',
-                    'Development',
-                    'Testing & QA',
-                    'Documentation',
-                    'Final Presentation',
-                    'Final Submission'
-                  ].map(stg => (
-                    <option key={stg} value={stg}>{stg}</option>
-                  ))}
-                </select>
-                <span className="text-[10px] text-slate-400 mt-1 block">
-                  Current Approved: <strong>{userTeam.currentStage || 'Development'}</strong>
-                </span>
-              </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="font-bold text-slate-700">Completion Percentage</label>
-                  <span className="font-mono font-black text-sm text-[#FF5F38]">{progressUpdateForm.progress}%</span>
-                </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="5"
-                  value={progressUpdateForm.progress}
-                  onChange={e => setProgressUpdateForm({ ...progressUpdateForm, progress: e.target.value })}
-                  className="w-full accent-[#FF5F38] cursor-pointer"
-                />
-              </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Work Done & Deliverable Justification</label>
-                <textarea
-                  rows={3}
-                  required
-                  placeholder="Describe the modules completed, code commits, tests passed, or reports prepared for this milestone..."
-                  value={progressUpdateForm.notes}
-                  onChange={e => setProgressUpdateForm({ ...progressUpdateForm, notes: e.target.value })}
-                  className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium focus:outline-none focus:border-[#FF5F38]"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-[#EADBD0] flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowProgressUpdateModal(false)}
-                  className="px-5 py-2.5 rounded-xl border border-[#EADBD0] text-slate-600 font-bold hover:bg-slate-100 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-extrabold shadow-md cursor-pointer rounded-xl"
-                >
-                  Submit for Approval
-                </button>
-              </div>
-            </form>
-          </div>
+            <div className="flex items-center justify-end gap-4 pt-3">
+              {saveStatus === 'success' && <span className="text-[13px] font-bold text-emerald-600 animate-pulse">✓ Saved Successfully!</span>}
+              {saveStatus === 'error' && <span className="text-[13px] font-bold text-rose-500">Error: Create a Team first!</span>}
+              <button type="button" onClick={handleDomainTopicSubmit} className="px-8 py-4 bg-[#FF5F38] hover:bg-[#E54D26] hover:-translate-y-0.5 hover:shadow-lg text-white font-black text-[15px] tracking-wide rounded-2xl shadow-md transition-all flex items-center gap-2.5 cursor-pointer">
+                <Save className="w-5 h-5" />
+                Save Domain & Topic Details
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
-      {showEReportModal && (
-        <EReportView team={userTeam} onClose={() => setShowEReportModal(false)} />
+      {/* STEP 6 */}
+      {(activeSection === 'all' || activeSection === 'papers') && (
+        <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
+          <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                5
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-[#111827]">Step 5: Research Paper Literature Survey 📚</h3>
+                <p className="text-xs text-slate-500">Upload all the five research papers</p>
+              </div>
+            </div>
+
+            <span className="badge badge-primary font-mono">
+              {userTeam?.researchPapers?.length || 0} / 5 Papers Added
+            </span>
+          </div>
+
+          {(userTeam?.researchPapers?.length || 0) < 5 ? (
+            <div className="p-6 rounded-[24px] bg-[#FFF8F4] border border-[#FADCC7]/60 shadow-sm mt-4">
+              <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-[#FADCC7] rounded-2xl bg-white hover:bg-slate-50 transition-all cursor-pointer relative">
+                <input
+                  type="file"
+                  multiple
+                  accept="application/pdf"
+                  onChange={handleUploadFile}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                />
+                <div className="w-12 h-12 bg-rose-100 text-rose-500 rounded-full flex items-center justify-center mb-3">
+                  <FileText className="w-6 h-6" />
+                </div>
+                <h4 className="text-[15px] font-black text-[#D94625] uppercase tracking-wide">
+                  Upload Research Papers
+                </h4>
+                <p className="text-xs text-slate-500 font-semibold mt-1">Drag and drop or click to upload 5 PDFs</p>
+              </div>
+
+              {uploadedFiles.length > 0 && (
+                <div className="mt-5 space-y-3">
+                  {uploadedFiles.map((file, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-3 bg-white border border-[#FADCC7] rounded-xl shadow-sm">
+                      <div className="flex items-center gap-3">
+                        <FileText className="w-4 h-4 text-slate-400" />
+                        <span className="text-sm font-semibold text-slate-700 truncate max-w-[200px] sm:max-w-md">{file.name}</span>
+                      </div>
+                      <button onClick={() => removeUploadedFile(idx)} className="text-rose-400 hover:text-rose-600">
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex justify-end pt-5">
+                <button
+                  onClick={handleExtractDetails}
+                  disabled={uploadedFiles.length < 5 || isExtracting}
+                  className="px-8 py-3.5 bg-[#FF5F38] disabled:bg-[#FADCC7] disabled:cursor-not-allowed hover:bg-[#E54D26] text-white font-black text-[14px] tracking-wide rounded-2xl shadow-md transition-all flex items-center gap-2"
+                >
+                  {isExtracting ? (
+                    <>
+                      <Sparkles className="w-5 h-5 animate-pulse" />
+                      Extracting AI Details...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-5 h-5" />
+                      Extract Details
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="p-4 px-5 rounded-2xl bg-emerald-50 border border-emerald-200 shadow-sm mt-4 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                </div>
+                <div>
+                  <p className="font-black text-sm text-emerald-900 tracking-wide uppercase">Literature Survey Completed</p>
+                  <p className="text-[13px] font-medium text-emerald-700 mt-0.5">All 5 research papers extracted successfully.</p>
+                </div>
+              </div>
+              <button
+                onClick={() => clearResearchPapers(userTeam.id)}
+                className="px-4 py-2 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[13px] rounded-xl transition-colors shrink-0"
+              >
+                Clear Papers
+              </button>
+            </div>
+          )}
+
+          {userTeam?.researchPapers?.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse mt-4">
+                <thead>
+                  <tr className="border-b border-[#EADBD0] text-slate-500">
+                    <th className="py-2 px-2">No.</th>
+                    <th className="py-2 px-3">Paper Title</th>
+                    <th className="py-2 px-3">Author(s)</th>
+                    <th className="py-2 px-3">Publication / Journal</th>
+                    <th className="py-2 px-2">Year</th>
+                    <th className="py-2 px-2 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {userTeam?.researchPapers?.map((p, idx) => (
+                    <tr key={idx}>
+                      <td className="py-2 px-2 font-mono font-bold text-[#FF5F38]">{idx + 1}</td>
+                      <td className="py-2 px-3 font-semibold text-[#111827]">{p.title}</td>
+                      <td className="py-2 px-3 text-slate-700">{p.authors}</td>
+                      <td className="py-2 px-3 text-slate-500">{p.publication}</td>
+                      <td className="py-2 px-2 font-mono text-slate-600">{p.year}</td>
+                      <td className="py-2 px-2 text-right">
+                        {userTeam.basePaper?.id === p.id ? (
+                          <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-100 text-emerald-700 font-bold text-xs rounded-full">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Base Paper
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() => setBasePaper(userTeam.id, p.id)}
+                            className="px-3 py-1 bg-slate-100 hover:bg-[#FF5F38] text-slate-600 hover:text-white font-bold text-xs rounded-full transition-colors"
+                          >
+                            Select
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+        </div>
+      )}
+
+      {/* Final Submit Button */}
+      {userTeam && (
+        <div className="flex justify-end pt-4 mt-8 pb-4">
+          <button
+            onClick={() => setIsSemesterCompleted(true)}
+            className="px-8 py-3.5 bg-[#0B2E26] hover:bg-[#071f1a] text-white font-black text-sm tracking-wide rounded-full shadow-lg hover:shadow-xl transition-all flex items-center gap-2 cursor-pointer"
+          >
+            <CheckCircle2 className="w-5 h-5" />
+            Complete & Submit Details
+          </button>
+        </div>
+      )}
+    </>
+  )
+}
+
+{/* MARKS DISPLAY */ }
+{
+  (activeSection === 'all' || activeSection === 'reports') && (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold text-[#111827]">Capstone Phase 1 Evaluation</h2>
+        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#FEECE5] text-[#D94625] text-xs font-bold rounded-full">
+          <Info className="w-3.5 h-3.5" /> 2-Credit Subject
+        </div>
+      </div>
+
+      {/* Visual Summary */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-white p-5 rounded-[24px] border border-[#EADBD0] shadow-sm flex items-center justify-between hover:border-[#FF5F38]/50 transition-all">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] text-[#FF5F38] flex items-center justify-center border border-[#FADCC7]">
+              <Target className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-500 uppercase">CIA Evaluation</p>
+              <p className="text-xl font-bold text-[#111827]">25 <span className="text-sm font-medium text-slate-500">Marks</span></p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white p-5 rounded-[24px] border border-[#EADBD0] shadow-sm flex items-center justify-between hover:border-[#FF5F38]/50 transition-all">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] text-[#FF5F38] flex items-center justify-center border border-[#FADCC7]">
+              <Target className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-500 uppercase">End Semester Evaluation</p>
+              <p className="text-xl font-bold text-[#111827]">25 <span className="text-sm font-medium text-slate-500">Marks</span></p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-[#FF5F38] p-5 rounded-[24px] shadow-md flex items-center justify-between relative overflow-hidden">
+          <div className="absolute -right-4 -bottom-4 opacity-10">
+            <Award className="w-24 h-24 text-white" />
+          </div>
+          <div className="flex items-center gap-3 relative z-10">
+            <div className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="6" /><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" /></svg>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-white/90 uppercase">Total Evaluation</p>
+              <p className="text-2xl font-bold text-white">50 <span className="text-sm font-medium text-white/80">Marks</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Review Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+        {/* CIA Card */}
+        <div className="bg-white rounded-[24px] border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 group flex flex-col">
+          <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between">
+            <h2 className="text-base font-bold text-[#111827]">CIA Evaluation</h2>
+            <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">Total: 25</span>
+          </div>
+          <div className="p-6 space-y-4 flex-1">
+            <div className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-[#111827]">Report Review-1 & Activities</h4>
+                  <p className="text-xs font-semibold text-slate-500">Based on semester work</p>
+                </div>
+              </div>
+              <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
+                25 M
+              </div>
+            </div>
+          </div>
+          <div className="p-5 bg-[#0B2E26] text-white flex justify-between items-center">
+            <span className="font-bold text-xs tracking-wide text-emerald-100/70 uppercase">Total Marks</span>
+            <span className="text-lg font-bold">25</span>
+          </div>
+        </div>
+
+        {/* End Semester Card */}
+        <div className="bg-white rounded-[24px] border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 group flex flex-col">
+          <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between">
+            <h2 className="text-base font-bold text-[#111827]">End Semester Evaluation</h2>
+            <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">Total: 25</span>
+          </div>
+          <div className="p-6 space-y-4 flex-1">
+            <div className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
+                  <User className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-[#111827]">Presentation & Viva</h4>
+                </div>
+              </div>
+              <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
+                10 M
+              </div>
+            </div>
+            <div className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-[#111827]">Final Report</h4>
+                </div>
+              </div>
+              <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
+                15 M
+              </div>
+            </div>
+          </div>
+          <div className="p-5 bg-[#0B2E26] text-white flex justify-between items-center">
+            <span className="font-bold text-xs tracking-wide text-emerald-100/70 uppercase">Total Marks</span>
+            <span className="text-lg font-bold">25</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  )
+}
+
+
+{/* SEMESTER COMPLETE BUTTON */ }
+{
+  activeSection === 'all' && progressPercentage === 100 && (
+    <div className="p-6 mt-6 rounded-3xl border border-emerald-200 bg-emerald-50 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div>
+        <h3 className="text-lg font-bold text-emerald-800">Ready to Submit?</h3>
+        <p className="text-xs text-emerald-600">You have completed all requirements for Capstone Phase 1.</p>
+      </div>
+      {!isSemesterCompleted ? (
+        <button
+          type="button"
+          className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
+          onClick={() => setIsSemesterCompleted(true)}
+        >
+          <CheckCircle2 className="w-5 h-5" /> Complete Phase 1 Submission
+        </button>
+      ) : (
+        <button
+          type="button"
+          disabled
+          className="px-6 py-3 bg-emerald-700/80 text-white/90 font-black text-sm rounded-xl transition-all flex items-center gap-2 cursor-default shadow-inner"
+        >
+          <CheckCircle2 className="w-5 h-5" /> Completed Successfully
+        </button>
       )}
     </div>
+  )
+}
+
+{/* MARKS DISPLAY */ }
+
+              </div >
+            </div >
+          ) : selectedSemester === 'Capstone Phase 2' ? (
+  <SeventhSemesterReview userTeam={userTeam} />
+) : selectedSemester === 'Capstone Phase 3' ? (
+  <EighthSemesterReview userTeam={userTeam} />
+) : (
+  <div className="bg-white border border-[#EADBD0] shadow-sm p-12 text-center rounded-3xl border border-[#EADBD0] bg-white text-slate-500">
+    <Clock className="w-12 h-12 mx-auto mb-3 text-[#FF5F38] opacity-50" />
+    <h3 className="text-lg font-bold text-[#111827] mb-1">{selectedSemester} Upcoming</h3>
+    <p className="text-xs text-slate-500 max-w-md mx-auto">
+      Tasks for {selectedSemester} will unlock automatically upon completion of Capstone Phase 1 work.
+    </p>
+  </div>
+)}
+
+        </div >
+      )}
+
+{/* ==================== C. PROJECT REVIEWS TAB ==================== */ }
+{
+  activeTab === 'reviews' && (
+    <div className="space-y-6 animate-fadeIn">
+      {/* Subtle Banner */}
+      <div className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#FFDAC5] via-[#FFF3EB] to-[#FFECD9] border border-[#FF5F38]/30 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
+        <div className="flex items-center gap-5">
+          <div className="w-14 h-14 rounded-2xl bg-[#FF5F38] text-white flex items-center justify-center font-black shrink-0 shadow-md shadow-[#FF5F38]/20">
+            <FileText className="w-7 h-7" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="w-2 h-2 rounded-full bg-[#FF5F38]"></span>
+              <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">Project Records</span>
+            </div>
+            <h3 className="text-2xl font-black text-[#111827] tracking-tight">Project Review Logs</h3>
+            <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1 max-w-md leading-relaxed">
+              Submit detailed progress reports to your mentor and maintain an official tracking history.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {userTeam && (
+            <>
+              <button
+                onClick={() => {
+                  setProgressUpdateForm({
+                    stage: userTeam.currentStage || 'Development',
+                    progress: userTeam.progress || 50,
+                    notes: ''
+                  });
+                  setShowProgressUpdateModal(true);
+                }}
+                className="px-5 py-3 bg-[#0B2E26] hover:bg-[#071f1a] text-white font-extrabold text-xs rounded-2xl shadow-md transition-all flex items-center gap-2 cursor-pointer shrink-0"
+              >
+                <Target className="w-4 h-4 text-[#FF5F38]" />
+                <span>Update Stage & Progress</span>
+              </button>
+
+              <button
+                onClick={() => setShowReviewSubmitModal(true)}
+                className="px-5 py-3 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-extrabold text-xs rounded-2xl shadow-lg shadow-[#FF5F38]/25 transition-all flex items-center gap-2 cursor-pointer shrink-0"
+              >
+                + Submit Review Log
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Pending Progress Notification Banner */}
+      {userTeam?.pendingProgressUpdate?.status === 'Pending' && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-3 text-xs font-bold text-amber-900">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping" />
+            <span>
+              Stage & Progress update to <strong>"{userTeam.pendingProgressUpdate.stage} ({userTeam.pendingProgressUpdate.progress}%)"</strong> submitted — Awaiting faculty mentor evaluation and approval.
+            </span>
+          </div>
+          <span className="font-mono text-[11px] text-amber-700 font-normal">
+            Submitted {userTeam.pendingProgressUpdate.submittedAt}
+          </span>
+        </div>
+      )}
+
+      {/* List of Previous Submissions */}
+      <div className="bg-white p-6 sm:p-8 rounded-[24px] border border-[#EADBD0] shadow-sm min-h-[50vh] flex flex-col">
+        <h4 className="text-lg font-black text-[#111827] mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-[#EADBD0]/60">
+          <span>Your Submitted Reviews</span>
+          {userTeam && (
+            <span className="text-xs font-mono font-bold bg-[#FAF2EC] px-3 py-1 rounded-xl text-[#FF5F38] border border-[#EADBD0] w-fit">
+              {userTeam.name} ({userTeam.id})
+            </span>
+          )}
+        </h4>
+        {!userTeam ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-slate-400 opacity-60 pb-10">
+            <FileText className="w-16 h-16 mb-4" />
+            <p className="font-bold">You must be in a team to submit reviews.</p>
+          </div>
+        ) : data.projectDiary.filter(d => d.teamId === userTeam.id).length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-slate-400 opacity-80 pb-10 mt-8 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 p-10">
+            <Clock className="w-12 h-12 mb-3 text-slate-300" />
+            <h3 className="text-base font-black text-slate-500 mb-1">No Reviews Submitted</h3>
+            <p className="text-xs font-medium text-slate-400 text-center max-w-xs">
+              When you submit a review log, it will appear here for your mentor to evaluate and approve.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto border border-[#EADBD0] rounded-2xl">
+            <table className="w-full text-left text-sm border-collapse bg-white">
+              <thead>
+                <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-black text-[#111827] uppercase tracking-wider">
+                  <th className="py-3.5 px-4">Review #</th>
+                  <th className="py-3.5 px-4">Date</th>
+                  <th className="py-3.5 px-4">Stage</th>
+                  <th className="py-3.5 px-4">Work Completed & Demo</th>
+                  <th className="py-3.5 px-4">Attendance</th>
+                  <th className="py-3.5 px-4">Mentor Feedback</th>
+                  <th className="py-3.5 px-4 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EADBD0]">
+                {data.projectDiary.filter(d => d.teamId === userTeam.id).map((entry, idx) => (
+                  <tr key={entry.id} className="hover:bg-[#FAF2EC]/30 transition-colors">
+                    <td className="py-4 px-4 whitespace-nowrap">
+                      <span className="bg-[#111827] text-white text-xs font-bold px-3 py-1 rounded-full font-mono">
+                        {entry.reviewNumber || `Review ${String(idx + 1).padStart(2, '0')}`}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4 whitespace-nowrap text-xs font-bold text-slate-600 font-mono">
+                      {entry.date}
+                    </td>
+                    <td className="py-4 px-4 whitespace-nowrap">
+                      <span className="text-xs font-bold text-slate-800 bg-[#FAF2EC] px-2.5 py-1 rounded-lg border border-[#EADBD0]">
+                        {entry.stage || 'Development'}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4 text-xs text-slate-700 min-w-[200px] max-w-xs">
+                      <p className="font-semibold text-[#111827] line-clamp-2">{entry.workCompleted}</p>
+                      {entry.workDemonstrated && (
+                        <p className="text-[11px] text-slate-500 mt-1 italic line-clamp-1">Demo: {entry.workDemonstrated}</p>
+                      )}
+                    </td>
+                    <td className="py-4 px-4 whitespace-nowrap text-xs">
+                      <div className="flex flex-wrap gap-1 max-w-[160px]">
+                        {(userTeam.members || []).map(m => {
+                          const isPresent = (entry.studentsPresent || []).includes(m.name) || (entry.attendanceMap && entry.attendanceMap[m.name] === 'Present');
+                          return (
+                            <span key={m.regNo} className={`text-[10px] px-2 py-0.5 rounded-md font-bold ${isPresent ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700 opacity-60'}`}>
+                              {m.name.split(' ')[0]} ({isPresent ? 'P' : 'A'})
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </td>
+                    <td className="py-4 px-4 text-xs min-w-[180px] max-w-xs">
+                      {entry.mentorFeedback ? (
+                        <div className="bg-emerald-50/70 border border-emerald-200/60 p-2.5 rounded-xl text-slate-700 leading-snug">
+                          <span className="font-bold text-[#0B2E26] text-[10px] block mb-0.5">Mentor Feedback:</span>
+                          <span className="line-clamp-2 font-medium">{entry.mentorFeedback}</span>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400 italic text-xs">Awaiting mentor review</span>
+                      )}
+                    </td>
+                    <td className="py-4 px-4 whitespace-nowrap text-center">
+                      {entry.status === 'Pending' ? (
+                        <span className="inline-flex items-center gap-1 text-xs bg-amber-100 text-amber-800 px-3 py-1 rounded-full font-bold">
+                          <Clock className="w-3 h-3" /> Pending
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full font-bold">
+                          <CheckCircle2 className="w-3 h-3" /> Approved
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+{
+  showReviewSubmitModal && (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl">
+      <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-4xl overflow-hidden border border-[#EADBD0] animate-fade-in flex flex-col max-h-[90vh]">
+        <div className="bg-white px-8 py-5 flex items-center justify-between border-b border-[#EADBD0]">
+          <div>
+            <h2 className="text-xl font-black text-[#111827]">
+              New Official Project Review Entry — {userTeam?.name}
+            </h2>
+            <p className="text-xs text-slate-500 mt-1 font-medium">Record review date, attendance, work completed & demonstrated progress for mentor approval</p>
+          </div>
+          <button onClick={() => setShowReviewSubmitModal(false)} className="bg-slate-100 hover:bg-slate-200 p-2 rounded-full text-slate-500 transition">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleReviewSubmit} className="p-8 overflow-y-auto space-y-6 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Review Number</label>
+              <input
+                type="text"
+                placeholder="e.g. Review 01"
+                value={reviewFormData.reviewNumber}
+                onChange={e => setReviewFormData({ ...reviewFormData, reviewNumber: e.target.value })}
+                className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#FF5F38]"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Review Date</label>
+              <input type="date" required value={reviewFormData.date} onChange={e => setReviewFormData({ ...reviewFormData, date: e.target.value })} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold" />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Next Review Date</label>
+              <input type="date" value={reviewFormData.nextReviewDate} onChange={e => setReviewFormData({ ...reviewFormData, nextReviewDate: e.target.value })} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold" />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-700 mb-2">Record Student Attendance</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {(userTeam?.members || []).map(m => {
+                const status = reviewFormData.attendanceMap[m.name] || 'Absent';
+                return (
+                  <div key={m.regNo} className="bg-[#FAF2EC] p-3 rounded-2xl border border-[#EADBD0] flex items-center justify-between">
+                    <div>
+                      <div className="font-bold text-sm text-[#111827]">{m.name}</div>
+                      <div className="text-[10px] text-slate-500 font-mono">USN: {m.regNo}</div>
+                    </div>
+                    <div className="flex bg-white rounded-xl overflow-hidden border border-[#EADBD0] shadow-sm">
+                      <button type="button" onClick={() => setReviewFormData(prev => ({ ...prev, attendanceMap: { ...prev.attendanceMap, [m.name]: 'Present' } }))} className={`px-3 py-1 text-xs font-bold transition ${status === 'Present' ? 'bg-[#0B2E26] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>Present</button>
+                      <button type="button" onClick={() => setReviewFormData(prev => ({ ...prev, attendanceMap: { ...prev.attendanceMap, [m.name]: 'Absent' } }))} className={`px-3 py-1 text-xs font-bold transition ${status === 'Absent' ? 'bg-red-50 text-red-600' : 'text-slate-500 hover:bg-slate-50'}`}>Absent</button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Work Completed Since Last Review</label>
+              <textarea rows="3" required placeholder="Students completed database setup..." value={reviewFormData.workCompleted} onChange={e => setReviewFormData({ ...reviewFormData, workCompleted: e.target.value })} className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium"></textarea>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Work Demonstrated by Students</label>
+              <textarea rows="3" placeholder="Demonstrated user login..." value={reviewFormData.workDemonstrated} onChange={e => setReviewFormData({ ...reviewFormData, workDemonstrated: e.target.value })} className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium"></textarea>
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Current Project Stage</label>
+            <select value={reviewFormData.stage} onChange={e => setReviewFormData({ ...reviewFormData, stage: e.target.value })} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-bold">
+              <option>Project Selection</option>
+              <option>Problem Identification</option>
+              <option>Research & SRS</option>
+              <option>Planning & Architecture</option>
+              <option>Design & Prototype</option>
+              <option>Development</option>
+              <option>Testing & QA</option>
+              <option>Documentation</option>
+              <option>Final Presentation</option>
+              <option>Final Submission</option>
+            </select>
+          </div>
+
+          <div className="pt-4 border-t border-[#EADBD0] flex justify-end gap-3">
+            <button type="button" onClick={() => setShowReviewSubmitModal(false)} className="px-6 py-2.5 rounded-xl border border-[#EADBD0] text-slate-600 font-bold hover:bg-slate-100 cursor-pointer text-sm">Cancel</button>
+            <button type="submit" className="px-6 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-sm font-extrabold shadow-md cursor-pointer rounded-xl">Submit Review Entry</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+{/* MODAL: UPDATE STAGE & PROGRESS */ }
+{
+  showProgressUpdateModal && userTeam && (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl">
+      <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-lg overflow-hidden border border-[#EADBD0] animate-fade-in flex flex-col">
+        <div className="bg-[#FAF2EC] px-6 py-5 flex items-center justify-between border-b border-[#EADBD0]">
+          <div>
+            <h3 className="text-base font-black text-[#111827]">
+              Submit Stage & Progress Update
+            </h3>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">
+              Request stage transition & milestone completion for mentor approval
+            </p>
+          </div>
+          <button
+            onClick={() => setShowProgressUpdateModal(false)}
+            className="bg-white hover:bg-slate-100 p-2 rounded-2xl border border-[#EADBD0] text-slate-500 transition cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleProgressUpdateSubmit} className="p-6 space-y-4 text-xs">
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Target Project Lifecycle Stage</label>
+            <select
+              value={progressUpdateForm.stage}
+              onChange={e => setProgressUpdateForm({ ...progressUpdateForm, stage: e.target.value })}
+              className="w-full px-3 py-2.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-bold text-[#111827]"
+            >
+              {[
+                'Project Selection',
+                'Problem Identification',
+                'Research & SRS',
+                'Planning & Architecture',
+                'Design & Prototype',
+                'Development',
+                'Testing & QA',
+                'Documentation',
+                'Final Presentation',
+                'Final Submission'
+              ].map(stg => (
+                <option key={stg} value={stg}>{stg}</option>
+              ))}
+            </select>
+            <span className="text-[10px] text-slate-400 mt-1 block">
+              Current Approved: <strong>{userTeam.currentStage || 'Development'}</strong>
+            </span>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="font-bold text-slate-700">Completion Percentage</label>
+              <span className="font-mono font-black text-sm text-[#FF5F38]">{progressUpdateForm.progress}%</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              value={progressUpdateForm.progress}
+              onChange={e => setProgressUpdateForm({ ...progressUpdateForm, progress: e.target.value })}
+              className="w-full accent-[#FF5F38] cursor-pointer"
+            />
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Work Done & Deliverable Justification</label>
+            <textarea
+              rows={3}
+              required
+              placeholder="Describe the modules completed, code commits, tests passed, or reports prepared for this milestone..."
+              value={progressUpdateForm.notes}
+              onChange={e => setProgressUpdateForm({ ...progressUpdateForm, notes: e.target.value })}
+              className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium focus:outline-none focus:border-[#FF5F38]"
+            />
+          </div>
+
+          <div className="pt-3 border-t border-[#EADBD0] flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowProgressUpdateModal(false)}
+              className="px-5 py-2.5 rounded-xl border border-[#EADBD0] text-slate-600 font-bold hover:bg-slate-100 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-extrabold shadow-md cursor-pointer rounded-xl"
+            >
+              Submit for Approval
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+{
+  showEReportModal && (
+    <EReportView team={userTeam} onClose={() => setShowEReportModal(false)} />
+  )
+}
+    </div >
   );
 }
