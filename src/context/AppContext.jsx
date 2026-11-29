@@ -858,8 +858,13 @@ export const AppProvider = ({ children }) => {
   };
 
   const createTeam = (submittedTeamName, overrideUser = null) => {
-    // Generate a unique sequential Team ID based on the number of teams
-    const newTeamId = `TEAM-${String(data.teams.length + 1).padStart(2, '0')}`;
+    // Generate a unique sequential Team ID based on existing 600-series teams
+    const existing600Teams = (data.teams || []).filter(t => t.id && t.id.startsWith('TEAM-6'));
+    const max600Num = existing600Teams.reduce((max, t) => {
+      const num = parseInt(t.id.replace('TEAM-', ''), 10);
+      return !isNaN(num) && num > max ? num : max;
+    }, 600);
+    const newTeamId = `TEAM-${max600Num + 1}`;
     const teamName = submittedTeamName;
     const activeUser = overrideUser || data.currentUser || data.studentProfile;
     const newTeam = {
@@ -878,11 +883,11 @@ export const AppProvider = ({ children }) => {
       currentSemester: '6th Semester',
       members: [
         {
-          name: activeUser.fullName || activeUser.name || activeUser.email.split('@')[0],
+          name: activeUser.fullName || activeUser.name || (activeUser.email ? activeUser.email.split('@')[0] : 'Team Leader'),
           email: activeUser.email,
           phone: activeUser.phone || activeUser.phoneNumber || activeUser.studentProfile?.phoneNumber || null,
           phoneNumber: activeUser.phoneNumber || activeUser.phone || activeUser.studentProfile?.phoneNumber || null,
-          regNo: activeUser.registerNo || activeUser.rollNumber || 'NEW-REG',
+          regNo: activeUser.registerNo || activeUser.rollNumber || activeUser.studentProfile?.rollNumber || 'NEW-REG',
           role: 'Team Leader',
           status: 'Accepted'
         }
@@ -909,13 +914,14 @@ export const AppProvider = ({ children }) => {
   };
 
   const sendInvitation = (teamId, email) => {
+    const cleanEmail = email?.trim().toLowerCase();
     setData(prev => ({
       ...prev,
       teams: prev.teams.map(t => {
         if (t.id === teamId) {
           const existingInvites = t.invitations || [];
-          if (existingInvites.some(inv => inv.email === email)) return t;
-          return { ...t, invitations: [...existingInvites, { email, status: 'Pending' }] };
+          if (existingInvites.some(inv => inv.email?.toLowerCase() === cleanEmail)) return t;
+          return { ...t, invitations: [...existingInvites, { email: email.trim(), status: 'Pending' }] };
         }
         return t;
       }),
@@ -927,18 +933,20 @@ export const AppProvider = ({ children }) => {
   };
 
   const respondToInvitation = (teamId, email, response) => {
+    const cleanEmail = email?.trim().toLowerCase();
     setData(prev => ({
       ...prev,
       teams: prev.teams.map(t => {
         if (t.id === teamId) {
-          const updatedInvites = t.invitations.filter(i => i.email !== email);
+          const updatedInvites = (t.invitations || []).filter(i => i.email?.toLowerCase() !== cleanEmail);
           let updatedMembers = [...t.members];
           if (response === 'Accepted') {
+            const memberName = email.split('@')[0].replace('.', ' ').toUpperCase();
             updatedMembers.push({
-              name: email.split('@')[0].replace('.', ' ').toUpperCase(),
-              email,
-              regNo: `21BCA${Math.floor(100 + Math.random() * 800)}`,
-              role: 'Member',
+              name: memberName,
+              email: email.trim(),
+              regNo: `24BTCE${Math.floor(100 + Math.random() * 800)}`,
+              role: 'Team Member',
               status: 'Accepted'
             });
           }

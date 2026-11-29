@@ -63,9 +63,13 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     phoneNumber: user?.studentProfile?.phoneNumber || user?.phoneNumber || user?.phone || data.currentUser?.phone || data.studentProfile.phone || '',
   };
   const userTeam = data.teams.find(t => 
-    t.leaderEmail === profile.email || 
-    t.members?.some(m => m.email === profile.email)
-  ) || data.teams[0]; // Fallback to first team for testing purposes
+    (t.leaderEmail && profile.email && t.leaderEmail.toLowerCase() === profile.email.toLowerCase()) || 
+    (t.members && profile.email && t.members.some(m => m.email && m.email.toLowerCase() === profile.email.toLowerCase()))
+  );
+
+  const pendingInvitations = (data.teams || []).filter(t => 
+    t.invitations?.some(inv => inv.email && profile.email && inv.email.toLowerCase() === profile.email.toLowerCase() && inv.status === 'Pending')
+  );
 
   const [activeTab, setActiveTab] = useState(defaultTab);
   
@@ -181,10 +185,10 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
 
   const steps = [
     { id: 1, title: 'Create Team', isDone: !!userTeam },
-    { id: 2, title: 'Add Members', isDone: userTeam && userTeam.members.length >= 2 },
-    { id: 3, title: 'Select Mentor', isDone: userTeam && !!userTeam.mentorId },
-    { id: 4, title: 'Domain & Topic', isDone: userTeam && !!userTeam.domain && !!userTeam.projectTitle },
-    { id: 5, title: '5 Research Papers', isDone: userTeam && userTeam.researchPapers.length >= 5 }
+    { id: 2, title: 'Add Members', isDone: !!userTeam && (userTeam.members || []).length >= 2 },
+    { id: 3, title: 'Select Mentor', isDone: !!userTeam && !!userTeam.mentorId },
+    { id: 4, title: 'Domain & Topic', isDone: !!userTeam && !!userTeam.domain && !!userTeam.projectTitle },
+    { id: 5, title: '5 Research Papers', isDone: !!userTeam && (userTeam.researchPapers || []).length >= 5 }
   ];
 
   const completedStepsCount = steps.filter(s => s.isDone).length;
@@ -212,11 +216,25 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     setIsEditingProfile(false);
   };
 
-  const handleCreateTeamSubmit = (e) => {
+  const handleCreateTeamSubmit = async (e) => {
     e.preventDefault();
     if (!newTeamName.trim()) return;
-    createTeam(newTeamName.trim(), profile);
+    const nameToCreate = newTeamName.trim();
+    createTeam(nameToCreate, profile);
     setNewTeamName('');
+
+    try {
+      await fetch('/api/teams', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          teamName: nameToCreate,
+          semester: 6
+        })
+      });
+    } catch (err) {
+      console.warn('Backend team sync deferred:', err);
+    }
   };
 
   const handleInviteSubmit = (e) => {
@@ -253,6 +271,10 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   };
 
   const handleExtractDetails = () => {
+    if (!userTeam) {
+      alert("Please create or join a team first before extracting research papers.");
+      return;
+    }
     if (uploadedFiles.length < 5) {
       alert("Please upload 5 research papers before extracting.");
       return;
@@ -827,19 +849,68 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                   </div>
 
                   {!userTeam ? (
-                    <form onSubmit={handleCreateTeamSubmit} className="flex gap-3 max-w-md">
-                      <input
-                        type="text"
-                        placeholder="Enter Team Name (e.g. CodeCrafters Alpha)"
-                        className="flex-1 px-4 py-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
-                        value={newTeamName}
-                        onChange={(e) => setNewTeamName(e.target.value)}
-                        required
-                      />
-                      <button type="submit" className="px-5 py-3 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap">
-                        Create Team
-                      </button>
-                    </form>
+                    <div className="space-y-4 pt-2">
+                      {pendingInvitations.length > 0 && (
+                        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+                          <div className="flex items-center gap-2 text-amber-800 font-bold text-xs uppercase tracking-wider">
+                            <Mail className="w-4 h-4 text-amber-600" />
+                            Pending Team Invitations ({pendingInvitations.length})
+                          </div>
+                          <p className="text-xs text-slate-600">
+                            You have been invited to join the following team(s). You can accept an invitation to join, or create your own team below.
+                          </p>
+                          <div className="space-y-2">
+                            {pendingInvitations.map(invTeam => (
+                              <div key={invTeam.id} className="bg-white p-3 rounded-xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                                <div>
+                                  <div className="text-xs font-mono font-bold text-[#FF5F38]">{invTeam.id}</div>
+                                  <div className="text-sm font-bold text-[#111827]">{invTeam.name}</div>
+                                  <div className="text-xs text-slate-500">Leader: {invTeam.leaderEmail}</div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => respondToInvitation(invTeam.id, profile.email, 'Accepted')}
+                                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Check className="w-3.5 h-3.5" /> Accept
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => respondToInvitation(invTeam.id, profile.email, 'Rejected')}
+                                    className="px-3 py-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                                  >
+                                    Decline
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="p-5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-3">
+                        <div>
+                          <h4 className="text-sm font-bold text-[#111827]">Create a New Project Team</h4>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            You are not currently part of any team. Enter your desired team name below to create a team as Team Leader, or ask your leader to invite your email (<span className="font-mono text-[#FF5F38]">{profile.email}</span>).
+                          </p>
+                        </div>
+                        <form onSubmit={handleCreateTeamSubmit} className="flex flex-col sm:flex-row gap-3 max-w-lg">
+                          <input
+                            type="text"
+                            placeholder="Enter Team Name (e.g. CodeCrafters Alpha)"
+                            className="flex-1 px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
+                            value={newTeamName}
+                            onChange={(e) => setNewTeamName(e.target.value)}
+                            required
+                          />
+                          <button type="submit" className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap">
+                            Create Team
+                          </button>
+                        </form>
+                      </div>
+                    </div>
                   ) : (
                     <div className="space-y-4">
                       <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -853,11 +924,12 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                           <input
                             type="email"
                             placeholder="teammate@university.edu"
-                            className="form-input text-xs py-1.5"
+                            className="px-3 py-2 bg-white border border-[#EADBD0] rounded-xl text-xs text-[#111827] focus:outline-none focus:border-[#FF5F38] placeholder-slate-400 w-52 sm:w-60 shadow-xs"
                             value={inviteEmail}
                             onChange={(e) => setInviteEmail(e.target.value)}
+                            required
                           />
-                          <button type="submit" className="px-4 py-2 bg-white hover:bg-slate-100 text-[#0B2E26] font-bold text-xs rounded-xl border border-[#EADBD0] shadow-sm transition-all cursor-pointer py-1.5 text-xs whitespace-nowrap">
+                          <button type="submit" className="px-4 py-2 bg-[#0B2E26] hover:bg-[#071f1a] text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5">
                             <Send className="w-3.5 h-3.5" /> Send Invite
                           </button>
                         </form>
@@ -886,7 +958,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                                     <span>{m.phoneNumber || m.phone || "+91 97410 65839"}</span>
                                   </div>
                                 </td>
-                                <td className="py-2.5 px-3 font-mono text-slate-500">{m.regNo}</td>
+                                <td className="py-2.5 px-3 font-mono text-slate-500">{m.regNo || m.rollNumber || "—"}</td>
                                 <td className="py-2.5 px-3 font-semibold text-[#FF5F38]">{m.role}</td>
                                 <td className="py-2.5 px-3">
                                   <span className="badge badge-success font-mono">Accepted ✅</span>
@@ -899,7 +971,8 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                                 <td className="py-2.5 px-3 text-slate-500">Invited Member</td>
                                 <td className="py-2.5 px-3 text-amber-800 font-mono">{inv.email}</td>
                                 <td className="py-2.5 px-3 text-slate-400">Pending</td>
-                                <td className="py-2.5 px-3 text-slate-500">Member</td>
+                                <td className="py-2.5 px-3 font-mono text-slate-400">—</td>
+                                <td className="py-2.5 px-3 font-semibold text-slate-500">Team Member</td>
                                 <td className="py-2.5 px-3 flex items-center gap-2">
                                   <span className="badge badge-warning">Pending Invite ⏳</span>
                                   <button

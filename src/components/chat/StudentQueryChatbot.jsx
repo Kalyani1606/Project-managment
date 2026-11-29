@@ -61,9 +61,9 @@ export default function StudentQueryChatbot() {
   const studentPhone = user?.studentProfile?.phoneNumber || user?.phoneNumber || data.studentProfile?.phone || '+91 97410 65839';
   
   const userTeam = data.teams.find(t =>
-    t.leaderEmail === studentEmail ||
-    t.members?.some(m => m.email === studentEmail)
-  ) || data.teams[0];
+    (t.leaderEmail && studentEmail && t.leaderEmail.toLowerCase() === studentEmail.toLowerCase()) ||
+    (t.members && studentEmail && t.members.some(m => m.email && m.email.toLowerCase() === studentEmail.toLowerCase()))
+  );
 
   const assignedMentorName = userTeam?.mentorName || data.mentorProfile?.fullName || 'Faculty Mentor';
   const coordinatorName = data.coordinatorProfile?.fullName || 'Dr. Marcus Sterling';
