@@ -96,7 +96,7 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
         <nav className="flex-1 px-4 space-y-2 mt-1">
           <Link
             href="/coordinator?tab=dashboard"
-            className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
+            className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all ${
               pathname === "/coordinator" && (!searchParams.get("tab") || searchParams.get("tab") === "dashboard")
                 ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
                 : "text-slate-600 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
@@ -105,12 +105,6 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
             <Home className={`w-4 h-4 ${pathname === "/coordinator" && (!searchParams.get("tab") || searchParams.get("tab") === "dashboard") ? "text-white" : "text-slate-400"}`} />
             Dashboard
           </Link>
-
-          <div className="pt-3 pb-1 px-3">
-            <span className="text-[10px] font-black tracking-widest uppercase text-[#FF5F38] border-l-2 border-[#FF5F38] pl-2">
-              Reviewer Panel
-            </span>
-          </div>
 
           <Link
             href="/coordinator?tab=reviewers"
@@ -123,12 +117,6 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
             <UserCheck className={`w-4 h-4 ${searchParams.get("tab") === "reviewers" ? "text-white" : "text-slate-400"}`} />
             Reviewers Panel
           </Link>
-
-          <div className="pt-3 pb-1 px-3">
-            <span className="text-[10px] font-black tracking-widest uppercase text-[#FF5F38] border-l-2 border-[#FF5F38] pl-2">
-              Communication &amp; Marks
-            </span>
-          </div>
 
           <Link
             href="/coordinator?tab=announcements"
@@ -162,12 +150,6 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
           >
             <BarChart3 className="w-4 h-4 text-slate-400" /> Final Review & Marks
           </Link>
-
-          <div className="pt-3 pb-1 px-3">
-            <span className="text-[10px] font-black tracking-widest uppercase text-[#FF5F38] border-l-2 border-[#FF5F38] pl-2">
-              My Account
-            </span>
-          </div>
 
           <Link
             href="/coordinator?tab=profile"
