@@ -46,19 +46,20 @@ export default function StudentProfilePage() {
 
   // Populate data on load
   useEffect(() => {
+    const isStudentUser = user?.role === "STUDENT";
     const studentData = data?.studentProfile;
-    const authProfile = user?.studentProfile;
+    const authProfile = isStudentUser ? user?.studentProfile : null;
 
-    setName(user?.name || studentData?.fullName || "Kalyani");
-    setEmail(user?.email || studentData?.email || "24btce186@gcu.edu.in");
-    setPhone(user?.phoneNumber || studentData?.phone || "+91 98765 43210");
+    setName(isStudentUser ? (user?.name || "Student") : (studentData?.fullName || "Kalyani"));
+    setEmail(isStudentUser ? (user?.email || "student@gcu.edu.in") : (studentData?.email || "24btce186@gcu.edu.in"));
+    setPhone(isStudentUser ? (user?.phoneNumber || studentData?.phone || "+91 98765 43210") : (studentData?.phone || "+91 98765 43210"));
     setRollNumber(authProfile?.rollNumber || studentData?.registerNo || "24BTCE186");
     setSemester(authProfile?.semester || (typeof studentData?.semester === 'number' ? studentData.semester : 6));
     setDepartment(authProfile?.department || studentData?.department || "Computer Science & Engineering");
     setAcademicYear(studentData?.academicYear || "2025 - 2026");
-    setBio(authProfile?.bio || studentData?.bio || "Final year engineering student focusing on distributed architectures, secure verifiable computation, and intelligent cloud systems.");
-    setGithub(authProfile?.github || "https://github.com/kalyani-capstone");
-    setLinkedin(authProfile?.linkedin || "https://linkedin.com/in/kalyani-engineering");
+    setBio(authProfile?.bio || studentData?.bio || "Engineering student focusing on scalable systems, application development, and cloud computing.");
+    setGithub(authProfile?.github || "https://github.com/capstone-student");
+    setLinkedin(authProfile?.linkedin || "https://linkedin.com/in/capstone-student");
 
     const initialSkills = Array.isArray(authProfile?.skills)
       ? authProfile.skills

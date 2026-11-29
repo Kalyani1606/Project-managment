@@ -67,7 +67,15 @@ export default function AppPortalLayout({
 
   useEffect(() => {
     if (!loading && !user) {
-      router.push("/");
+      router.push("/login?tab=login");
+    } else if (!loading && user && user.role !== "STUDENT") {
+      if (user.role === "REVIEWER") {
+        router.push("/reviewer");
+      } else if (user.role === "TEACHER") {
+        router.push("/mentor");
+      } else if (user.role === "COORDINATOR" || user.role === "HOD") {
+        router.push("/coordinator");
+      }
     }
     
     if (user?.role === "TEACHER" || user?.role === "HOD") {
