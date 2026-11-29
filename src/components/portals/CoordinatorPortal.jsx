@@ -2044,6 +2044,17 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                 >
                   <UserCheck className="w-3.5 h-3.5" /> Reviewers Directory ({activeReviewers.length})
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setReviewerSubTab('mentors')}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                    reviewerSubTab === 'mentors'
+                      ? 'bg-[#FF5F38] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-[#111827]'
+                  }`}
+                >
+                  <UserPlus className="w-3.5 h-3.5" /> Mentors Directory ({data.mentors?.length || 6})
+                </button>
               </div>
 
               {reviewerSubTab === 'teams' && (
@@ -2359,6 +2370,129 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                                   onClick={() => {
                                     setReviewerSubTab('teams');
                                     setReviewerSearch(rev.name);
+                                  }}
+                                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] border border-[#EADBD0] transition shadow-2xs cursor-pointer flex items-center gap-1.5 ml-auto"
+                                >
+                                  <Users className="w-3.5 h-3.5" />
+                                  <span>View Teams</span>
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Sub-Tab 3: Mentors Directory & Supervised Teams (TABLE FORMAT) */}
+            {reviewerSubTab === 'mentors' && (
+              <div className="space-y-4">
+                <div className="overflow-hidden rounded-2xl border border-[#EADBD0] bg-white shadow-xs">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs text-[#111827] border-collapse">
+                      <thead>
+                        <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-bold uppercase tracking-wider text-[#334E68] select-none">
+                          <th className="py-3.5 px-4 whitespace-nowrap">FACULTY MENTOR &amp; DESIGNATION</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap">CONTACT INFO</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap">DEPARTMENT &amp; EXPERTISE</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap">MENTORED TEAMS</th>
+                          <th className="py-3.5 px-4 text-right whitespace-nowrap">ACTIONS</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#EADBD0]/60">
+                        {data.mentors.map((m) => {
+                          const mentorTeams = consolidatedTeams.filter((t) => {
+                            const tm = getTeamMentor(t);
+                            return tm && (tm.id === m.id || tm.name?.trim().toLowerCase() === m.name?.trim().toLowerCase());
+                          });
+                          const maxCapacity = m.maxTeams || 4;
+                          const workloadPercent = Math.min(100, Math.round((mentorTeams.length / maxCapacity) * 100));
+
+                          return (
+                            <tr key={m.id} className="hover:bg-slate-50/70 transition">
+                              {/* Mentor & Designation */}
+                              <td className="py-4 px-4 align-top whitespace-nowrap">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-black text-sm shrink-0">
+                                    {m.name?.charAt(0) || 'M'}
+                                  </div>
+                                  <div>
+                                    <div className="font-extrabold text-[#111827] text-xs flex items-center gap-2">
+                                      <span>{m.name}</span>
+                                      <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        {m.designation || 'Faculty Guide'}
+                                      </span>
+                                    </div>
+                                    <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                                      {m.id}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+
+                              {/* Contact Info */}
+                              <td className="py-4 px-4 align-top whitespace-nowrap">
+                                <div className="font-mono text-slate-800 text-xs font-semibold">{m.email}</div>
+                                <div className="text-[10px] text-slate-400 font-mono mt-0.5">{m.phone || '+91 98765 43210'}</div>
+                              </td>
+
+                              {/* Department & Expertise */}
+                              <td className="py-4 px-4 align-top max-w-xs">
+                                <div className="font-semibold text-slate-700 text-xs">{m.department || 'Computer Science & Engineering'}</div>
+                                <div className="text-[10px] text-slate-500 font-medium mt-0.5 line-clamp-1">
+                                  {m.expertise ? m.expertise.join(', ') : 'Machine Learning, Distributed Systems'}
+                                </div>
+                              </td>
+
+                              {/* Mentored Teams & Workload */}
+                              <td className="py-4 px-4 align-top">
+                                <div className="flex items-center gap-2 mb-1.5">
+                                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-emerald-50 border border-emerald-200 text-emerald-700">
+                                    {mentorTeams.length} / {maxCapacity} Teams ({workloadPercent}%)
+                                  </span>
+                                </div>
+                                <div className="w-32 bg-slate-100 h-1.5 rounded-full overflow-hidden mb-2 border border-slate-200/60">
+                                  <div
+                                    className={`h-full rounded-full transition-all ${
+                                      workloadPercent >= 100
+                                        ? 'bg-rose-500'
+                                        : workloadPercent >= 75
+                                        ? 'bg-amber-500'
+                                        : 'bg-emerald-600'
+                                    }`}
+                                    style={{ width: `${workloadPercent}%` }}
+                                  />
+                                </div>
+                                <div className="flex flex-wrap gap-1 max-w-sm">
+                                  {mentorTeams.length > 0 ? (
+                                    mentorTeams.map((t, tIdx) => {
+                                      const cleanId = getFormattedTeamId(t, tIdx);
+                                      return (
+                                        <span
+                                          key={tIdx}
+                                          title={t.project?.title || t.teamName}
+                                          className="px-2 py-0.5 rounded-md bg-[#FAF2EC] border border-[#EADBD0] text-[#111827] text-[10px] font-bold font-mono hover:border-[#FF5F38] transition cursor-default"
+                                        >
+                                          {cleanId}
+                                        </span>
+                                      );
+                                    })
+                                  ) : (
+                                    <span className="text-[11px] text-slate-400 italic">No teams mentored yet</span>
+                                  )}
+                                </div>
+                              </td>
+
+                              {/* Actions */}
+                              <td className="py-4 px-4 align-top text-right whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReviewerSubTab('teams');
+                                    setReviewerSearch(m.name);
                                   }}
                                   className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] border border-[#EADBD0] transition shadow-2xs cursor-pointer flex items-center gap-1.5 ml-auto"
                                 >
