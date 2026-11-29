@@ -126,6 +126,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
   const [queryReplyTexts, setQueryReplyTexts] = useState({});
   const [queryStatusFilter, setQueryStatusFilter] = useState('ALL');
   const [querySearchTerm, setQuerySearchTerm] = useState('');
+  const [selectedDoubtModal, setSelectedDoubtModal] = useState(null);
 
   const handleCoordinatorSendReply = (queryId) => {
     const text = queryReplyTexts[queryId];
@@ -2164,12 +2165,12 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                                   {mentor ? (
                                     <div className="flex items-center justify-between gap-3">
                                       <div className="flex items-center gap-2">
-                                        <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs shrink-0">
+                                        <div className="w-7 h-7 rounded-lg bg-[#0A1628] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
                                           {mentor.name?.charAt(0) || 'M'}
                                         </div>
                                         <div>
-                                          <div className="font-extrabold text-slate-800 text-xs">{mentor.name}</div>
-                                          <div className="text-[10px] text-emerald-700 font-bold">Faculty Mentor</div>
+                                          <div className="font-extrabold text-[#111827] text-xs">{mentor.name}</div>
+                                          <div className="text-[10px] text-[#FF5F38] font-bold">Faculty Mentor</div>
                                         </div>
                                       </div>
                                       <button
@@ -2205,7 +2206,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                                 <td className="py-4 px-4 align-top whitespace-nowrap">
                                   {assignment ? (
                                     <div className="flex items-center gap-2">
-                                      <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-xs shrink-0">
+                                      <div className="w-7 h-7 rounded-lg bg-[#0A1628] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
                                         {assignment.reviewerName?.charAt(0) || 'R'}
                                       </div>
                                       <div>
@@ -2236,7 +2237,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                                           const eligibleMentors = data.mentors.filter(m => !team.assignment || (m.name !== team.assignment.reviewerName && m.id !== team.assignment.reviewerId));
                                           setSelectedMentorIdToAssign(eligibleMentors[0]?.id || data.mentors[0]?.id || '');
                                         }}
-                                        className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1 shadow-xs cursor-pointer"
+                                        className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#0A1628] hover:bg-[#1E293B] text-white transition flex items-center gap-1 shadow-xs cursor-pointer"
                                       >
                                         <UserPlus className="w-3.5 h-3.5" />
                                         <span>Assign Mentor</span>
@@ -2416,13 +2417,13 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                               {/* Mentor & Designation */}
                               <td className="py-4 px-4 align-top whitespace-nowrap">
                                 <div className="flex items-center gap-3">
-                                  <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-black text-sm shrink-0">
+                                  <div className="w-9 h-9 rounded-xl bg-[#0A1628] text-white flex items-center justify-center font-black text-sm shrink-0">
                                     {m.name?.charAt(0) || 'M'}
                                   </div>
                                   <div>
                                     <div className="font-extrabold text-[#111827] text-xs flex items-center gap-2">
                                       <span>{m.name}</span>
-                                      <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                      <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#FAF2EC] text-[#FF5F38] border border-[#EADBD0]">
                                         {m.designation || 'Faculty Guide'}
                                       </span>
                                     </div>
@@ -2450,19 +2451,13 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                               {/* Mentored Teams & Workload */}
                               <td className="py-4 px-4 align-top">
                                 <div className="flex items-center gap-2 mb-1.5">
-                                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-emerald-50 border border-emerald-200 text-emerald-700">
+                                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
                                     {mentorTeams.length} / {maxCapacity} Teams ({workloadPercent}%)
                                   </span>
                                 </div>
-                                <div className="w-32 bg-slate-100 h-1.5 rounded-full overflow-hidden mb-2 border border-slate-200/60">
+                                <div className="w-28 bg-slate-100 h-1.5 rounded-full overflow-hidden mb-2 border border-slate-200/60">
                                   <div
-                                    className={`h-full rounded-full transition-all ${
-                                      workloadPercent >= 100
-                                        ? 'bg-rose-500'
-                                        : workloadPercent >= 75
-                                        ? 'bg-amber-500'
-                                        : 'bg-emerald-600'
-                                    }`}
+                                    className="h-full rounded-full bg-[#FF5F38] transition-all"
                                     style={{ width: `${workloadPercent}%` }}
                                   />
                                 </div>
@@ -4315,8 +4310,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] text-slate-500 font-bold">Assigned Mentor:</span>
                     {teamMentor ? (
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">
-                        👨‍🏫 {teamMentor.name}
+                      <span className="px-2.5 py-0.5 rounded-md bg-[#FAF2EC] text-[#FF5F38] border border-[#EADBD0] text-[11px] font-extrabold flex items-center gap-1">
+                        <span>👨‍🏫</span> {teamMentor.name}
                       </span>
                     ) : (
                       <span className="text-slate-400 italic text-[11px]">Unassigned Mentor</span>
@@ -4665,136 +4660,312 @@ export default function CoordinatorPortal({ initialTab } = {}) {
               </div>
             </div>
 
-            {/* Doubts List */}
-            <div className="space-y-4">
-              {filteredQueries.length === 0 ? (
-                <div className="bg-white border border-[#EADBD0] rounded-3xl p-12 text-center">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
-                    <MessageSquareQuote className="w-6 h-6" />
-                  </div>
-                  <h4 className="text-sm font-bold text-[#111827]">No Student Doubts Found</h4>
-                  <p className="text-xs text-slate-500 mt-1">There are currently no queries matching your search filter.</p>
+            {/* Doubts Table */}
+            {filteredQueries.length === 0 ? (
+              <div className="bg-white border border-[#EADBD0] rounded-3xl p-12 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
+                  <MessageSquareQuote className="w-6 h-6" />
                 </div>
-              ) : (
-                filteredQueries.map(q => {
-                  const isPending = q.status === 'PENDING';
-                  const replyText = queryReplyTexts[q.id] || '';
+                <h4 className="text-sm font-bold text-[#111827]">No Student Doubts Found</h4>
+                <p className="text-xs text-slate-500 mt-1">There are currently no queries matching your search filter.</p>
+              </div>
+            ) : (
+              <div className="overflow-hidden rounded-2xl border border-[#EADBD0] bg-white shadow-xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs text-[#111827] border-collapse">
+                    <thead>
+                      <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-bold uppercase tracking-wider text-[#334E68] select-none">
+                        <th className="py-3.5 px-4 whitespace-nowrap">STUDENT &amp; TEAM</th>
+                        <th className="py-3.5 px-4 whitespace-nowrap">SUBJECT &amp; DOUBT</th>
+                        <th className="py-3.5 px-4 whitespace-nowrap">SUBMITTED ON</th>
+                        <th className="py-3.5 px-4 whitespace-nowrap">STATUS</th>
+                        <th className="py-3.5 px-4 text-right whitespace-nowrap">ACTIONS</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EADBD0]/60">
+                      {filteredQueries.map(q => {
+                        const isPending = q.status === 'PENDING';
+                        return (
+                          <tr key={q.id} className="hover:bg-slate-50/70 transition">
+                            {/* Student & Team */}
+                            <td className="py-4 px-4 align-top whitespace-nowrap">
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded-xl bg-[#0A1628] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+                                  {q.studentName ? q.studentName.charAt(0).toUpperCase() : 'S'}
+                                </div>
+                                <div>
+                                  <div className="font-extrabold text-[#111827] text-xs flex items-center gap-2">
+                                    <span>{q.studentName}</span>
+                                    {q.studentRegNo && (
+                                      <span className="text-[9px] font-mono font-bold bg-[#FAF2EC] text-[#FF5F38] px-1.5 py-0.5 rounded border border-[#EADBD0]">
+                                        {q.studentRegNo}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] text-[#FF5F38] font-bold mt-0.5">
+                                    <span>{q.teamName || 'Assigned Team'}</span>
+                                  </div>
+                                  <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                                    {q.studentEmail} {q.studentPhone ? `• ${q.studentPhone}` : ''}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
 
-                  return (
-                    <div
-                      key={q.id}
-                      className={`bg-white rounded-3xl border transition shadow-xs overflow-hidden ${
-                        isPending ? 'border-amber-300 ring-2 ring-amber-200/50' : 'border-[#EADBD0]'
-                      }`}
-                    >
-                      {/* Top Info Bar */}
-                      <div className="p-5 border-b border-[#EADBD0] bg-gradient-to-r from-[#FAF2EC]/50 to-white flex flex-col md:flex-row md:items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-2xl bg-[#0A1628] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
-                            {q.studentName ? q.studentName.charAt(0).toUpperCase() : 'S'}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <h4 className="text-xs font-black text-[#111827]">{q.studentName}</h4>
-                              {q.teamName && (
-                                <span className="px-2 py-0.5 rounded-md bg-[#FF5F38]/10 text-[#FF5F38] text-[10px] font-bold border border-[#FF5F38]/20">
-                                  {q.teamName}
+                            {/* Subject & Doubt */}
+                            <td className="py-4 px-4 align-top max-w-sm">
+                              <div className="font-extrabold text-[#111827] text-xs line-clamp-1">
+                                {q.subject}
+                              </div>
+                              <p className="text-[11px] text-slate-600 line-clamp-2 mt-0.5 leading-relaxed">
+                                {q.message}
+                              </p>
+                              <div className="flex items-center gap-2 mt-1.5">
+                                {q.replies && q.replies.length > 0 ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <MessageSquareQuote className="w-3 h-3 text-emerald-600" />
+                                    {q.replies.length} {q.replies.length === 1 ? 'Response' : 'Responses'}
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                    Awaiting Response
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            {/* Submitted On */}
+                            <td className="py-4 px-4 align-top whitespace-nowrap">
+                              <div className="font-mono text-xs text-[#111827] font-semibold">
+                                {new Date(q.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
+                              </div>
+                              <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                                {new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </div>
+                            </td>
+
+                            {/* Status */}
+                            <td className="py-4 px-4 align-top whitespace-nowrap">
+                              {isPending ? (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold font-mono bg-amber-50 text-amber-700 border border-amber-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                                  Pending
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold font-mono bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                  Resolved
                                 </span>
                               )}
-                              <span className="text-[10px] text-slate-400 font-mono">
-                                {new Date(q.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                              </span>
+                            </td>
+
+                            {/* Actions */}
+                            <td className="py-4 px-4 align-top text-right whitespace-nowrap">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedDoubtModal(q.id)}
+                                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FF5F38] hover:bg-[#E54D26] text-white shadow-2xs transition flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  <MessageSquareQuote className="w-3.5 h-3.5" />
+                                  <span>View &amp; Reply</span>
+                                </button>
+                                {isPending && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCoordinatorResolveQuery(q.id)}
+                                    className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-[#EADBD0] transition cursor-pointer"
+                                    title="Mark Resolved"
+                                  >
+                                    Resolve
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Doubt View & Reply Modal */}
+            {selectedDoubtModal && (() => {
+              const selectedQuery = (data.studentQueries || []).find(q => q.id === selectedDoubtModal);
+              if (!selectedQuery) return null;
+              const isPending = selectedQuery.status === 'PENDING';
+              const replyText = queryReplyTexts[selectedQuery.id] || '';
+
+              return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
+                  <div className="bg-white rounded-3xl border border-[#EADBD0] shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+                    {/* Modal Header */}
+                    <div className="p-5 border-b border-[#EADBD0] bg-[#FAF2EC] flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-[#0A1628] text-white flex items-center justify-center font-bold text-sm">
+                          <MessageSquareQuote className="w-5 h-5 text-[#FF5F38]" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-extrabold text-[#111827]">Student Doubt Details</h3>
+                          <p className="text-[11px] text-slate-500 font-mono">ID: {selectedQuery.id}</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDoubtModal(null)}
+                        className="w-8 h-8 rounded-xl bg-white border border-[#EADBD0] text-slate-400 hover:text-[#111827] flex items-center justify-center font-bold text-sm transition cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    {/* Modal Content Scrollable */}
+                    <div className="p-6 overflow-y-auto space-y-5 text-xs">
+                      {/* Student & Team Banner */}
+                      <div className="p-4 rounded-2xl bg-[#FAF2EC]/60 border border-[#EADBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-2xl bg-[#0A1628] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                            {selectedQuery.studentName?.charAt(0) || 'S'}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-extrabold text-sm text-[#111827]">{selectedQuery.studentName}</span>
+                              {selectedQuery.studentRegNo && (
+                                <span className="text-[10px] font-mono font-bold bg-white text-slate-600 px-2 py-0.5 rounded border border-[#EADBD0]">
+                                  {selectedQuery.studentRegNo}
+                                </span>
+                              )}
+                              {selectedQuery.teamName && (
+                                <span className="text-[10px] font-bold bg-[#FF5F38]/10 text-[#FF5F38] px-2 py-0.5 rounded-full border border-[#FF5F38]/20">
+                                  {selectedQuery.teamName}
+                                </span>
+                              )}
                             </div>
-                            <div className="flex items-center gap-3 text-[11px] text-slate-500 mt-0.5 flex-wrap">
-                              <span>Email: {q.studentEmail}</span>
-                              {q.studentPhone && <span>Phone: {q.studentPhone}</span>}
+                            <div className="text-[11px] text-slate-500 font-mono mt-1 flex items-center gap-3 flex-wrap">
+                              <span>✉ {selectedQuery.studentEmail}</span>
+                              {selectedQuery.studentPhone && <span>📞 {selectedQuery.studentPhone}</span>}
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 self-start md:self-center">
-                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-extrabold uppercase border flex items-center gap-1 ${
-                            isPending
-                              ? 'bg-amber-100 text-amber-800 border-amber-200'
-                              : 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                          }`}>
-                            {isPending ? '⏳ Awaiting Reply' : '✓ Resolved'}
-                          </span>
-                          {isPending && (
-                            <button
-                              type="button"
-                              onClick={() => handleCoordinatorResolveQuery(q.id)}
-                              className="px-3 py-1 bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition cursor-pointer"
-                            >
-                              Mark Resolved
-                            </button>
+                        <div className="flex items-center gap-2 self-start sm:self-center">
+                          {isPending ? (
+                            <span className="px-3 py-1 rounded-full text-[10px] font-extrabold font-mono bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                              Awaiting Reply
+                            </span>
+                          ) : (
+                            <span className="px-3 py-1 rounded-full text-[10px] font-extrabold font-mono bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1">
+                              ✓ Resolved
+                            </span>
                           )}
                         </div>
                       </div>
 
-                      {/* Doubt Question Content */}
-                      <div className="p-5 space-y-4">
-                        <div>
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                            Subject: <span className="text-[#111827] normal-case font-black text-xs">{q.subject}</span>
-                          </div>
-                          <p className="text-xs text-slate-700 leading-relaxed bg-[#FAF2EC]/50 p-3.5 rounded-2xl border border-[#EADBD0]/60">
-                            {q.message}
-                          </p>
+                      {/* Doubt Subject & Message */}
+                      <div className="space-y-2">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Subject: <span className="text-[#111827] font-black normal-case text-xs">{selectedQuery.subject}</span>
                         </div>
+                        <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] text-slate-800 leading-relaxed text-xs">
+                          {selectedQuery.message}
+                        </div>
+                        <div className="text-[10px] text-slate-400 font-mono text-right">
+                          Submitted: {new Date(selectedQuery.createdAt).toLocaleString()}
+                        </div>
+                      </div>
 
-                        {/* Existing Replies Thread */}
-                        {q.replies && q.replies.length > 0 && (
-                          <div className="space-y-2.5 pt-1">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
-                              Official Feedback &amp; Responses ({q.replies.length})
-                            </span>
-                            {q.replies.map((rep, rIdx) => (
-                              <div key={rIdx} className="p-3 bg-emerald-50/60 rounded-2xl border border-emerald-100 space-y-1">
+                      {/* Responses Thread */}
+                      <div className="space-y-2 pt-2 border-t border-[#EADBD0]">
+                        <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+                          Official Responses ({selectedQuery.replies?.length || 0})
+                        </h4>
+                        {selectedQuery.replies && selectedQuery.replies.length > 0 ? (
+                          <div className="space-y-2.5">
+                            {selectedQuery.replies.map((rep, idx) => (
+                              <div key={idx} className="p-3.5 bg-emerald-50/60 rounded-2xl border border-emerald-100 space-y-1">
                                 <div className="flex items-center justify-between text-[11px]">
-                                  <span className="font-extrabold text-emerald-900 flex items-center gap-1">
+                                  <span className="font-extrabold text-emerald-900 flex items-center gap-1.5">
                                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                                    {rep.responderName} ({rep.responderRole})
+                                    {rep.responderName}
+                                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-200/70 text-emerald-800">
+                                      {rep.responderRole}
+                                    </span>
                                   </span>
                                   <span className="text-[10px] text-slate-400 font-mono">
-                                    {new Date(rep.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                    {new Date(rep.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                   </span>
                                 </div>
-                                <p className="text-xs text-slate-700">{rep.message}</p>
+                                <p className="text-xs text-slate-700 leading-relaxed pl-5">{rep.message}</p>
                               </div>
                             ))}
                           </div>
+                        ) : (
+                          <p className="text-[11px] text-slate-400 italic py-1">No responses have been posted to this doubt yet.</p>
                         )}
+                      </div>
 
-                        {/* Coordinator Reply Box */}
-                        <div className="pt-2 flex flex-col sm:flex-row gap-2">
-                          <input
-                            type="text"
-                            placeholder="Type official coordinator reply to this doubt..."
-                            value={replyText}
-                            onChange={(e) => setQueryReplyTexts(prev => ({ ...prev, [q.id]: e.target.value }))}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                handleCoordinatorSendReply(q.id);
-                              }
-                            }}
-                            className="flex-1 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl px-3.5 py-2 text-xs text-[#111827] placeholder-slate-400 focus:outline-none focus:border-[#FF5F38]"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleCoordinatorSendReply(q.id)}
-                            className="px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                          >
-                            <Send className="w-3.5 h-3.5" /> Send Reply
-                          </button>
-                        </div>
+                      {/* Send Reply Section */}
+                      <div className="pt-2 border-t border-[#EADBD0] space-y-2.5">
+                        <label className="text-xs font-extrabold text-[#111827] flex items-center gap-1.5">
+                          <Send className="w-3.5 h-3.5 text-[#FF5F38]" /> Add Coordinator Response:
+                        </label>
+                        <textarea
+                          rows={3}
+                          placeholder="Type official guidance, instructions, or resolution for the student..."
+                          value={replyText}
+                          onChange={(e) => setQueryReplyTexts(prev => ({ ...prev, [selectedQuery.id]: e.target.value }))}
+                          className="w-full bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl p-3 text-xs text-[#111827] placeholder-slate-400 focus:outline-none focus:border-[#FF5F38]"
+                        />
                       </div>
                     </div>
-                  );
-                })
-              )}
-            </div>
+
+                    {/* Modal Footer */}
+                    <div className="p-4 border-t border-[#EADBD0] bg-white flex items-center justify-between gap-3">
+                      <div>
+                        {isPending ? (
+                          <button
+                            type="button"
+                            onClick={() => handleCoordinatorResolveQuery(selectedQuery.id)}
+                            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition cursor-pointer flex items-center gap-1.5"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Mark Resolved
+                          </button>
+                        ) : (
+                          <span className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Resolved
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDoubtModal(null)}
+                          className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition cursor-pointer"
+                        >
+                          Close
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleCoordinatorSendReply(selectedQuery.id)}
+                          disabled={!replyText.trim()}
+                          className={`px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-xs ${
+                            replyText.trim()
+                              ? 'bg-[#FF5F38] hover:bg-[#E54D26] text-white shadow-md shadow-[#FF5F38]/20'
+                              : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                          }`}
+                        >
+                          <Send className="w-3.5 h-3.5" /> Send Reply
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         );
       })()}
