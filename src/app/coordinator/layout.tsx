@@ -93,73 +93,76 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
 
-        <nav className="flex-1 px-4 space-y-2 mt-1">
+        <nav className="flex-1 px-4 space-y-2 mt-2">
           <Link
             href="/coordinator?tab=dashboard"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
               pathname === "/coordinator" && (!searchParams.get("tab") || searchParams.get("tab") === "dashboard")
                 ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                : "text-slate-600 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+                : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
             }`}
           >
-            <Home className={`w-4 h-4 ${pathname === "/coordinator" && (!searchParams.get("tab") || searchParams.get("tab") === "dashboard") ? "text-white" : "text-slate-400"}`} />
+            <Home className={`w-5 h-5 ${pathname === "/coordinator" && (!searchParams.get("tab") || searchParams.get("tab") === "dashboard") ? "text-white" : "text-slate-400"}`} />
             Dashboard
           </Link>
 
           <Link
             href="/coordinator?tab=reviewers"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
               searchParams.get("tab") === "reviewers"
                 ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                : "text-slate-600 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+                : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
             }`}
           >
-            <UserCheck className={`w-4 h-4 ${searchParams.get("tab") === "reviewers" ? "text-white" : "text-slate-400"}`} />
+            <UserCheck className={`w-5 h-5 ${searchParams.get("tab") === "reviewers" ? "text-white" : "text-slate-400"}`} />
             Reviewers Panel
           </Link>
 
           <Link
             href="/coordinator?tab=announcements"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
               searchParams.get("tab") === "announcements"
                 ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                : "text-slate-600 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+                : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
             }`}
           >
-            <Megaphone className="w-4 h-4 text-slate-400" /> Announcements
+            <Megaphone className={`w-5 h-5 ${searchParams.get("tab") === "announcements" ? "text-white" : "text-slate-400"}`} />
+            Announcements
           </Link>
 
           <Link
             href="/coordinator?tab=queries"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
               searchParams.get("tab") === "queries"
                 ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                : "text-slate-600 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+                : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
             }`}
           >
-            <MessageSquareQuote className="w-4 h-4 text-slate-400" /> Student Doubts
+            <MessageSquareQuote className={`w-5 h-5 ${searchParams.get("tab") === "queries" ? "text-white" : "text-slate-400"}`} />
+            Student Doubts
           </Link>
 
           <Link
             href="/coordinator?tab=marks"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
               searchParams.get("tab") === "marks" || searchParams.get("tab") === "reviews"
                 ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                : "text-slate-600 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+                : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
             }`}
           >
-            <BarChart3 className="w-4 h-4 text-slate-400" /> Final Review & Marks
+            <BarChart3 className={`w-5 h-5 ${searchParams.get("tab") === "marks" || searchParams.get("tab") === "reviews" ? "text-white" : "text-slate-400"}`} />
+            Final Review & Marks
           </Link>
 
           <Link
             href="/coordinator?tab=profile"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
               searchParams.get("tab") === "profile"
                 ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                : "text-slate-600 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+                : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
             }`}
           >
-            <User className={`w-4 h-4 ${searchParams.get("tab") === "profile" ? "text-white" : "text-slate-400"}`} />
+            <User className={`w-5 h-5 ${searchParams.get("tab") === "profile" ? "text-white" : "text-slate-400"}`} />
             Coordinator Profile
           </Link>
         </nav>
@@ -168,7 +171,7 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
           <div className="h-px bg-[#EADBD0] mb-4 w-full" />
           <button
             onClick={logout}
-            className="flex items-center gap-3 px-4 py-3 w-full rounded-2xl text-sm font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer"
+            className="flex items-center gap-3.5 px-4 py-3.5 w-full rounded-2xl text-sm lg:text-base font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer"
           >
             <LogOut className="w-5 h-5 text-slate-400" /> Logout
           </button>
@@ -261,16 +264,68 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
               <Link
                 href="/coordinator?tab=dashboard"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold bg-[#FF5F38] text-white"
+                className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-base font-bold ${
+                  pathname === "/coordinator" && (!searchParams.get("tab") || searchParams.get("tab") === "dashboard")
+                    ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
+                    : "bg-white text-slate-700 border border-[#EADBD0]"
+                }`}
               >
-                <Home className="w-4 h-4" /> Dashboard
+                <Home className="w-5 h-5" /> Dashboard
               </Link>
               <Link
                 href="/coordinator?tab=reviewers"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold bg-white text-slate-700 border border-[#EADBD0]"
+                className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-base font-bold ${
+                  searchParams.get("tab") === "reviewers"
+                    ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
+                    : "bg-white text-slate-700 border border-[#EADBD0]"
+                }`}
               >
-                <UserCheck className="w-4 h-4 text-[#FF5F38]" /> Reviewers Panel &amp; Assignments
+                <UserCheck className="w-5 h-5" /> Reviewers Panel
+              </Link>
+              <Link
+                href="/coordinator?tab=announcements"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-base font-bold ${
+                  searchParams.get("tab") === "announcements"
+                    ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
+                    : "bg-white text-slate-700 border border-[#EADBD0]"
+                }`}
+              >
+                <Megaphone className="w-5 h-5" /> Announcements
+              </Link>
+              <Link
+                href="/coordinator?tab=queries"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-base font-bold ${
+                  searchParams.get("tab") === "queries"
+                    ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
+                    : "bg-white text-slate-700 border border-[#EADBD0]"
+                }`}
+              >
+                <MessageSquareQuote className="w-5 h-5" /> Student Doubts
+              </Link>
+              <Link
+                href="/coordinator?tab=marks"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-base font-bold ${
+                  searchParams.get("tab") === "marks" || searchParams.get("tab") === "reviews"
+                    ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
+                    : "bg-white text-slate-700 border border-[#EADBD0]"
+                }`}
+              >
+                <BarChart3 className="w-5 h-5" /> Final Review & Marks
+              </Link>
+              <Link
+                href="/coordinator?tab=profile"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-base font-bold ${
+                  searchParams.get("tab") === "profile"
+                    ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
+                    : "bg-white text-slate-700 border border-[#EADBD0]"
+                }`}
+              >
+                <User className="w-5 h-5" /> Coordinator Profile
               </Link>
             </nav>
           </div>
