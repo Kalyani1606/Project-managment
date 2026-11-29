@@ -37,3 +37,6 @@ next-env.d.ts
 # prisma sqlite database
 prisma/*.db
 prisma/*.db-journal
+
+# scratch
+scratch/
