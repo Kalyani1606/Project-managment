@@ -3028,50 +3028,66 @@ export default function CoordinatorPortal({ initialTab } = {}) {
 
             {/* Semester Selection (Cards or Table) */}
             {marksViewMode === 'cards' ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
                 {MARKS_SEMESTERS.map((sem, idx) => {
                   const reviewersCount = getReviewersForMarksSem(sem.id).length;
+                  const numberBadge = idx === 0 ? "01" : idx === 1 ? "02" : "03";
+                  const numberStyle = idx === 0
+                    ? "bg-[#FF5F38]/10 text-[#FF5F38]"
+                    : "bg-slate-100 text-slate-600";
+                  const glowColor = idx === 0 ? "bg-yellow-400/20" : idx === 1 ? "bg-slate-400/10" : "bg-[#FF5F38]/10";
                   const semEmoji = idx === 0 ? "📚" : idx === 1 ? "💻" : "🚀";
 
                   return (
                     <div
                       key={sem.id}
                       onClick={() => handleOpenSemesterPage(sem.id)}
-                      className="bg-white border border-[#EADBD0] hover:border-[#FF5F38] rounded-2xl p-5 shadow-xs hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+                      className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
                     >
-                      <div>
-                        {/* Top Row: Icon + Level Badge */}
-                        <div className="flex items-center justify-between gap-2 mb-3">
-                          <div className="w-10 h-10 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-center text-lg shrink-0 group-hover:scale-105 transition-transform">
-                            {semEmoji}
-                          </div>
-                          <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${sem.badgeColor}`}>
-                            {sem.badge}
-                          </span>
-                        </div>
+                      {/* Top Left: Number Badge */}
+                      <div className={`absolute top-7 left-7 px-3.5 py-1.5 font-black text-sm sm:text-base rounded-xl ${numberStyle}`}>
+                        {numberBadge}
+                      </div>
 
-                        {/* Title & Subtitle */}
-                        <h3 className="text-base font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
+                      {/* Top Right: Academic Level Badge */}
+                      <div className="absolute top-7 right-7">
+                        <span className={`text-[11px] font-extrabold px-3 py-1 rounded-full border ${sem.badgeColor}`}>
+                          {sem.badge}
+                        </span>
+                      </div>
+
+                      {/* Centered Glowing 3D Icon (Exact Student Portal Style) */}
+                      <div className="flex justify-center mt-10 mb-8 relative">
+                        <div className={`absolute inset-0 ${glowColor} blur-xl rounded-full`} />
+                        <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
+                          {semEmoji}
+                        </span>
+                      </div>
+
+                      {/* Content Area */}
+                      <div className="flex-1 space-y-2.5">
+                        <h3 className="text-xl sm:text-2xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
                           {sem.name}
                         </h3>
-                        <p className="text-xs text-slate-500 mt-1 line-clamp-1 leading-relaxed">
+                        <p className="text-sm sm:text-base font-bold text-slate-500">
                           {sem.subtitle}
                         </p>
-
-                        {/* Quick Stats Pill */}
-                        <div className="flex items-center gap-2 mt-3 pt-3 border-t border-[#EADBD0]/60 text-[11px] text-slate-600 font-medium">
-                          <span className="font-bold text-[#111827] flex items-center gap-1">
-                            <Users className="w-3.5 h-3.5 text-slate-400" /> {reviewersCount} Reviewers
-                          </span>
+                        <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[50px]">
+                          {sem.focus}
+                        </p>
+                        <div className="flex items-center gap-2 pt-1 text-xs font-semibold text-slate-500">
+                          <span className="font-bold text-[#111827] font-mono">{reviewersCount} Reviewers Assigned</span>
                           <span>•</span>
-                          <span>Review 1 &amp; 2 (100M)</span>
+                          <span className="text-emerald-700 font-bold">Review 1 &amp; 2 (100M)</span>
                         </div>
                       </div>
 
-                      {/* Open Action */}
-                      <div className="mt-4 pt-3 border-t border-[#EADBD0]/40 flex items-center justify-between text-xs font-bold text-[#FF5F38] group-hover:text-[#E54D26]">
+                      {/* Bottom Action Button (Exact Student Portal Style) */}
+                      <div className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] group cursor-pointer">
                         <span>Open {sem.shortName} Portal</span>
-                        <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                        <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+                          <ChevronRight className="w-5 h-5" />
+                        </div>
                       </div>
                     </div>
                   );
