@@ -3082,21 +3082,20 @@ export default function CoordinatorPortal({ initialTab } = {}) {
           /* VIEW B: DEDICATED SEMESTER PAGE (NEW PAGE WITH ALL DETAILS)           */
           /* ===================================================================== */
           <div className="space-y-6">
-            {/* Top Navigation & Breadcrumb Header */}
-            <div className="bg-white border border-[#EADBD0] rounded-3xl p-5 shadow-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <button
-                    onClick={handleBackToAllSemesters}
-                    className="px-3.5 py-2 bg-[#FAF2EC] hover:bg-[#FF5F38] text-[#111827] hover:text-white text-xs font-bold rounded-xl border border-[#EADBD0] hover:border-[#FF5F38] transition flex items-center gap-2 cursor-pointer shadow-xs group"
-                  >
-                    <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white transition-colors" />
-                    <span>Back to All Semesters</span>
-                  </button>
+            {/* Top Navigation & Breadcrumb Header: Back button UP, Semester details DOWN */}
+            <div className="bg-white border border-[#EADBD0] rounded-3xl p-5 shadow-xs space-y-3">
+              <div>
+                <button
+                  onClick={handleBackToAllSemesters}
+                  className="px-3.5 py-1.5 bg-[#FAF2EC] hover:bg-[#FF5F38] text-[#111827] hover:text-white text-xs font-bold rounded-xl border border-[#EADBD0] hover:border-[#FF5F38] transition inline-flex items-center gap-2 cursor-pointer shadow-xs group"
+                >
+                  <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white transition-colors" />
+                  <span>Back to All Semesters</span>
+                </button>
+              </div>
 
-                  <div className="h-5 w-px bg-[#EADBD0] hidden sm:block" />
-
-                  <nav className="flex items-center gap-1.5 text-xs font-bold text-slate-500 flex-wrap">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#EADBD0]/60">
+                <nav className="flex items-center gap-1.5 text-xs font-bold text-slate-500 flex-wrap">
                     <button
                       onClick={handleBackToAllSemesters}
                       className="hover:text-[#FF5F38] transition cursor-pointer"
@@ -3135,7 +3134,6 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                       </>
                     )}
                   </nav>
-                </div>
 
                 <div className="flex items-center gap-2 shrink-0">
                   <button

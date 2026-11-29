@@ -813,27 +813,27 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
 
       return (
         <div className="space-y-6 animate-fadeIn">
-          {/* Top Breadcrumb & Header */}
-          <div className="flex items-center justify-between pb-2 border-b border-[#EADBD0]">
-            <div className="flex items-center gap-3">
+          {/* Top Breadcrumb & Header: Back button UP, 6th Sem details DOWN */}
+          <div className="space-y-3 pb-3 border-b border-[#EADBD0]">
+            <div>
               <button
                 onClick={() => setSelectedSemester(null)}
-                className="p-2.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-700 border border-[#EADBD0] transition shadow-xs cursor-pointer flex items-center gap-1.5 font-bold text-xs"
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#FAF2EC] text-slate-700 hover:text-[#FF5F38] border border-[#EADBD0] transition shadow-2xs cursor-pointer font-bold text-xs group"
               >
-                <ArrowLeft className="w-4 h-4 text-[#FF5F38]" />
+                <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:-translate-x-0.5 transition-transform" />
                 <span>Back to Semesters</span>
               </button>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[#FF5F38]/10 text-[#FF5F38]">
-                    {selectedSemester}
-                  </span>
-                  <span className="text-xs text-slate-400 font-medium">Evaluation Portal</span>
-                </div>
-                <h2 className="text-2xl font-black text-[#111827]">
-                  {selectedSemester} Review Phases
-                </h2>
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[#FF5F38]/10 text-[#FF5F38]">
+                  {selectedSemester}
+                </span>
+                <span className="text-xs text-slate-400 font-medium">Evaluation Portal</span>
               </div>
+              <h2 className="text-2xl font-black text-[#111827] mt-0.5">
+                {selectedSemester} Review Phases
+              </h2>
             </div>
           </div>
 
@@ -949,6 +949,17 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
               </div>
             </div>
           </div>
+
+          {/* Bottom Back Button */}
+          <div className="pt-2 flex items-center justify-start">
+            <button
+              onClick={() => setSelectedSemester(null)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-[#FAF2EC] text-slate-700 hover:text-[#FF5F38] border border-[#EADBD0] transition shadow-2xs cursor-pointer font-bold text-xs group"
+            >
+              <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:-translate-x-0.5 transition-transform" />
+              <span>Back to Semesters</span>
+            </button>
+          </div>
         </div>
       );
     }
@@ -956,16 +967,27 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     // ─── VIEW 3: REVIEW PHASE SELECTED -> TABLE FORMAT VIEW ─────────────────
     return (
       <div className="space-y-6 animate-fadeIn">
-        {/* Top Breadcrumb & Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-[#EADBD0]">
-          <div className="flex items-center gap-3">
+        {/* Top Breadcrumb & Header: Back buttons UP, 6th Sem details DOWN */}
+        <div className="space-y-3 pb-3 border-b border-[#EADBD0]">
+          {/* Top Back Navigation Row */}
+          <div className="flex items-center gap-2">
             <button
               onClick={() => setSelectedReview(null)}
-              className="p-2.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-700 border border-[#EADBD0] transition shadow-xs cursor-pointer flex items-center gap-1.5 font-bold text-xs"
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#FAF2EC] text-slate-700 hover:text-[#FF5F38] border border-[#EADBD0] transition shadow-2xs cursor-pointer font-bold text-xs group"
             >
-              <ArrowLeft className="w-4 h-4 text-[#FF5F38]" />
-              <span>Back to Reviews</span>
+              <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:-translate-x-0.5 transition-transform" />
+              <span>Back to Review Phases</span>
             </button>
+            <button
+              onClick={() => { setSelectedSemester(null); setSelectedReview(null); }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF2EC] hover:bg-slate-100 text-slate-600 hover:text-[#111827] border border-[#EADBD0] transition font-bold text-xs cursor-pointer"
+            >
+              <span>Back to Semesters</span>
+            </button>
+          </div>
+
+          {/* Title & Action Buttons Row */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-1">
             <div>
               <div className="flex items-center gap-2">
                 <button
@@ -979,7 +1001,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                   {selectedReview}
                 </span>
               </div>
-              <h2 className="text-2xl font-black text-[#111827]">
+              <h2 className="text-2xl font-black text-[#111827] mt-0.5">
                 {selectedSemester} — {selectedReview} Assigned Projects
               </h2>
             </div>
@@ -1199,6 +1221,28 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                   })}
                 </tbody>
               </table>
+            </div>
+
+            {/* Bottom Back Navigation */}
+            <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setSelectedReview(null)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-[#FAF2EC] text-slate-700 hover:text-[#FF5F38] border border-[#EADBD0] transition shadow-2xs cursor-pointer font-bold text-xs group"
+                >
+                  <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:-translate-x-0.5 transition-transform" />
+                  <span>Back to Review Phases</span>
+                </button>
+                <button
+                  onClick={() => { setSelectedSemester(null); setSelectedReview(null); }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FAF2EC] hover:bg-slate-100 text-slate-600 hover:text-[#111827] border border-[#EADBD0] transition font-bold text-xs cursor-pointer"
+                >
+                  <span>Back to Semesters</span>
+                </button>
+              </div>
+              <span className="text-xs text-slate-400 font-medium">
+                Showing {filteredSemesterProjects.length} of {currentSemesterAssignments.length} Teams
+              </span>
             </div>
           </div>
         )}
