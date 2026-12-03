@@ -324,7 +324,11 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       };
       saveStudentInternshipStore(student.email, latestStore);
       setInternshipSyncTick(t => t + 1);
-      setEvaluatingInternship(prev => ({ ...(prev || {}), student: { ...student, store: latestStore }, sem }));
+      if (evaluatingInternship.phase === 1) {
+        setEvaluatingInternship(null);
+      } else {
+        setEvaluatingInternship(prev => ({ ...(prev || {}), student: { ...student, store: latestStore }, sem }));
+      }
       if (notificationCtx?.showToast) {
         notificationCtx.showToast(`Saved Review 1 marks (${total}/50) for ${student.name}!`, 'success');
       }
@@ -345,7 +349,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       };
       saveStudentInternshipStore(student.email, latestStore);
       setInternshipSyncTick(t => t + 1);
-      setEvaluatingInternship(prev => ({ ...(prev || {}), student: { ...student, store: latestStore }, sem }));
+      const hasPendingReportVerification =
+        Boolean(latestStore[sem]?.finalReportSubmitted) && !Boolean(latestStore[sem]?.finalReportVerified);
+      if (evaluatingInternship.phase === 2 && !hasPendingReportVerification) {
+        setEvaluatingInternship(null);
+      } else {
+        setEvaluatingInternship(prev => ({ ...(prev || {}), student: { ...student, store: latestStore }, sem }));
+      }
       if (notificationCtx?.showToast) {
         notificationCtx.showToast(`Saved Review 2 marks (${total}/50) for ${student.name}!`, 'success');
       }
@@ -3682,12 +3692,23 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         />
                       </div>
 
+                      {semData?.review1Total !== null && semData?.review1Total !== undefined && (
+                        <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-[11px] font-bold text-emerald-800">
+                          <span>✓ Graded: {semData.review1Total} / 50</span>
+                          <span className="text-[10px] font-medium text-emerald-700">
+                            {semData.review1EvaluatedBy || 'Mentor'} {semData.review1EvaluatedAt ? `• ${semData.review1EvaluatedAt}` : ''}
+                          </span>
+                        </div>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => handleSaveInternshipReview(1)}
                         className="w-full py-2.5 bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-xs font-extrabold rounded-xl transition cursor-pointer"
                       >
-                        Save Review 1 Evaluation ({r1Total}/50)
+                        {semData?.review1Total !== null && semData?.review1Total !== undefined
+                          ? `Update Review 1 Evaluation (${r1Total}/50)`
+                          : `Submit Review 1 Evaluation (${r1Total}/50)`}
                       </button>
                     </div>
                   </div>
@@ -3746,12 +3767,23 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         />
                       </div>
 
+                      {semData?.review2Total !== null && semData?.review2Total !== undefined && (
+                        <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-[11px] font-bold text-emerald-800">
+                          <span>✓ Graded: {semData.review2Total} / 50</span>
+                          <span className="text-[10px] font-medium text-emerald-700">
+                            {semData.review2EvaluatedBy || 'Mentor'} {semData.review2EvaluatedAt ? `• ${semData.review2EvaluatedAt}` : ''}
+                          </span>
+                        </div>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => handleSaveInternshipReview(2)}
                         className="w-full py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl transition cursor-pointer"
                       >
-                        Save Review 2 Evaluation ({r2Total}/50)
+                        {semData?.review2Total !== null && semData?.review2Total !== undefined
+                          ? `Update Review 2 Evaluation (${r2Total}/50)`
+                          : `Submit Review 2 Evaluation (${r2Total}/50)`}
                       </button>
                     </div>
                   </div>
@@ -3810,6 +3842,16 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                   )}
                 </div>
                 )}
+
+                <div className="flex justify-end pt-2 border-t border-[#EADBD0]/60">
+                  <button
+                    type="button"
+                    onClick={() => setEvaluatingInternship(null)}
+                    className="px-4 py-2 rounded-xl border border-[#EADBD0] bg-white hover:bg-[#FAF2EC] text-xs font-bold text-slate-600 transition cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
             </div>
           </div>

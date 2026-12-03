@@ -135,10 +135,12 @@ export default function StudentInternshipsPage() {
       if (document.visibilityState === "visible") syncStore();
     };
     window.addEventListener("storage", onStorage);
+    window.addEventListener("nexus-internship-updated", syncStore);
     window.addEventListener("focus", syncStore);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener("nexus-internship-updated", syncStore);
       window.removeEventListener("focus", syncStore);
       document.removeEventListener("visibilitychange", onVisibility);
     };
