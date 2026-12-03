@@ -42,6 +42,7 @@ export interface Review2Scores {
 export interface SemesterInternshipData {
   studentName: string;
   registerNo: string;
+  mobileNumber?: string;
   companyName: string;
   roleTitle: string;
   workMode: "Onsite" | "Hybrid" | "Remote";
@@ -101,11 +102,13 @@ export const INTERNSHIP_REVIEW2_CRITERIA: {
 
 export function createEmptySemesterInternship(
   studentName = "",
-  registerNo = ""
+  registerNo = "",
+  mobileNumber = ""
 ): SemesterInternshipData {
   return {
     studentName,
     registerNo,
+    mobileNumber,
     companyName: "",
     roleTitle: "",
     workMode: "Onsite",
@@ -147,11 +150,12 @@ export function getInternshipStorageKey(email?: string | null): string {
 export function loadStudentInternshipStore(
   email?: string | null,
   fallbackName = "",
-  fallbackRegNo = ""
+  fallbackRegNo = "",
+  fallbackPhone = ""
 ): InternshipsStore {
   const empty: InternshipsStore = {
-    "7th": createEmptySemesterInternship(fallbackName, fallbackRegNo),
-    "8th": createEmptySemesterInternship(fallbackName, fallbackRegNo),
+    "7th": createEmptySemesterInternship(fallbackName, fallbackRegNo, fallbackPhone),
+    "8th": createEmptySemesterInternship(fallbackName, fallbackRegNo, fallbackPhone),
   };
 
   if (typeof window === "undefined") return empty;
@@ -163,8 +167,8 @@ export function loadStudentInternshipStore(
     if (!raw) return empty;
     const parsed = JSON.parse(raw);
     return {
-      "7th": { ...createEmptySemesterInternship(fallbackName, fallbackRegNo), ...(parsed["7th"] || {}) },
-      "8th": { ...createEmptySemesterInternship(fallbackName, fallbackRegNo), ...(parsed["8th"] || {}) },
+      "7th": { ...createEmptySemesterInternship(fallbackName, fallbackRegNo, fallbackPhone), ...(parsed["7th"] || {}) },
+      "8th": { ...createEmptySemesterInternship(fallbackName, fallbackRegNo, fallbackPhone), ...(parsed["8th"] || {}) },
     };
   } catch {
     return empty;

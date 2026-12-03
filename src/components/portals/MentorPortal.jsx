@@ -293,12 +293,14 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
         if (seenEmails.has(emailKey)) return;
         seenEmails.add(emailKey);
         const regNo = m.regNo || m.rollNumber || 'N/A';
-        const store = loadStudentInternshipStore(m.email, m.name, regNo);
+        const phone = m.phoneNumber || m.phone || '';
+        const store = loadStudentInternshipStore(m.email, m.name, regNo, phone);
         list.push({
           key: `${team.id}_${emailKey}`,
           name: m.name,
           email: m.email || `${m.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@gcu.edu.in`,
           regNo,
+          phone,
           role: m.role || 'Team Member',
           team,
           formattedTeamId,
@@ -2251,21 +2253,22 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         <thead>
                           {internshipReviewPhase === 1 ? (
                             <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
-                              <th className="py-3 px-4 w-[22%]">Student &amp; USN</th>
-                              <th className="py-3 px-3 w-[15%]">Team ID</th>
-                              <th className="py-3 px-3 w-[25%]">Company &amp; Offer Letter</th>
-                              <th className="py-3 px-3 w-[15%]">Student R1 Notes</th>
-                              <th className="py-3 px-3 w-[11%]">Review 1 (50M)</th>
+                              <th className="py-3 px-4 w-[20%]">Student &amp; USN</th>
+                              <th className="py-3 px-3 w-[15%]">Mobile Number</th>
+                              <th className="py-3 px-3 w-[14%]">Team ID</th>
+                              <th className="py-3 px-3 w-[26%]">Company &amp; Offer Letter</th>
+                              <th className="py-3 px-3 w-[13%]">Review 1 (50M)</th>
                               <th className="py-3 px-4 w-[12%] text-right">Action</th>
                             </tr>
                           ) : (
                             <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
-                              <th className="py-3 px-4 w-[21%]">Student &amp; USN</th>
-                              <th className="py-3 px-3 w-[14%]">Team ID</th>
-                              <th className="py-3 px-3 w-[23%]">Company, Offer Letter &amp; R1</th>
-                              <th className="py-3 px-3 w-[18%]">Final Project Report</th>
-                              <th className="py-3 px-3 w-[12%]">Review 2 (50M)</th>
-                              <th className="py-3 px-4 w-[12%] text-right">Action</th>
+                              <th className="py-3 px-4 w-[19%]">Student &amp; USN</th>
+                              <th className="py-3 px-3 w-[14%]">Mobile Number</th>
+                              <th className="py-3 px-3 w-[12%]">Team ID</th>
+                              <th className="py-3 px-3 w-[21%]">Company, Offer Letter &amp; R1</th>
+                              <th className="py-3 px-3 w-[13%]">Final Project Report</th>
+                              <th className="py-3 px-3 w-[10%]">Review 2 (50M)</th>
+                              <th className="py-3 px-4 w-[11%] text-right">Action</th>
                             </tr>
                           )}
                         </thead>
@@ -2275,10 +2278,12 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             const filtered = mentorInternshipStudents.filter(s => {
                               const matchesTeam = internshipTeamFilter === 'ALL' || s.team.id === internshipTeamFilter;
                               const semInfo = s.store[internshipSem];
+                              const studentPhone = (semInfo?.mobileNumber || s.phone || '').toLowerCase();
                               const matchesSearch =
                                 !q ||
                                 s.name.toLowerCase().includes(q) ||
                                 s.regNo.toLowerCase().includes(q) ||
+                                studentPhone.includes(q) ||
                                 s.formattedTeamId.toLowerCase().includes(q) ||
                                 (semInfo?.companyName || '').toLowerCase().includes(q);
                               return matchesTeam && matchesSearch;
@@ -2287,7 +2292,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             if (filtered.length === 0) {
                               return (
                                 <tr>
-                                  <td colSpan={6} className="py-12 text-center text-slate-400 font-medium">
+                                  <td colSpan={internshipReviewPhase === 1 ? 6 : 7} className="py-12 text-center text-slate-400 font-medium">
                                     No students match your current filter.
                                   </td>
                                 </tr>
@@ -2296,6 +2301,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
                             return filtered.map(student => {
                               const semData = student.store[internshipSem];
+                              const displayPhone = semData?.mobileNumber || student.phone || 'Not provided';
                               return (
                                 <tr
                                   key={student.key}
@@ -2312,6 +2318,22 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                     <div className="text-[10px] text-slate-400 truncate">
                                       {student.email}
                                     </div>
+                                  </td>
+
+                                  <td className="py-3.5 px-3 align-top">
+                                    {displayPhone !== 'Not provided' ? (
+                                      <a
+                                        href={`tel:${String(displayPhone).replace(/\s+/g, '')}`}
+                                        onClick={e => e.stopPropagation()}
+                                        className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#111827] hover:text-emerald-700 transition truncate max-w-full"
+                                        title={`Call ${displayPhone}`}
+                                      >
+                                        <Phone className="w-3 h-3 text-[#FF5F38] shrink-0" />
+                                        <span className="truncate">{displayPhone}</span>
+                                      </a>
+                                    ) : (
+                                      <span className="text-[11px] text-slate-400 italic">Not provided</span>
+                                    )}
                                   </td>
 
                                   <td className="py-3.5 px-3 align-top">
@@ -2350,16 +2372,6 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                           <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                             Offer Pending
                                           </span>
-                                        )}
-                                      </td>
-
-                                      <td className="py-3.5 px-3 align-top">
-                                        {semData?.review1Notes ? (
-                                          <p className="text-[11px] text-slate-600 line-clamp-2" title={semData.review1Notes}>
-                                            {semData.review1Notes}
-                                          </p>
-                                        ) : (
-                                          <span className="text-[11px] text-slate-400 italic">No notes added</span>
                                         )}
                                       </td>
 
@@ -3592,7 +3604,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     {semData?.studentName || student.name} — {activePhase === 1 ? 'Review 1 Evaluation' : activePhase === 2 ? 'Review 2 & Final Report' : 'Internship Evaluation'}
                   </h3>
                   <p className="text-xs text-slate-500 font-medium">
-                    {semData?.registerNo || student.regNo} • {student.email}
+                    {semData?.registerNo || student.regNo} • {student.email} {(semData?.mobileNumber || student.phone) ? `• ${semData?.mobileNumber || student.phone}` : ''}
                   </p>
                 </div>
                 <button

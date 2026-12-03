@@ -109,12 +109,13 @@ export default function StudentInternshipsPage() {
 
   const defaultName = user?.name || "";
   const defaultRegNo = user?.studentProfile?.rollNumber || "";
+  const defaultPhone = user?.phoneNumber || user?.studentProfile?.phoneNumber || "";
   const studentEmail = user?.email || "default";
 
   const [selectedSem, setSelectedSem] = useState<InternshipSemKey | null>(null);
   const [store, setStore] = useState<InternshipsStore>(() => ({
-    "7th": createEmptySemesterInternship(defaultName, defaultRegNo),
-    "8th": createEmptySemesterInternship(defaultName, defaultRegNo),
+    "7th": createEmptySemesterInternship(defaultName, defaultRegNo, defaultPhone),
+    "8th": createEmptySemesterInternship(defaultName, defaultRegNo, defaultPhone),
   }));
   const [hydrated, setHydrated] = useState(false);
 
@@ -122,7 +123,7 @@ export default function StudentInternshipsPage() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const syncStore = () => {
-      setStore(loadStudentInternshipStore(studentEmail, defaultName, defaultRegNo));
+      setStore(loadStudentInternshipStore(studentEmail, defaultName, defaultRegNo, defaultPhone));
     };
     syncStore();
     setHydrated(true);
@@ -145,7 +146,7 @@ export default function StudentInternshipsPage() {
       window.removeEventListener("focus", syncStore);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [studentEmail, defaultName, defaultRegNo]);
+  }, [studentEmail, defaultName, defaultRegNo, defaultPhone]);
 
   const updateCurrentSem = (updater: (prev: SemesterInternshipData) => SemesterInternshipData) => {
     if (!selectedSem) return;
@@ -581,6 +582,21 @@ export default function StudentInternshipsPage() {
               value={currentData.registerNo}
               onChange={(e) =>
                 updateCurrentSem((prev) => ({ ...prev, registerNo: e.target.value }))
+              }
+              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#111827] mb-1.5">
+              Student Mobile Number
+            </label>
+            <input
+              type="tel"
+              placeholder="e.g. +91 98765 43210"
+              value={currentData.mobileNumber || ""}
+              onChange={(e) =>
+                updateCurrentSem((prev) => ({ ...prev, mobileNumber: e.target.value }))
               }
               className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
             />
