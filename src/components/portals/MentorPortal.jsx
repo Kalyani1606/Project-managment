@@ -3569,37 +3569,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     {semData?.registerNo || student.regNo} • {student.email}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="hidden sm:flex items-center gap-1 bg-white p-1 rounded-xl border border-[#EADBD0]">
-                    {[
-                      { p: 1, label: 'Review 1' },
-                      { p: 2, label: 'Review 2' },
-                      { p: null, label: 'All' },
-                    ].map(opt => (
-                      <button
-                        key={String(opt.p)}
-                        type="button"
-                        onClick={() =>
-                          setEvaluatingInternship(prev => (prev ? { ...prev, phase: opt.p } : prev))
-                        }
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-                          activePhase === opt.p
-                            ? 'bg-[#FF5F38] text-white'
-                            : 'text-slate-600 hover:bg-[#FAF2EC]'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setEvaluatingInternship(null)}
-                    className="bg-white hover:bg-slate-100 p-2 rounded-2xl border border-[#EADBD0] text-slate-500 transition cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setEvaluatingInternship(null)}
+                  className="bg-white hover:bg-slate-100 p-2 rounded-2xl border border-[#EADBD0] text-slate-500 transition cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
 
               <div className="p-6 space-y-6">
