@@ -1073,56 +1073,72 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
               <div className="w-full">
                 {selectedTeamId && currentTeam ? (
                   <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#EADBD0] shadow-sm space-y-6 animate-in fade-in zoom-in-95 duration-200">
-                    <div className="mb-2">
-                      <button 
+                    {/* Top Row: Back Button + Semester & Status Badges */}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <button
+                        type="button"
                         onClick={() => setSelectedTeamId(null)}
-                        className="flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-[#FF5F38] transition cursor-pointer"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] text-xs font-extrabold transition-all cursor-pointer group shadow-xs border border-[#EADBD0]"
                       >
-                        <ChevronLeft className="w-4 h-4" /> Back to Teams
+                        <ChevronLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white group-hover:-translate-x-0.5 transition-all" />
+                        <span>Back to Teams</span>
                       </button>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs px-3 py-1 rounded-full whitespace-nowrap">
+                          {currentTeam.currentSemester || selectedSemester}
+                        </span>
+                        {data.projectDiary.some(d => d.teamId === currentTeam.id && d.status === 'Pending') && (
+                          <span className="bg-amber-50 text-amber-800 border border-amber-200 text-xs px-3 py-1 rounded-full font-bold whitespace-nowrap">
+                            ⏳ Pending Diary Evaluation
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    {/* Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EADBD0] pb-5">
-                      <div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="bg-[#FF5F38] text-white font-mono font-bold text-xs px-2.5 py-0.5 rounded-full">
+
+                    {/* Header Row: Team ID & Leader + Clean Single-Line Action Buttons */}
+                    <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-[#EADBD0] pb-5">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h2 className="text-xl sm:text-2xl font-black text-[#111827] font-mono tracking-tight">
                             {formatMentorTeamId(currentTeam)}
-                          </span>
-                          <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs px-2.5 py-0.5 rounded-full">
-                            {currentTeam.currentSemester || selectedSemester}
-                          </span>
-                          <span className="text-xs font-bold text-slate-500">Team Leader: {currentTeam.members.find(m=>m.role==='Team Leader')?.name || currentTeam.members[0]?.name}</span>
+                          </h2>
+                          {currentTeam.name && (
+                            <span className="text-xs font-bold text-slate-500 bg-[#FAF2EC] border border-[#EADBD0] px-2.5 py-0.5 rounded-lg whitespace-nowrap">
+                              {currentTeam.name}
+                            </span>
+                          )}
                         </div>
-                        <h2 className="text-2xl font-black text-[#111827] font-mono">{formatMentorTeamId(currentTeam)}</h2>
+                        <p className="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                          Team Leader:{' '}
+                          <span className="font-bold text-[#111827]">
+                            {currentTeam.members.find(m => m.role === 'Team Leader')?.name || currentTeam.members[0]?.name}
+                          </span>
+                        </p>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => setShowProgressModal(true)}
-                          className="flex items-center gap-2 px-4 py-2.5 bg-[#0A1628] hover:bg-[#152338] text-white text-xs font-extrabold rounded-2xl shadow-md transition-all cursor-pointer"
+                          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0A1628] hover:bg-[#152338] text-white text-xs font-extrabold rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
                         >
-                          <TrendingUp className="w-4 h-4 text-[#FF5F38]" />
-                          <span>View Progress</span>
-                          <span className="bg-[#FF5F38] text-white text-[11px] font-mono px-2.5 py-0.5 rounded-full font-bold">
+                          <TrendingUp className="w-4 h-4 text-[#FF5F38] shrink-0" />
+                          <span>Progress</span>
+                          <span className="bg-[#FF5F38] text-white text-[11px] font-mono px-2 py-0.5 rounded-full font-bold">
                             {getTeamProgressPercentage(currentTeam)}%
                           </span>
-                          {getTeamProgressPercentage(currentTeam) === 100 && (
-                            <span className="bg-emerald-500/20 text-emerald-300 text-[10px] px-2 py-0.5 rounded-full font-bold">
-                              ✓ 100%
-                            </span>
-                          )}
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setShowTeamDocsModal(true)}
-                          className="flex items-center gap-2 px-4 py-2.5 bg-[#0B2E26] hover:bg-[#071f1a] text-white text-xs font-extrabold rounded-2xl shadow-md shadow-[#0B2E26]/20 transition-all cursor-pointer"
+                          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0B2E26] hover:bg-[#071f1a] text-white text-xs font-extrabold rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
                         >
-                          <FileText className="w-4 h-4" />
-                          <span>View Documents</span>
+                          <FileText className="w-4 h-4 shrink-0" />
+                          <span>Documents</span>
                           {(currentTeam.documents || []).length > 0 && (
-                            <span className="bg-white/20 text-white text-[10px] font-mono px-2 py-0.5 rounded-full font-bold">
+                            <span className="bg-white/20 text-white text-[11px] font-mono px-2 py-0.5 rounded-full font-bold">
                               {(currentTeam.documents || []).length}
                             </span>
                           )}
@@ -1131,18 +1147,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         <button
                           type="button"
                           onClick={() => setShowTeamDiaryModal(true)}
-                          className="flex items-center gap-2 px-4 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-2xl shadow-md shadow-[#FF5F38]/20 transition-all cursor-pointer"
+                          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
                         >
-                          <BookOpen className="w-4 h-4" />
-                          <span>View Project Diary</span>
+                          <BookOpen className="w-4 h-4 shrink-0" />
+                          <span>Project Diary</span>
                           {data.projectDiary.filter(d => d.teamId === currentTeam.id).length > 0 && (
-                            <span className="bg-white/20 text-white text-[10px] font-mono px-2 py-0.5 rounded-full font-bold">
+                            <span className="bg-white/20 text-white text-[11px] font-mono px-2 py-0.5 rounded-full font-bold">
                               {data.projectDiary.filter(d => d.teamId === currentTeam.id).length}
-                            </span>
-                          )}
-                          {data.projectDiary.some(d => d.teamId === currentTeam.id && d.status === 'Pending') && (
-                            <span className="bg-amber-300 text-slate-900 text-[10px] px-2 py-0.5 rounded-full font-black animate-pulse">
-                              Pending Evaluation
                             </span>
                           )}
                         </button>
@@ -1154,7 +1165,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
                              <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Team & Mentor</h3>
-                             <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Team ID:</span> {currentTeam.id}</p>
+                             <p className="text-sm font-semibold text-[#111827] mb-1 font-mono"><span className="text-slate-500 font-sans font-medium">Team ID:</span> {formatMentorTeamId(currentTeam)}</p>
                              
                              <p className="text-sm font-semibold text-[#111827] mt-3 pt-3 border-t border-[#EADBD0]"><span className="text-slate-500 font-medium">Mentor:</span> {currentTeam.mentorName || "Pending Setup"}</p>
                           </div>
