@@ -145,7 +145,7 @@ export default function AppPortalLayout({
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-sans selection:bg-[#FF5F38] selection:text-white flex">
+    <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-serif selection:bg-[#FF5F38] selection:text-white flex">
       {/* LEFT SIDEBAR (Desktop) */}
       <aside className="w-64 xl:w-72 bg-[#FAF2EC] border-r border-[#EADBD0] hidden lg:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30">
         <div className="p-6 lg:p-7">
@@ -218,7 +218,7 @@ export default function AppPortalLayout({
                 >
                   <Bell className="w-5 h-5 text-[#FF5F38]" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#FF5F38] text-white text-[10px] font-mono font-bold leading-none shadow-xs">
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#FF5F38] text-white text-[10px] font-bold leading-none shadow-xs">
                       {unreadCount}
                     </span>
                   )}

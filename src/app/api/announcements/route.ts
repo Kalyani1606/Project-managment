@@ -108,7 +108,7 @@ export async function POST(request: Request) {
         recipientId: u.id,
         toEmail: u.email,
         subject: `[PROJECT HUB ANNOUNCEMENT] ${title}`,
-        htmlBody: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 24px; background: #FAF2EC;"><div style="background: #ffffff; padding: 24px; border-radius: 16px; border: 1px solid #EADBD0; box-shadow: 0 4px 12px rgba(0,0,0,0.04);"><h2 style="color: #FF5F38; margin-top: 0; font-size: 18px;">${title}</h2><p style="color: #111827; font-size: 13px; line-height: 1.6; white-space: pre-wrap;">${message}</p>${filesHtml}<hr style="margin: 20px 0; border: none; border-top: 1px solid #EADBD0;"/><p style="font-size: 11px; color: #718096; margin-bottom: 0;">Project Hub Academic Coordinator &bull; Automated Broadcast</p></div></div>`,
+        htmlBody: `<div style="font-family: 'Merriweather', Georgia, serif; padding: 24px; background: #FAF2EC;"><div style="background: #ffffff; padding: 24px; border-radius: 16px; border: 1px solid #EADBD0; box-shadow: 0 4px 12px rgba(0,0,0,0.04);"><h2 style="color: #FF5F38; margin-top: 0; font-size: 18px;">${title}</h2><p style="color: #111827; font-size: 13px; line-height: 1.6; white-space: pre-wrap;">${message}</p>${filesHtml}<hr style="margin: 20px 0; border: none; border-top: 1px solid #EADBD0;"/><p style="font-size: 11px; color: #718096; margin-bottom: 0;">Project Hub Academic Coordinator &bull; Automated Broadcast</p></div></div>`,
         textBody: `${title}\n\n${message}${filesText}\n\nProject Hub Academic Coordinator`,
       }));
 

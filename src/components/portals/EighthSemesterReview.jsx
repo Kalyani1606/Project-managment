@@ -69,8 +69,8 @@ export default function EighthSemesterReview() {
           <div className="absolute -bottom-3 left-16 w-8 h-8 rounded-full bg-[#FF5F38]/40"></div>
 
           <div className="relative z-10">
-            <h2 className="text-lg font-bold text-[#111827] flex items-center gap-2 mb-1">Capstone Phase 3 Evaluation</h2>
-            <p className="text-xs font-semibold text-[#0B2E26]/70 max-w-xl">Final Project Evaluation</p>
+            <h2 className="text-2xl sm:text-3xl font-black text-[#111827] flex items-center gap-2 mb-1.5">Capstone Phase 3 Evaluation</h2>
+            <p className="text-sm sm:text-base font-medium text-[#0B2E26]/75 max-w-2xl">Final Project Evaluation</p>
           </div>
           
           <div className="relative z-10 bg-white/60 px-5 py-3 rounded-xl border border-white flex flex-col items-end">

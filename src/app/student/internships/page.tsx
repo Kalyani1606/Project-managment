@@ -353,32 +353,32 @@ export default function StudentInternshipsPage() {
     return (
       <div className="space-y-8 animate-fadeIn max-w-[1600px] mx-auto">
         {/* Top Hero Banner (Matches Student & Review Portal Banner) */}
-        <div className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#FFDAC5] via-[#FFF3EB] to-[#FFECD9] border border-[#FF5F38]/30 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-sm">
+        <div className="relative overflow-hidden p-7 sm:p-9 lg:p-10 rounded-3xl bg-gradient-to-r from-[#FFDAC5] via-[#FFF3EB] to-[#FFECD9] border border-[#FF5F38]/30 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-sm">
           <div className="absolute top-5 right-14 w-3 h-3 rounded-full bg-[#FF5F38]" />
           <div className="absolute -bottom-3 left-20 w-8 h-8 rounded-full bg-[#FF5F38]/30" />
 
           <div className="flex items-start sm:items-center gap-5 relative z-10">
-            <div className="w-14 h-14 rounded-2xl bg-[#FF5F38] text-white flex items-center justify-center font-black shrink-0 shadow-md shadow-[#FF5F38]/20">
-              <Briefcase className="w-7 h-7" />
+            <div className="w-16 h-16 rounded-2xl bg-[#FF5F38] text-white flex items-center justify-center font-black shrink-0 shadow-md shadow-[#FF5F38]/20">
+              <Briefcase className="w-8 h-8" />
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="w-2 h-2 rounded-full bg-[#FF5F38]" />
-                <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F38]" />
+                <span className="text-[#FF5F38] text-xs sm:text-sm font-black uppercase tracking-wider">
                   Industry Exposure &amp; Academic Assessment
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-[#111827] tracking-tight">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#111827] tracking-tight">
                 Internship Portal
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1 max-w-2xl leading-relaxed">
+              <p className="text-sm sm:text-base text-slate-600 font-medium mt-1.5 max-w-3xl leading-relaxed">
                 Select your academic semester below to submit your company details, upload your official offer letter, complete <strong>2 mandatory review evaluations (Review 1 &amp; Review 2)</strong>, and submit your final internship project report.
               </p>
             </div>
           </div>
 
           <div className="relative z-10 flex flex-wrap items-center gap-2.5 shrink-0">
-            <div className="px-4 py-2.5 rounded-2xl bg-white/85 border border-[#EADBD0] text-xs font-bold text-[#111827] shadow-2xs flex items-center gap-2">
+            <div className="px-5 py-3 rounded-2xl bg-white/85 border border-[#EADBD0] text-xs sm:text-sm font-bold text-[#111827] shadow-2xs flex items-center gap-2">
               <Award className="w-4 h-4 text-[#FF5F38]" />
               <span>Similar to Projects: 2 Reviews per Sem (100M)</span>
             </div>
@@ -413,7 +413,7 @@ export default function StudentInternshipsPage() {
                 </div>
 
                 <div className="flex-1 space-y-2.5">
-                  <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider text-[#FF5F38]">
+                  <span className="inline-block text-[10px] font-serif font-bold uppercase tracking-wider text-[#FF5F38]">
                     {card.phaseTag}
                   </span>
                   <h2 className="text-xl sm:text-2xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
@@ -499,42 +499,42 @@ export default function StudentInternshipsPage() {
       </div>
 
       {/* Semester Header Banner */}
-      <div className="bg-[#FADCC7]/70 p-6 sm:p-8 rounded-[24px] text-[#0B2E26] shadow-sm relative overflow-hidden border border-[#FADCC7]">
+      <div className="bg-[#FADCC7]/70 p-7 sm:p-9 rounded-[24px] text-[#0B2E26] shadow-sm relative overflow-hidden border border-[#FADCC7]">
         <div className="absolute top-6 right-12 w-3 h-3 rounded-full bg-[#FF5F38]" />
         <div className="absolute -bottom-3 left-16 w-8 h-8 rounded-full bg-[#FF5F38]/30" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <span className="inline-block text-[10px] font-mono font-extrabold uppercase tracking-wider bg-white/80 text-[#FF5F38] px-3 py-1 rounded-full mb-2">
+            <span className="inline-block text-xs font-extrabold uppercase tracking-wider bg-white/80 text-[#FF5F38] px-3.5 py-1 rounded-full mb-2">
               {selectedSem} Semester Internship Track
             </span>
-            <h1 className="text-xl sm:text-2xl font-black text-[#111827]">
+            <h1 className="text-2xl sm:text-3xl font-black text-[#111827]">
               {selectedSem} Semester Industry Internship &amp; Evaluation
             </h1>
-            <p className="text-xs sm:text-sm font-semibold text-[#0B2E26]/75 max-w-2xl mt-1">
+            <p className="text-sm sm:text-base font-medium text-[#0B2E26]/80 max-w-3xl mt-1.5 leading-relaxed">
               Complete your company registration &amp; offer letter upload, clear both evaluation reviews (Review 1 &amp; Review 2 — 100 Marks total, same structure as projects), and submit your final internship project report.
             </p>
           </div>
-          <div className="bg-white/75 px-5 py-3 rounded-2xl border border-white shrink-0">
-            <p className="text-[10px] font-bold text-[#FF5F38] uppercase tracking-wider">Evaluation Pattern</p>
-            <p className="text-base font-black text-[#111827]">2 Reviews • 100 Marks</p>
+          <div className="bg-white/75 px-5 py-3.5 rounded-2xl border border-white shrink-0">
+            <p className="text-xs font-bold text-[#FF5F38] uppercase tracking-wider">Evaluation Pattern</p>
+            <p className="text-lg font-black text-[#111827]">2 Reviews • 100 Marks</p>
           </div>
         </div>
       </div>
 
       {/* 4-Step Progress Tracker (Matches StudentPortal Progress Card) */}
-      <div className="bg-white border border-[#EADBD0] shadow-sm p-6 rounded-3xl">
+      <div className="bg-white border border-[#EADBD0] shadow-sm p-6 sm:p-8 rounded-3xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#111827] flex items-center gap-2">
+            <h2 className="text-lg sm:text-xl font-black text-[#111827] flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-[#FF5F38]" />
               <span>{selectedSem} Semester Internship Progress Tracker</span>
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-600 mt-0.5">
               Track completion across Offer Letter Upload, 2 Reviews, and Final Phase Report Submission
             </p>
           </div>
-          <span className="text-xl font-extrabold text-[#FF5F38] font-mono">
+          <span className="text-2xl font-black text-[#FF5F38]">
             {currentProgress.percent}%
           </span>
         </div>
@@ -577,7 +577,7 @@ export default function StudentInternshipsPage() {
               <Building2 className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#FF5F38]">
+              <span className="text-[10px] font-serif font-extrabold uppercase tracking-wider text-[#FF5F38]">
                 Step 1 • Onboarding &amp; Offer Verification
               </span>
               <h2 className="text-lg font-black text-[#111827]">
@@ -806,19 +806,19 @@ export default function StudentInternshipsPage() {
 
       {/* SECTION 2: TWO MANDATORY SEMESTER REVIEWS (SIMILAR TO PROJECTS) */}
       <div className="space-y-4">
-        <div className="bg-white border border-[#EADBD0] rounded-2xl px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+        <div className="bg-white border border-[#EADBD0] rounded-2xl px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
           <div>
-            <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#FF5F38]">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF5F38]">
               Step 2 &amp; Step 3 • Continuous Assessment
             </span>
-            <h2 className="text-lg font-black text-[#111827]">
+            <h2 className="text-xl font-black text-[#111827]">
               {selectedSem} Semester Reviews (2 Reviews — Same Structure as Projects)
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-sm text-slate-600 mt-0.5">
               Similar to Capstone Projects, every internship semester consists of <strong>Review 1 (50 Marks)</strong> and <strong>Review 2 (50 Marks)</strong> prior to the Final Phase report submission.
             </p>
           </div>
-          <span className="px-3.5 py-1.5 rounded-full bg-[#FAF2EC] border border-[#EADBD0] text-xs font-mono font-bold text-[#111827] shrink-0 self-start sm:self-auto">
+          <span className="px-4 py-2 rounded-full bg-[#FAF2EC] border border-[#EADBD0] text-sm font-bold text-[#111827] shrink-0 self-start sm:self-auto">
             {(currentData.review1Completed ? 1 : 0) + (currentData.review2Completed ? 1 : 0)} / 2 Reviews Done
           </span>
         </div>
@@ -928,10 +928,10 @@ export default function StudentInternshipsPage() {
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#FF5F38]">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF5F38]">
                 Step 4 • Final Phase (After 2 Reviews)
               </span>
-              <h2 className="text-lg font-black text-[#111827]">
+              <h2 className="text-xl font-black text-[#111827]">
                 Submit {selectedSem} Semester Internship Project Report
               </h2>
             </div>

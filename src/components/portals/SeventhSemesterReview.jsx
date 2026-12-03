@@ -53,8 +53,8 @@ export default function SeventhSemesterReview({ userTeam }) {
             <BarChart className="w-48 h-48 text-[#FF5F38]" />
           </div>
           <div className="relative z-10">
-            <h2 className="text-lg font-bold text-[#111827] flex items-center gap-2 mb-1">Capstone Phase 2 Evaluation</h2>
-            <p className="text-xs font-semibold text-[#0B2E26]/70 max-w-xl">Project Review & Evaluation. Secure your grades by completing both review phases successfully.</p>
+            <h2 className="text-2xl sm:text-3xl font-black text-[#111827] flex items-center gap-2 mb-1.5">Capstone Phase 2 Evaluation</h2>
+            <p className="text-sm sm:text-base font-medium text-[#0B2E26]/75 max-w-2xl">Project Review & Evaluation. Secure your grades by completing both review phases successfully.</p>
           </div>
         </div>
       </div>

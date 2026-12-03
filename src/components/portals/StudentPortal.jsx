@@ -408,7 +408,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
             </h1>
 
             {/* Center Email */}
-            <div className="flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 mt-1 relative z-10 font-mono">
+            <div className="flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 mt-1 relative z-10 font-serif">
               <Mail className="w-4 h-4 text-[#FF5F38]" />
               <span>{profile.email}</span>
             </div>
@@ -420,7 +420,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                 <span>Student Leader</span>
               </span>
 
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-serif font-bold bg-slate-100 text-slate-700 border border-slate-200">
                 <Hash className="w-3.5 h-3.5 text-slate-400" />
                 <span>USN: {profile.registerNo}</span>
               </span>
@@ -469,7 +469,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                   <input
                     type="text"
                     disabled={profile.registerNoLocked || !isEditingProfile}
-                    className="w-full px-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-600 cursor-not-allowed"
+                    className="w-full px-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-serif font-bold text-slate-600 cursor-not-allowed"
                     value={profileForm.registerNo}
                     onChange={(e) => setProfileForm({ ...profileForm, registerNo: e.target.value })}
                   />
@@ -687,14 +687,14 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
 
           {/* Semester Selector Tabs */}
           {(activeSection === 'all' || activeSection === 'progress') && (
-            <div className="flex items-center justify-center gap-3 bg-white p-2 rounded-2xl border border-[#EADBD0] max-w-xl mx-auto shadow-sm">
+            <div className="flex items-center justify-center gap-3 bg-white p-2 rounded-2xl border border-[#EADBD0] max-w-3xl mx-auto shadow-sm">
               {['Capstone Phase 1', 'Capstone Phase 2', 'Capstone Phase 3'].map((sem) => {
                 const isActive = selectedSemester === sem;
                 return (
                   <button
                     key={sem}
                     onClick={() => setSelectedSemester(sem)}
-                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all ${isActive
+                    className={`flex-1 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all ${isActive
                       ? 'bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20 scale-[1.02]'
                       : 'text-slate-600 hover:text-[#111827] hover:bg-slate-100'
                       }`}
@@ -714,17 +714,17 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
 
               {/* Progress Tracker Card */}
               {(activeSection === 'all' || activeSection === 'progress') && (
-                <div className="bg-white border border-[#EADBD0] shadow-sm p-6 rounded-3xl border border-blue-200 bg-white shadow-sm">
+                <div className="bg-white border border-[#EADBD0] shadow-sm p-6 sm:p-8 rounded-3xl">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                     <div>
-                      <h2 className="text-lg font-bold text-[#111827] flex items-center gap-2">
+                      <h2 className="text-xl sm:text-2xl font-black text-[#111827] flex items-center gap-2">
                         <Sparkles className="w-5 h-5 text-[#FF5F38]" />
                         📊 Capstone Phase 1 Progress Tracker
                       </h2>
-                      <p className="text-xs text-slate-500">Track real-time completion of your 5-step project setup</p>
+                      <p className="text-sm text-slate-600 mt-0.5">Track real-time completion of your 5-step project setup</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-xl font-extrabold text-[#FF5F38] font-mono">{progressPercentage}%</span>
+                      <span className="text-2xl font-black text-[#FF5F38]">{progressPercentage}%</span>
                     </div>
                   </div>
 
@@ -785,8 +785,8 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                         {userTeam?.members?.map((m, idx) => (
                           <div key={idx} className="bg-white border border-[#EADBD0] text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs shadow-2xs">
                             <span className="font-bold text-[#111827]">{m.name}</span>
-                            <span className="text-[11px] font-mono text-slate-500 font-semibold">({m.regNo || m.rollNumber || "Student"})</span>
-                            <span className="text-[11px] font-mono text-[#FF5F38] font-bold flex items-center gap-1 border-l border-slate-200 pl-2">
+                            <span className="text-[11px] font-serif text-slate-500 font-semibold">({m.regNo || m.rollNumber || "Student"})</span>
+                            <span className="text-[11px] font-serif text-[#FF5F38] font-bold flex items-center gap-1 border-l border-slate-200 pl-2">
                               <Phone className="w-3 h-3 text-[#FF5F38]" />
                               {m.phoneNumber || m.phone || "+91 97410 65839"}
                             </span>
@@ -811,11 +811,11 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                             <tbody className="divide-y divide-slate-100">
                               {userTeam?.researchPapers?.map((p, idx) => (
                                 <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                                  <td className="py-2.5 px-3 font-mono font-bold text-[#FF5F38]">{idx + 1}</td>
+                                  <td className="py-2.5 px-3 font-serif font-bold text-[#FF5F38]">{idx + 1}</td>
                                   <td className="py-2.5 px-3 font-semibold text-[#111827]">{p.title}</td>
                                   <td className="py-2.5 px-3 text-slate-700">{p.authors}</td>
                                   <td className="py-2.5 px-3 text-slate-500">{p.publication}</td>
-                                  <td className="py-2.5 px-3 font-mono text-slate-600">{p.year}</td>
+                                  <td className="py-2.5 px-3 font-serif text-slate-600">{p.year}</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -865,8 +865,8 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                               {pendingInvitations.map(invTeam => (
                                 <div key={invTeam.id} className="bg-white p-3 rounded-xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                                   <div>
-                                    <div className="text-xs font-mono font-bold text-[#FF5F38]">{invTeam.id}</div>
-                                    <div className="text-sm font-bold text-[#111827] font-mono">{invTeam.id}</div>
+                                    <div className="text-xs font-serif font-bold text-[#FF5F38]">{invTeam.id}</div>
+                                    <div className="text-sm font-bold text-[#111827] font-serif">{invTeam.id}</div>
                                     <div className="text-xs text-slate-500">Leader: {invTeam.leaderEmail}</div>
                                   </div>
                                   <div className="flex items-center gap-2">
@@ -895,7 +895,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                           <div>
                             <h4 className="text-sm font-bold text-[#111827]">Register Project Team</h4>
                             <p className="text-xs text-slate-500 mt-0.5">
-                              You are not currently part of any team. Enter your Team ID below to register your team as Team Leader, or ask your team leader to invite your email (<span className="font-mono text-[#FF5F38]">{profile.email}</span>).
+                              You are not currently part of any team. Enter your Team ID below to register your team as Team Leader, or ask your team leader to invite your email (<span className="font-serif text-[#FF5F38]">{profile.email}</span>).
                             </p>
                           </div>
                           <form onSubmit={handleCreateTeamSubmit} className="flex flex-col sm:flex-row gap-3 max-w-lg">
@@ -919,7 +919,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                           <div>
                             <div>
                             <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Project Team</div>
-                            <div className="text-lg font-black text-[#111827] font-mono">{userTeam.id}</div>
+                            <div className="text-lg font-black text-[#111827] font-serif">{userTeam.id}</div>
                             <div className="text-xs text-slate-500">Leader: {userTeam.leaderEmail}</div>
                           </div>
                           </div>
@@ -956,16 +956,16 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                                 <tr key={idx}>
                                   <td className="py-2.5 px-3 font-bold text-[#111827]">{m.name}</td>
                                   <td className="py-2.5 px-3 text-slate-600">{m.email}</td>
-                                  <td className="py-2.5 px-3 font-mono text-slate-700 font-semibold">
+                                  <td className="py-2.5 px-3 font-serif text-slate-700 font-semibold">
                                     <div className="flex items-center gap-1.5">
                                       <Phone className="w-3 h-3 text-[#FF5F38]" />
                                       <span>{m.phoneNumber || m.phone || "+91 97410 65839"}</span>
                                     </div>
                                   </td>
-                                  <td className="py-2.5 px-3 font-mono text-slate-500">{m.regNo || m.rollNumber || "—"}</td>
+                                  <td className="py-2.5 px-3 font-serif text-slate-500">{m.regNo || m.rollNumber || "—"}</td>
                                   <td className="py-2.5 px-3 font-semibold text-[#FF5F38]">{m.role}</td>
                                   <td className="py-2.5 px-3">
-                                    <span className="badge badge-success font-mono">Accepted ✅</span>
+                                    <span className="badge badge-success font-serif">Accepted ✅</span>
                                   </td>
                                 </tr>
                               ))}
@@ -973,7 +973,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                         {userTeam.invitations?.map((inv, idx) => (
                           <tr key={idx} className="bg-amber-50/50">
                             <td className="py-2.5 px-3 text-slate-500">Invited Member</td>
-                            <td className="py-2.5 px-3 text-amber-800 font-mono">{inv.email}</td>
+                            <td className="py-2.5 px-3 text-amber-800 font-serif">{inv.email}</td>
                             <td className="py-2.5 px-3 text-slate-400">Pending</td>
                             <td className="py-2.5 px-3 text-slate-500">Member</td>
                             <td className="py-2.5 px-3 flex items-center gap-2">
@@ -1034,7 +1034,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
               <div>
                 <span className="font-bold text-slate-700">Selected Mentor:</span>{" "}
                 <span className="font-bold text-[#111827]">{userTeam.mentorName}</span>
-                {userTeam.mentorEmail && <span className="text-slate-500 ml-1 font-mono">({userTeam.mentorEmail})</span>}
+                {userTeam.mentorEmail && <span className="text-slate-500 ml-1 font-serif">({userTeam.mentorEmail})</span>}
               </div>
               <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-md ${userTeam.mentorStatus === 'Accepted' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
                 }`}>
@@ -1166,7 +1166,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
               </div>
             </div>
 
-            <span className="badge badge-primary font-mono">
+            <span className="badge badge-primary font-serif">
               {userTeam?.researchPapers?.length || 0} / 5 Papers Added
             </span>
           </div>
@@ -1262,11 +1262,11 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                 <tbody className="divide-y divide-slate-100">
                   {userTeam?.researchPapers?.map((p, idx) => (
                     <tr key={idx}>
-                      <td className="py-2 px-2 font-mono font-bold text-[#FF5F38]">{idx + 1}</td>
+                      <td className="py-2 px-2 font-serif font-bold text-[#FF5F38]">{idx + 1}</td>
                       <td className="py-2 px-3 font-semibold text-[#111827]">{p.title}</td>
                       <td className="py-2 px-3 text-slate-700">{p.authors}</td>
                       <td className="py-2 px-3 text-slate-500">{p.publication}</td>
-                      <td className="py-2 px-2 font-mono text-slate-600">{p.year}</td>
+                      <td className="py-2 px-2 font-serif text-slate-600">{p.year}</td>
                       <td className="py-2 px-2 text-right">
                         {userTeam.basePaper?.id === p.id ? (
                           <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-100 text-emerald-700 font-bold text-xs rounded-full">
@@ -1490,18 +1490,18 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   activeTab === 'reviews' && (
     <div className="space-y-6 animate-fadeIn">
       {/* Subtle Banner */}
-      <div className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#FFDAC5] via-[#FFF3EB] to-[#FFECD9] border border-[#FF5F38]/30 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
+      <div className="relative overflow-hidden p-7 sm:p-9 rounded-3xl bg-gradient-to-r from-[#FFDAC5] via-[#FFF3EB] to-[#FFECD9] border border-[#FF5F38]/30 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
         <div className="flex items-center gap-5">
-          <div className="w-14 h-14 rounded-2xl bg-[#FF5F38] text-white flex items-center justify-center font-black shrink-0 shadow-md shadow-[#FF5F38]/20">
-            <FileText className="w-7 h-7" />
+          <div className="w-16 h-16 rounded-2xl bg-[#FF5F38] text-white flex items-center justify-center font-black shrink-0 shadow-md shadow-[#FF5F38]/20">
+            <FileText className="w-8 h-8" />
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 rounded-full bg-[#FF5F38]"></span>
-              <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">Project Records</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F38]"></span>
+              <span className="text-[#FF5F38] text-xs font-black uppercase tracking-wider">Project Records</span>
             </div>
-            <h3 className="text-2xl font-black text-[#111827] tracking-tight">Project Review Logs</h3>
-            <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1 max-w-md leading-relaxed">
+            <h3 className="text-3xl sm:text-4xl font-black text-[#111827] tracking-tight">Project Review Logs</h3>
+            <p className="text-sm sm:text-base text-slate-600 font-medium mt-1.5 max-w-xl leading-relaxed">
               Submit detailed progress reports to your mentor and maintain an official tracking history.
             </p>
           </div>
@@ -1518,7 +1518,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                   });
                   setShowProgressUpdateModal(true);
                 }}
-                className="px-5 py-3 bg-[#0B2E26] hover:bg-[#071f1a] text-white font-extrabold text-xs rounded-2xl shadow-md transition-all flex items-center gap-2 cursor-pointer shrink-0"
+                className="px-6 py-3.5 bg-[#0B2E26] hover:bg-[#071f1a] text-white font-bold text-sm rounded-2xl shadow-md transition-all flex items-center gap-2 cursor-pointer shrink-0"
               >
                 <Target className="w-4 h-4 text-[#FF5F38]" />
                 <span>Update Stage & Progress</span>
@@ -1526,7 +1526,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
 
               <button
                 onClick={() => setShowReviewSubmitModal(true)}
-                className="px-5 py-3 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-extrabold text-xs rounded-2xl shadow-lg shadow-[#FF5F38]/25 transition-all flex items-center gap-2 cursor-pointer shrink-0"
+                className="px-6 py-3.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-sm rounded-2xl shadow-lg shadow-[#FF5F38]/25 transition-all flex items-center gap-2 cursor-pointer shrink-0"
               >
                 + Submit Review Log
               </button>
@@ -1544,7 +1544,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
               Stage & Progress update to <strong>"{userTeam.pendingProgressUpdate.stage} ({userTeam.pendingProgressUpdate.progress}%)"</strong> submitted — Awaiting faculty mentor evaluation and approval.
             </span>
           </div>
-          <span className="font-mono text-[11px] text-amber-700 font-normal">
+          <span className="font-serif text-[11px] text-amber-700 font-normal">
             Submitted {userTeam.pendingProgressUpdate.submittedAt}
           </span>
         </div>
@@ -1555,7 +1555,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
         <h4 className="text-lg font-black text-[#111827] mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-[#EADBD0]/60">
           <span>Your Submitted Reviews</span>
           {userTeam && (
-            <span className="text-xs font-mono font-bold bg-[#FAF2EC] px-3 py-1 rounded-xl text-[#FF5F38] border border-[#EADBD0] w-fit">
+            <span className="text-xs font-serif font-bold bg-[#FAF2EC] px-3 py-1 rounded-xl text-[#FF5F38] border border-[#EADBD0] w-fit">
               {userTeam.id}
             </span>
           )}
@@ -1591,11 +1591,11 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                 {data.projectDiary.filter(d => d.teamId === userTeam.id).map((entry, idx) => (
                   <tr key={entry.id} className="hover:bg-[#FAF2EC]/30 transition-colors">
                     <td className="py-4 px-4 whitespace-nowrap">
-                      <span className="bg-[#111827] text-white text-xs font-bold px-3 py-1 rounded-full font-mono">
+                      <span className="bg-[#111827] text-white text-xs font-bold px-3 py-1 rounded-full font-serif">
                         {entry.reviewNumber || `Review ${String(idx + 1).padStart(2, '0')}`}
                       </span>
                     </td>
-                    <td className="py-4 px-4 whitespace-nowrap text-xs font-bold text-slate-600 font-mono">
+                    <td className="py-4 px-4 whitespace-nowrap text-xs font-bold text-slate-600 font-serif">
                       {entry.date}
                     </td>
                     <td className="py-4 px-4 whitespace-nowrap">
@@ -1678,16 +1678,16 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                 placeholder="e.g. Review 01"
                 value={reviewFormData.reviewNumber}
                 onChange={e => setReviewFormData({ ...reviewFormData, reviewNumber: e.target.value })}
-                className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#FF5F38]"
+                className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-serif font-bold focus:outline-none focus:ring-2 focus:ring-[#FF5F38]"
               />
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">Review Date</label>
-              <input type="date" required value={reviewFormData.date} onChange={e => setReviewFormData({ ...reviewFormData, date: e.target.value })} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold" />
+              <input type="date" required value={reviewFormData.date} onChange={e => setReviewFormData({ ...reviewFormData, date: e.target.value })} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-serif font-bold" />
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">Next Review Date</label>
-              <input type="date" value={reviewFormData.nextReviewDate} onChange={e => setReviewFormData({ ...reviewFormData, nextReviewDate: e.target.value })} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-mono font-bold" />
+              <input type="date" value={reviewFormData.nextReviewDate} onChange={e => setReviewFormData({ ...reviewFormData, nextReviewDate: e.target.value })} className="w-full px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-serif font-bold" />
             </div>
           </div>
 
@@ -1700,7 +1700,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                   <div key={m.regNo} className="bg-[#FAF2EC] p-3 rounded-2xl border border-[#EADBD0] flex items-center justify-between">
                     <div>
                       <div className="font-bold text-sm text-[#111827]">{m.name}</div>
-                      <div className="text-[10px] text-slate-500 font-mono">USN: {m.regNo}</div>
+                      <div className="text-[10px] text-slate-500 font-serif">USN: {m.regNo}</div>
                     </div>
                     <div className="flex bg-white rounded-xl overflow-hidden border border-[#EADBD0] shadow-sm">
                       <button type="button" onClick={() => setReviewFormData(prev => ({ ...prev, attendanceMap: { ...prev.attendanceMap, [m.name]: 'Present' } }))} className={`px-3 py-1 text-xs font-bold transition ${status === 'Present' ? 'bg-[#0B2E26] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>Present</button>
@@ -1802,7 +1802,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="font-bold text-slate-700">Completion Percentage</label>
-              <span className="font-mono font-black text-sm text-[#FF5F38]">{progressUpdateForm.progress}%</span>
+              <span className="font-serif font-black text-sm text-[#FF5F38]">{progressUpdateForm.progress}%</span>
             </div>
             <input
               type="range"

@@ -41,7 +41,7 @@ Department of Academic Affairs & Engineering Projects
 NexusAcademic Institutional Portal`;
 
     htmlBody = `
-      <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #0f172a; color: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+      <div style="font-family: 'Merriweather', Georgia, serif; max-width: 600px; margin: 0 auto; background-color: #0f172a; color: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
         <div style="background: linear-gradient(135deg, #1e40af, #3b82f6); padding: 28px; text-align: center;">
           <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: 700; letter-spacing: -0.5px;">NexusAcademic</h1>
           <p style="margin: 6px 0 0 0; color: #bfdbfe; font-size: 13px;">Institutional Academic Project Management Portal</p>
@@ -58,7 +58,7 @@ NexusAcademic Institutional Portal`;
             <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
               <tr>
                 <td style="color: #94a3b8; padding: 6px 0; width: 140px;">College Email:</td>
-                <td style="color: #f1f5f9; font-weight: 600; font-family: monospace;">${options.toEmail}</td>
+                <td style="color: #f1f5f9; font-weight: 600; font-family: 'Merriweather', Georgia, serif;">${options.toEmail}</td>
               </tr>
               <tr>
                 <td style="color: #94a3b8; padding: 6px 0;">Roll Number / USN:</td>
@@ -66,7 +66,7 @@ NexusAcademic Institutional Portal`;
               </tr>
               <tr>
                 <td style="color: #94a3b8; padding: 6px 0;">Temporary Password:</td>
-                <td style="color: #38bdf8; font-weight: 700; font-size: 16px; font-family: monospace; background: #0f172a; padding: 4px 8px; border-radius: 4px; display: inline-block;">${options.password}</td>
+                <td style="color: #38bdf8; font-weight: 700; font-size: 16px; font-family: 'Merriweather', Georgia, serif; background: #0f172a; padding: 4px 8px; border-radius: 4px; display: inline-block;">${options.password}</td>
               </tr>
             </table>
           </div>
@@ -98,7 +98,7 @@ https://nexus-academic.edu/student
 NexusAcademic Platform`;
 
     htmlBody = `
-      <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #0f172a; color: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b;">
+      <div style="font-family: 'Merriweather', Georgia, serif; max-width: 600px; margin: 0 auto; background-color: #0f172a; color: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b;">
         <div style="background: linear-gradient(135deg, #1e40af, #3b82f6); padding: 24px; text-align: center;">
           <h2 style="margin: 0; color: #ffffff; font-size: 20px;">Project Team Invitation</h2>
         </div>
