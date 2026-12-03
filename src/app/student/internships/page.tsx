@@ -443,8 +443,8 @@ export default function StudentInternshipsPage() {
 
   return (
     <div className="space-y-6 animate-fadeIn max-w-[1600px] mx-auto">
-      {/* Top Bar: Back Button + Semester Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Top Bar: Back Button */}
+      <div className="flex items-center justify-between gap-4">
         <button
           type="button"
           onClick={() => setSelectedSem(null)}
@@ -453,26 +453,6 @@ export default function StudentInternshipsPage() {
           <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white transition-colors" />
           <span>Back to Internship Semesters</span>
         </button>
-
-        <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-[#EADBD0] shadow-2xs self-start sm:self-auto">
-          {(["7th", "8th"] as InternshipSemKey[]).map((semKey) => {
-            const isActive = selectedSem === semKey;
-            return (
-              <button
-                key={semKey}
-                type="button"
-                onClick={() => setSelectedSem(semKey)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  isActive
-                    ? "bg-[#FF5F38] text-white shadow-sm shadow-[#FF5F38]/20"
-                    : "text-slate-600 hover:bg-[#FAF2EC] hover:text-[#111827]"
-                }`}
-              >
-                {semKey === "7th" ? "💼 7th Semester" : "🏢 8th Semester"}
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       {/* Semester Header Banner */}
@@ -812,7 +792,6 @@ export default function StudentInternshipsPage() {
             const isR1 = phase.key === "review1";
             const isCompleted = isR1 ? currentData.review1Completed : currentData.review2Completed;
             const completedAt = isR1 ? currentData.review1CompletedAt : currentData.review2CompletedAt;
-            const notesValue = isR1 ? currentData.review1Notes : currentData.review2Notes;
 
             return (
               <div
@@ -857,43 +836,6 @@ export default function StudentInternshipsPage() {
                         </div>
                       );
                     })}
-
-                    <div className="pt-2">
-                      <label className="block text-xs font-bold text-slate-600 mb-1.5">
-                        {phase.title} Presentation / Work Summary
-                      </label>
-                      <textarea
-                        rows={2}
-                        placeholder={`Summarize what you demonstrated for ${phase.title}...`}
-                        value={notesValue}
-                        onChange={(e) =>
-                          updateCurrentSem((prev) =>
-                            isR1
-                              ? { ...prev, review1Notes: e.target.value }
-                              : { ...prev, review2Notes: e.target.value }
-                          )
-                        }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-xs font-medium text-[#111827] focus:outline-none focus:border-[#FF5F38]"
-                      />
-                    </div>
-
-                    {(isR1 ? currentData.review1Total !== null : currentData.review2Total !== null) && (
-                      <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-extrabold text-emerald-900">
-                            ✓ Mentor Evaluation Score
-                          </span>
-                          <span className="font-serif font-black text-emerald-700 text-sm">
-                            {isR1 ? currentData.review1Total : currentData.review2Total} / 50
-                          </span>
-                        </div>
-                        {(isR1 ? currentData.review1MentorRemarks : currentData.review2MentorRemarks) && (
-                          <p className="text-[11px] text-emerald-800 font-medium">
-                            Remarks: {isR1 ? currentData.review1MentorRemarks : currentData.review2MentorRemarks}
-                          </p>
-                        )}
-                      </div>
-                    )}
                   </div>
 
                   <div className="pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between gap-3">
