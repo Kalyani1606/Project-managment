@@ -9,6 +9,7 @@ import {
   INTERNSHIP_REVIEW2_CRITERIA,
   loadStudentInternshipStore,
   saveStudentInternshipStore,
+  dataUrlToBlobUrl,
 } from '@/lib/internshipStore';
 import {
   User,
@@ -220,6 +221,32 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   const [r1EvalForm, setR1EvalForm] = useState({ scope: 0, onboarding: 0, presentation: 0, remarks: '' });
   const [r2EvalForm, setR2EvalForm] = useState({ implementation: 0, industryFeedback: 0, viva: 0, remarks: '' });
   const [reportRemarksInput, setReportRemarksInput] = useState('');
+  const [previewingInternshipDoc, setPreviewingInternshipDoc] = useState(null);
+
+  const openInternshipDocument = (title, file, studentEntry, semData) => {
+    if (!file) return;
+    const blobUrl = file.dataUrl ? dataUrlToBlobUrl(file.dataUrl) : null;
+    setPreviewingInternshipDoc({
+      title,
+      file,
+      blobUrl,
+      studentName: semData?.studentName || studentEntry?.name || 'Student',
+      regNo: semData?.registerNo || studentEntry?.regNo || '',
+      companyName: semData?.companyName || 'Not specified',
+      roleTitle: semData?.roleTitle || 'Not specified',
+      workMode: semData?.workMode || 'Onsite',
+      startDate: semData?.startDate || '',
+      endDate: semData?.endDate || '',
+      industryMentor: semData?.industryMentor || '',
+    });
+  };
+
+  const closeInternshipDocument = () => {
+    if (previewingInternshipDoc?.blobUrl) {
+      URL.revokeObjectURL(previewingInternshipDoc.blobUrl);
+    }
+    setPreviewingInternshipDoc(null);
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -2307,22 +2334,18 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                           <div className="text-slate-400 italic text-xs">Company not submitted</div>
                                         )}
                                         {semData?.offerLetter ? (
-                                          semData.offerLetter.dataUrl ? (
-                                            <a
-                                              href={semData.offerLetter.dataUrl}
-                                              download={semData.offerLetter.name}
-                                              onClick={e => e.stopPropagation()}
-                                              className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 max-w-full truncate"
-                                              title={`Open / Download ${semData.offerLetter.name}`}
-                                            >
-                                              <span>✓ {semData.offerLetter.name}</span>
-                                              <ExternalLink className="w-2.5 h-2.5 shrink-0" />
-                                            </a>
-                                          ) : (
-                                            <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-full truncate">
-                                              ✓ {semData.offerLetter.name}
-                                            </span>
-                                          )
+                                          <button
+                                            type="button"
+                                            onClick={e => {
+                                              e.stopPropagation();
+                                              openInternshipDocument('Offer Letter', semData.offerLetter, student, semData);
+                                            }}
+                                            className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 max-w-full truncate transition cursor-pointer"
+                                            title={`Open Offer Letter: ${semData.offerLetter.name}`}
+                                          >
+                                            <span className="truncate">Open: {semData.offerLetter.name}</span>
+                                            <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                                          </button>
                                         ) : (
                                           <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                             Offer Pending
@@ -2365,22 +2388,18 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                         </div>
                                         <div className="mt-1 flex flex-wrap items-center gap-1">
                                           {semData?.offerLetter ? (
-                                            semData.offerLetter.dataUrl ? (
-                                              <a
-                                                href={semData.offerLetter.dataUrl}
-                                                download={semData.offerLetter.name}
-                                                onClick={e => e.stopPropagation()}
-                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 max-w-[155px] truncate"
-                                                title={`Open / Download ${semData.offerLetter.name}`}
-                                              >
-                                                <span className="truncate">✓ {semData.offerLetter.name}</span>
-                                                <ExternalLink className="w-2.5 h-2.5 shrink-0" />
-                                              </a>
-                                            ) : (
-                                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-[155px] truncate">
-                                                ✓ {semData.offerLetter.name}
-                                              </span>
-                                            )
+                                            <button
+                                              type="button"
+                                              onClick={e => {
+                                                e.stopPropagation();
+                                                openInternshipDocument('Offer Letter', semData.offerLetter, student, semData);
+                                              }}
+                                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 max-w-[165px] truncate transition cursor-pointer"
+                                              title={`Open Offer Letter: ${semData.offerLetter.name}`}
+                                            >
+                                              <span className="truncate">Open: {semData.offerLetter.name}</span>
+                                              <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                                            </button>
                                           ) : (
                                             <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                               Offer Pending
@@ -3627,16 +3646,14 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             </div>
                           </div>
                         </div>
-                        {semData.offerLetter.dataUrl && (
-                          <a
-                            href={semData.offerLetter.dataUrl}
-                            download={semData.offerLetter.name}
-                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-600 hover:text-white text-emerald-800 border border-emerald-300 text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition"
-                          >
-                            <span>View</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => openInternshipDocument('Offer Letter', semData.offerLetter, student, semData)}
+                          className="px-3 py-1.5 rounded-xl bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition cursor-pointer"
+                        >
+                          <span>Open</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </button>
                       </div>
                     ) : (
                       <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
@@ -3831,18 +3848,30 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                           </div>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={handleVerifyInternshipReport}
-                        disabled={semData.finalReportVerified}
-                        className={`px-4 py-2 rounded-xl text-xs font-extrabold transition shrink-0 ${
-                          semData.finalReportVerified
-                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-default'
-                            : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
-                        }`}
-                      >
-                        {semData.finalReportVerified ? '✓ Report Verified' : 'Verify Final Report'}
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openInternshipDocument('Final Internship Project Report', semData.finalReportFile, student, semData)
+                          }
+                          className="px-3 py-2 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-[#0B2E26] hover:text-white text-[#111827] border border-[#EADBD0] transition inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>Open</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleVerifyInternshipReport}
+                          disabled={semData.finalReportVerified}
+                          className={`px-4 py-2 rounded-xl text-xs font-extrabold transition shrink-0 ${
+                            semData.finalReportVerified
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-default'
+                              : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
+                          }`}
+                        >
+                          {semData.finalReportVerified ? '✓ Report Verified' : 'Verify Final Report'}
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <p className="text-slate-500 italic">
@@ -3861,6 +3890,118 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     Close
                   </button>
                 </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* MODAL: OFFER LETTER & REPORT DOCUMENT VIEWER */}
+      {previewingInternshipDoc && (() => {
+        const { title, file, blobUrl, studentName, regNo, companyName, roleTitle, workMode, startDate, endDate, industryMentor } =
+          previewingInternshipDoc;
+        const lowerName = (file?.name || '').toLowerCase();
+        const mime = (file?.mimeType || '').toLowerCase();
+        const isPdf = mime.includes('pdf') || lowerName.endsWith('.pdf');
+        const isImage = mime.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(lowerName);
+
+        return (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
+            <div className="bg-white rounded-[28px] shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-hidden border border-[#EADBD0] flex flex-col animate-fadeIn">
+              {/* Viewer Header */}
+              <div className="bg-[#FAF2EC] px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#EADBD0]">
+                <div className="min-w-0">
+                  <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                    {title} • {studentName} {regNo ? `(${regNo})` : ''}
+                  </span>
+                  <h3 className="text-base font-black text-[#111827] truncate">{file?.name}</h3>
+                  <p className="text-[11px] text-slate-500 font-medium">
+                    {file?.size} • Uploaded {file?.uploadedAt} • {companyName}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {blobUrl && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => window.open(blobUrl, '_blank', 'noopener,noreferrer')}
+                        className="px-3.5 py-2 rounded-xl bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                      >
+                        <span>Open in New Tab</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </button>
+                      <a
+                        href={blobUrl}
+                        download={file?.name || 'document'}
+                        className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#FAF2EC] text-[#111827] border border-[#EADBD0] text-xs font-bold transition"
+                      >
+                        Download
+                      </a>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={closeInternshipDocument}
+                    className="bg-white hover:bg-slate-100 p-2 rounded-2xl border border-[#EADBD0] text-slate-500 transition cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Viewer Body */}
+              <div className="p-5 overflow-y-auto flex-1 bg-[#FAF2EC]/40 space-y-4">
+                {blobUrl ? (
+                  isPdf ? (
+                    <iframe
+                      src={blobUrl}
+                      title={file?.name || title}
+                      className="w-full h-[65vh] rounded-2xl border border-[#EADBD0] bg-white"
+                    />
+                  ) : isImage ? (
+                    <div className="flex justify-center bg-white rounded-2xl border border-[#EADBD0] p-4">
+                      <img
+                        src={blobUrl}
+                        alt={file?.name || title}
+                        className="max-h-[65vh] w-auto object-contain rounded-xl"
+                      />
+                    </div>
+                  ) : (
+                    <div className="p-8 rounded-2xl bg-white border border-[#EADBD0] text-center space-y-3">
+                      <FileText className="w-10 h-10 text-[#FF5F38] mx-auto" />
+                      <div className="text-sm font-black text-[#111827]">{file?.name}</div>
+                      <p className="text-xs text-slate-500">
+                        This file format cannot be previewed inline. Use <strong>Download</strong> or <strong>Open in New Tab</strong> above to open it.
+                      </p>
+                    </div>
+                  )
+                ) : (
+                  <div className="p-6 rounded-2xl bg-white border border-[#EADBD0] space-y-4">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                        <FileText className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-black text-[#111827]">
+                          Document Preview Not Cached Yet
+                        </h4>
+                        <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                          <strong>{file?.name}</strong> ({file?.size}) was attached before inline file caching was enabled (or exceeded 3 MB). Ask the student to click <strong>Replace File</strong> once in their Student Internships page to make the document viewable directly here.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-[#FAF2EC]/60 border border-[#EADBD0] text-xs">
+                      <div><span className="text-slate-500">Student:</span> <strong className="text-[#111827]">{studentName}</strong></div>
+                      <div><span className="text-slate-500">Company:</span> <strong className="text-[#111827]">{companyName}</strong></div>
+                      <div><span className="text-slate-500">Role:</span> <strong className="text-[#111827]">{roleTitle}</strong></div>
+                      <div><span className="text-slate-500">Work Mode:</span> <strong className="text-[#111827]">{workMode}</strong></div>
+                      <div><span className="text-slate-500">Duration:</span> <strong className="text-[#111827]">{startDate || '—'} to {endDate || '—'}</strong></div>
+                      <div><span className="text-slate-500">Supervisor:</span> <strong className="text-[#111827]">{industryMentor || '—'}</strong></div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>

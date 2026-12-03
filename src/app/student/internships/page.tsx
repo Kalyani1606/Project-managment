@@ -32,6 +32,7 @@ import {
   createEmptySemesterInternship,
   loadStudentInternshipStore,
   saveStudentInternshipStore,
+  dataUrlToBlobUrl,
 } from "@/lib/internshipStore";
 
 const SEMESTER_CARDS: {
@@ -199,7 +200,7 @@ export default function StudentInternshipsPage() {
 
   const readFileAsDataUrl = (file: File): Promise<string | undefined> =>
     new Promise((resolve) => {
-      if (file.size > 1.5 * 1024 * 1024) {
+      if (file.size > 3 * 1024 * 1024) {
         resolve(undefined);
         return;
       }
@@ -209,6 +210,17 @@ export default function StudentInternshipsPage() {
       reader.readAsDataURL(file);
     });
 
+  const handleOpenUploadedFile = (file: UploadedFileMeta | null) => {
+    if (!file?.dataUrl) {
+      showToast("Please replace/re-upload the file once so it can be opened directly.", "info");
+      return;
+    }
+    const blobUrl = dataUrlToBlobUrl(file.dataUrl);
+    if (blobUrl) {
+      window.open(blobUrl, "_blank", "noopener,noreferrer");
+    }
+  };
+
   const handleOfferLetterUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -217,6 +229,7 @@ export default function StudentInternshipsPage() {
       name: file.name,
       size: formatFileSize(file.size),
       uploadedAt: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+      mimeType: file.type,
       ...(dataUrl ? { dataUrl } : {}),
     };
     updateCurrentSem((prev) => ({
@@ -279,6 +292,7 @@ export default function StudentInternshipsPage() {
       name: file.name,
       size: formatFileSize(file.size),
       uploadedAt: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+      mimeType: file.type,
       ...(dataUrl ? { dataUrl } : {}),
     };
     updateCurrentSem((prev) => ({
@@ -715,6 +729,13 @@ export default function StudentInternshipsPage() {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleOpenUploadedFile(currentData.offerLetter)}
+                  className="px-3.5 py-2 bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-xs font-bold rounded-xl cursor-pointer transition"
+                >
+                  Open File
+                </button>
                 <label className="px-3.5 py-2 bg-white hover:bg-[#FAF2EC] text-[#111827] text-xs font-bold rounded-xl border border-[#EADBD0] cursor-pointer transition">
                   Replace File
                   <input

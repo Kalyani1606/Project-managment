@@ -4,7 +4,27 @@ export interface UploadedFileMeta {
   name: string;
   size: string;
   uploadedAt: string;
+  mimeType?: string;
   dataUrl?: string;
+}
+
+export function dataUrlToBlobUrl(dataUrl?: string | null): string | null {
+  if (!dataUrl || typeof window === "undefined") return null;
+  try {
+    const [header, base64] = dataUrl.split(",");
+    if (!base64) return null;
+    const mimeMatch = header.match(/data:([^;]+);base64/);
+    const mime = mimeMatch ? mimeMatch[1] : "application/octet-stream";
+    const binary = window.atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: mime });
+    return URL.createObjectURL(blob);
+  } catch {
+    return null;
+  }
 }
 
 export interface Review1Scores {
@@ -156,14 +176,34 @@ export function saveStudentInternshipStore(
   store: InternshipsStore
 ): void {
   if (typeof window === "undefined") return;
+  const normalizedKey = getInternshipStorageKey(email);
   try {
-    const normalizedKey = getInternshipStorageKey(email);
     const serialized = JSON.stringify(store);
     if (localStorage.getItem(normalizedKey) !== serialized) {
       localStorage.setItem(normalizedKey, serialized);
       window.dispatchEvent(new CustomEvent("nexus-internship-updated", { detail: { email } }));
     }
   } catch (err) {
-    console.error("Failed to save student internship store:", err);
+    // Fallback if file dataUrl exceeded localStorage quota: save metadata without large dataUrl payloads
+    try {
+      const stripDataUrl = (f: UploadedFileMeta | null) =>
+        f ? { name: f.name, size: f.size, uploadedAt: f.uploadedAt, mimeType: f.mimeType } : null;
+      const compact: InternshipsStore = {
+        "7th": {
+          ...store["7th"],
+          offerLetter: stripDataUrl(store["7th"].offerLetter),
+          finalReportFile: stripDataUrl(store["7th"].finalReportFile),
+        },
+        "8th": {
+          ...store["8th"],
+          offerLetter: stripDataUrl(store["8th"].offerLetter),
+          finalReportFile: stripDataUrl(store["8th"].finalReportFile),
+        },
+      };
+      localStorage.setItem(normalizedKey, JSON.stringify(compact));
+      window.dispatchEvent(new CustomEvent("nexus-internship-updated", { detail: { email } }));
+    } catch {
+      console.error("Failed to save student internship store:", err);
+    }
   }
 }
