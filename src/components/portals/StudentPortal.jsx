@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '@/context/AuthContext';
+import { formatAssignedTeamId } from '@/lib/teamCode';
 import {
   User,
   Users,
@@ -51,6 +52,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   } = useApp();
 
   const { user } = useAuth();
+  const displayTeamId = (t) => (t ? formatAssignedTeamId(t, { allTeams: data.teams }) : '2026/001');
 
   // Merge true auth user with the fallback profile so names/emails display properly
   const profile = {
@@ -769,7 +771,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
                         <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Team & Mentor</h3>
-                        <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Team ID:</span> {userTeam?.id}</p>
+                        <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Team ID:</span> {displayTeamId(userTeam)}</p>
                         <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Name:</span> {userTeam?.name}</p>
                         <p className="text-sm font-semibold text-[#111827] mt-3 pt-3 border-t border-[#EADBD0]"><span className="text-slate-500 font-medium">Mentor:</span> {userTeam?.mentorName || "Pending Setup"}</p>
                       </div>
@@ -919,7 +921,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                           <div>
                             <div>
                             <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Project Team</div>
-                            <div className="text-lg font-black text-[#111827] font-serif">{userTeam.id}</div>
+                            <div className="text-lg font-black text-[#111827] font-serif">{displayTeamId(userTeam)}</div>
                             <div className="text-xs text-slate-500">Leader: {userTeam.leaderEmail}</div>
                           </div>
                           </div>
@@ -1063,7 +1065,11 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                   alert("Please create or join a team first!");
                   return;
                 }
-                selectMentor(userTeam.id, val);
+                const res = selectMentor(userTeam.id, val);
+                if (res && res.success === false) {
+                  alert(res.error);
+                  return;
+                }
                 setMentorRequestStatus(`Supervision request successfully sent to ${val}!`);
                 setTimeout(() => setMentorRequestStatus(''), 5000);
               }}
@@ -1556,7 +1562,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
           <span>Your Submitted Reviews</span>
           {userTeam && (
             <span className="text-xs font-serif font-bold bg-[#FAF2EC] px-3 py-1 rounded-xl text-[#FF5F38] border border-[#EADBD0] w-fit">
-              {userTeam.id}
+              {displayTeamId(userTeam)}
             </span>
           )}
         </h4>

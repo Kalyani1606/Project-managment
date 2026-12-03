@@ -3,9 +3,19 @@ import Link from 'next/link';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '@/context/AuthContext';
 import { useNotification } from '@/context/NotificationContext';
+import { MAX_MENTOR_TEAMS, formatAssignedTeamId } from '@/lib/teamCode';
+import {
+  INTERNSHIP_REVIEW1_CRITERIA,
+  INTERNSHIP_REVIEW2_CRITERIA,
+  loadStudentInternshipStore,
+  saveStudentInternshipStore,
+} from '@/lib/internshipStore';
 import {
   User,
   Users,
+  Briefcase,
+  FileCheck2,
+  ArrowLeft,
   Pencil,
   Save,
   Building2,
@@ -115,6 +125,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   } = useApp();
 
   const { user, logout } = useAuth();
+  const formatMentorTeamId = (team, idx = 0) =>
+    formatAssignedTeamId(team, { fallbackIndex: idx, allTeams: data.teams });
 
   // Safely hook into NotificationContext if available
   let notificationCtx = null;
@@ -197,6 +209,164 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   // Selected Team Object & Pending Student Requests
   const assignedTeams = data.teams.filter(t => t.mentorStatus === 'Accepted' || t.mentorId === 'MENTOR-01');
   const pendingRequests = data.teams.filter(t => t.mentorStatus === 'Pending' || t.status === 'Pending Approval');
+
+  // Evaluate Internships State & Live Cross-Tab Sync (Individual Members Across Mentor's Assigned Teams, Max 5 Teams)
+  const [internshipSem, setInternshipSem] = useState(null); // null | '7th' | '8th'
+  const [internshipSearch, setInternshipSearch] = useState('');
+  const [internshipTeamFilter, setInternshipTeamFilter] = useState('ALL');
+  const [internshipSyncTick, setInternshipSyncTick] = useState(0);
+  const [evaluatingInternship, setEvaluatingInternship] = useState(null);
+  const [r1EvalForm, setR1EvalForm] = useState({ scope: 0, onboarding: 0, presentation: 0, remarks: '' });
+  const [r2EvalForm, setR2EvalForm] = useState({ implementation: 0, industryFeedback: 0, viva: 0, remarks: '' });
+  const [reportRemarksInput, setReportRemarksInput] = useState('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncInternships = () => setInternshipSyncTick(t => t + 1);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncInternships();
+    };
+    window.addEventListener('storage', syncInternships);
+    window.addEventListener('nexus-internship-updated', syncInternships);
+    window.addEventListener('focus', syncInternships);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('storage', syncInternships);
+      window.removeEventListener('nexus-internship-updated', syncInternships);
+      window.removeEventListener('focus', syncInternships);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  const mentorInternshipTeams = React.useMemo(() => {
+    const mEmail = (user?.email || profile?.email || '').trim().toLowerCase();
+    const mName = (user?.name || profile?.fullName || '').replace(/^(dr\.?|prof\.?)\s+/i, '').trim().toLowerCase();
+    const direct = (data.teams || []).filter(t => {
+      const te = (t.mentorEmail || '').trim().toLowerCase();
+      const tn = (t.mentorName || '').replace(/^(dr\.?|prof\.?)\s+/i, '').trim().toLowerCase();
+      return (mEmail && te === mEmail) || (mName && tn && tn.includes(mName));
+    });
+    const merged = [...direct];
+    assignedTeams.forEach(t => {
+      if (!merged.some(existing => existing.id === t.id)) {
+        merged.push(t);
+      }
+    });
+    return merged.slice(0, MAX_MENTOR_TEAMS);
+  }, [data.teams, assignedTeams, user?.email, user?.name, profile?.email, profile?.fullName]);
+
+  const mentorInternshipStudents = React.useMemo(() => {
+    const list = [];
+    const seenEmails = new Set();
+    mentorInternshipTeams.forEach((team, tIdx) => {
+      const formattedTeamId = formatMentorTeamId(team, tIdx);
+      (team.members || []).forEach((m, mIdx) => {
+        const emailKey = (m.email || `${team.id}-member-${mIdx}`).trim().toLowerCase();
+        if (seenEmails.has(emailKey)) return;
+        seenEmails.add(emailKey);
+        const regNo = m.regNo || m.rollNumber || 'N/A';
+        const store = loadStudentInternshipStore(m.email, m.name, regNo);
+        list.push({
+          key: `${team.id}_${emailKey}`,
+          name: m.name,
+          email: m.email || `${m.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@gcu.edu.in`,
+          regNo,
+          role: m.role || 'Team Member',
+          team,
+          formattedTeamId,
+          store,
+        });
+      });
+    });
+    return list;
+  }, [mentorInternshipTeams, internshipSyncTick]);
+
+  const openInternshipEvalModal = (studentEntry, semKey) => {
+    const semData = studentEntry.store[semKey];
+    setR1EvalForm({
+      scope: semData.review1Scores?.scope ?? 0,
+      onboarding: semData.review1Scores?.onboarding ?? 0,
+      presentation: semData.review1Scores?.presentation ?? 0,
+      remarks: semData.review1MentorRemarks || '',
+    });
+    setR2EvalForm({
+      implementation: semData.review2Scores?.implementation ?? 0,
+      industryFeedback: semData.review2Scores?.industryFeedback ?? 0,
+      viva: semData.review2Scores?.viva ?? 0,
+      remarks: semData.review2MentorRemarks || '',
+    });
+    setReportRemarksInput(semData.finalReportMentorRemarks || '');
+    setEvaluatingInternship({ student: studentEntry, sem: semKey });
+  };
+
+  const handleSaveInternshipReview = (reviewNum) => {
+    if (!evaluatingInternship) return;
+    const { student, sem } = evaluatingInternship;
+    const latestStore = loadStudentInternshipStore(student.email, student.name, student.regNo);
+    const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    const mentorDisplayName = user?.name || profile?.fullName || 'Faculty Mentor';
+
+    if (reviewNum === 1) {
+      const scope = Math.min(15, Math.max(0, Number(r1EvalForm.scope) || 0));
+      const onboarding = Math.min(15, Math.max(0, Number(r1EvalForm.onboarding) || 0));
+      const presentation = Math.min(20, Math.max(0, Number(r1EvalForm.presentation) || 0));
+      const total = scope + onboarding + presentation;
+      latestStore[sem] = {
+        ...latestStore[sem],
+        review1Scores: { scope, onboarding, presentation },
+        review1Total: total,
+        review1MentorRemarks: r1EvalForm.remarks,
+        review1Completed: true,
+        review1CompletedAt: latestStore[sem].review1CompletedAt || today,
+        review1EvaluatedBy: mentorDisplayName,
+        review1EvaluatedAt: today,
+      };
+      saveStudentInternshipStore(student.email, latestStore);
+      setInternshipSyncTick(t => t + 1);
+      setEvaluatingInternship({ student: { ...student, store: latestStore }, sem });
+      if (notificationCtx?.showToast) {
+        notificationCtx.showToast(`Saved Review 1 marks (${total}/50) for ${student.name}!`, 'success');
+      }
+    } else {
+      const implementation = Math.min(20, Math.max(0, Number(r2EvalForm.implementation) || 0));
+      const industryFeedback = Math.min(15, Math.max(0, Number(r2EvalForm.industryFeedback) || 0));
+      const viva = Math.min(15, Math.max(0, Number(r2EvalForm.viva) || 0));
+      const total = implementation + industryFeedback + viva;
+      latestStore[sem] = {
+        ...latestStore[sem],
+        review2Scores: { implementation, industryFeedback, viva },
+        review2Total: total,
+        review2MentorRemarks: r2EvalForm.remarks,
+        review2Completed: true,
+        review2CompletedAt: latestStore[sem].review2CompletedAt || today,
+        review2EvaluatedBy: mentorDisplayName,
+        review2EvaluatedAt: today,
+      };
+      saveStudentInternshipStore(student.email, latestStore);
+      setInternshipSyncTick(t => t + 1);
+      setEvaluatingInternship({ student: { ...student, store: latestStore }, sem });
+      if (notificationCtx?.showToast) {
+        notificationCtx.showToast(`Saved Review 2 marks (${total}/50) for ${student.name}!`, 'success');
+      }
+    }
+  };
+
+  const handleVerifyInternshipReport = () => {
+    if (!evaluatingInternship) return;
+    const { student, sem } = evaluatingInternship;
+    const latestStore = loadStudentInternshipStore(student.email, student.name, student.regNo);
+    latestStore[sem] = {
+      ...latestStore[sem],
+      finalReportVerified: true,
+      finalReportMentorRemarks: reportRemarksInput,
+    };
+    saveStudentInternshipStore(student.email, latestStore);
+    setInternshipSyncTick(t => t + 1);
+    setEvaluatingInternship({ student: { ...student, store: latestStore }, sem });
+    if (notificationCtx?.showToast) {
+      notificationCtx.showToast(`Verified ${student.name}'s ${sem} Semester Internship Report!`, 'success');
+    }
+  };
 
   // Student Doubts & Queries directed to Mentor
   const mentorQueries = (data.studentQueries || []).filter(
@@ -304,7 +474,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   const getTeamSetupSteps = (team) => {
     if (!team) return [];
     return [
-      { id: 1, title: 'Create Team', isDone: !!team.name, detail: team.id ? `${team.id}` : 'Not created' },
+      { id: 1, title: 'Create Team', isDone: !!team.name, detail: team.id ? `${formatMentorTeamId(team)}` : 'Not created' },
       { id: 2, title: 'Add Members', isDone: (team.members || []).length >= 2, detail: `${(team.members || []).length} Member(s)` },
       { id: 3, title: 'Select Mentor', isDone: !!team.mentorId || team.mentorStatus === 'Accepted', detail: team.mentorName || 'Pending Selection' },
       { id: 4, title: 'Domain & Topic', isDone: !!team.domain && !!team.projectTitle, detail: team.domain ? `${team.domain}` : 'Not Defined' },
@@ -390,6 +560,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   const sidebarNavItems = [
     { id: 'dashboard', name: 'Dashboard', icon: Home },
     { id: 'teams', name: 'My Teams', icon: Users },
+    { id: 'internships', name: 'Evaluate Internships', icon: Briefcase },
     { id: 'queries', name: 'Student Doubts', icon: MessageSquareQuote },
     { id: 'profile', name: 'Profile', icon: User },
   ];
@@ -644,9 +815,9 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             <div className="flex items-start justify-between gap-2">
                               <div>
                                 <span className="text-[9px] font-mono font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">
-                                  {team.id}
+                                  {formatMentorTeamId(team)}
                                 </span>
-                                <h5 className="text-xs font-black text-[#111827] mt-1 font-mono">{team.id}</h5>
+                                <h5 className="text-xs font-black text-[#111827] mt-1 font-mono">{formatMentorTeamId(team)}</h5>
                                 <p className="text-[11px] text-slate-600 font-medium line-clamp-1">
                                   {team.projectTitle || team.domain || 'Academic Project Supervision'}
                                 </p>
@@ -674,7 +845,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             <div className="pt-2 border-t border-[#EADBD0]/60 flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => respondToMentorRequest(team.id, true)}
+                                onClick={() => {
+                                  const res = respondToMentorRequest(team.id, true);
+                                  if (res && res.success === false) {
+                                    if (notificationCtx?.showToast) notificationCtx.showToast(res.error, 'error');
+                                    else alert(res.error);
+                                  }
+                                }}
                                 className="flex-1 py-1.5 px-3 rounded-xl bg-[#0B2E26] hover:bg-[#071f1a] text-white text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs cursor-pointer transition"
                               >
                                 <Check className="w-3.5 h-3.5" /> Accept
@@ -965,7 +1142,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                 <div className="flex items-center gap-2 self-start sm:self-auto">
                   <span className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white border border-[#EADBD0] text-slate-700 shadow-xs flex items-center gap-2">
                     <Users className="w-3.5 h-3.5 text-[#FF5F38]" />
-                    <span>Total {assignedTeams.length} Assigned Teams</span>
+                    <span>Total {assignedTeams.length} / {MAX_MENTOR_TEAMS} Assigned Teams</span>
                   </span>
                 </div>
               </div>
@@ -1064,56 +1241,72 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
               <div className="w-full">
                 {selectedTeamId && currentTeam ? (
                   <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#EADBD0] shadow-sm space-y-6 animate-in fade-in zoom-in-95 duration-200">
-                    <div className="mb-2">
-                      <button 
+                    {/* Top Row: Back Button + Semester & Status Badges */}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <button
+                        type="button"
                         onClick={() => setSelectedTeamId(null)}
-                        className="flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-[#FF5F38] transition cursor-pointer"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] text-xs font-extrabold transition-all cursor-pointer group shadow-xs border border-[#EADBD0]"
                       >
-                        <ChevronLeft className="w-4 h-4" /> Back to Teams
+                        <ChevronLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white group-hover:-translate-x-0.5 transition-all" />
+                        <span>Back to Teams</span>
                       </button>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs px-3 py-1 rounded-full whitespace-nowrap">
+                          {currentTeam.currentSemester || selectedSemester}
+                        </span>
+                        {data.projectDiary.some(d => d.teamId === currentTeam.id && d.status === 'Pending') && (
+                          <span className="bg-amber-50 text-amber-800 border border-amber-200 text-xs px-3 py-1 rounded-full font-bold whitespace-nowrap">
+                            ⏳ Pending Diary Evaluation
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    {/* Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EADBD0] pb-5">
-                      <div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="bg-[#FF5F38] text-white font-mono font-bold text-xs px-2.5 py-0.5 rounded-full">
-                            {currentTeam.id}
-                          </span>
-                          <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs px-2.5 py-0.5 rounded-full">
-                            {currentTeam.currentSemester || selectedSemester}
-                          </span>
-                          <span className="text-xs font-bold text-slate-500">Team Leader: {currentTeam.members.find(m=>m.role==='Team Leader')?.name || currentTeam.members[0]?.name}</span>
+
+                    {/* Header Row: Team ID & Leader + Clean Single-Line Action Buttons */}
+                    <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-[#EADBD0] pb-5">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h2 className="text-xl sm:text-2xl font-black text-[#111827] font-mono tracking-tight">
+                            {formatMentorTeamId(currentTeam)}
+                          </h2>
+                          {currentTeam.name && (
+                            <span className="text-xs font-bold text-slate-500 bg-[#FAF2EC] border border-[#EADBD0] px-2.5 py-0.5 rounded-lg whitespace-nowrap">
+                              {currentTeam.name}
+                            </span>
+                          )}
                         </div>
-                        <h2 className="text-2xl font-black text-[#111827] font-mono">{currentTeam.id}</h2>
+                        <p className="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                          Team Leader:{' '}
+                          <span className="font-bold text-[#111827]">
+                            {currentTeam.members.find(m => m.role === 'Team Leader')?.name || currentTeam.members[0]?.name}
+                          </span>
+                        </p>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => setShowProgressModal(true)}
-                          className="flex items-center gap-2 px-4 py-2.5 bg-[#0A1628] hover:bg-[#152338] text-white text-xs font-extrabold rounded-2xl shadow-md transition-all cursor-pointer"
+                          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0A1628] hover:bg-[#152338] text-white text-xs font-extrabold rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
                         >
-                          <TrendingUp className="w-4 h-4 text-[#FF5F38]" />
-                          <span>View Progress</span>
-                          <span className="bg-[#FF5F38] text-white text-[11px] font-mono px-2.5 py-0.5 rounded-full font-bold">
+                          <TrendingUp className="w-4 h-4 text-[#FF5F38] shrink-0" />
+                          <span>Progress</span>
+                          <span className="bg-[#FF5F38] text-white text-[11px] font-mono px-2 py-0.5 rounded-full font-bold">
                             {getTeamProgressPercentage(currentTeam)}%
                           </span>
-                          {getTeamProgressPercentage(currentTeam) === 100 && (
-                            <span className="bg-emerald-500/20 text-emerald-300 text-[10px] px-2 py-0.5 rounded-full font-bold">
-                              ✓ 100%
-                            </span>
-                          )}
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setShowTeamDocsModal(true)}
-                          className="flex items-center gap-2 px-4 py-2.5 bg-[#0B2E26] hover:bg-[#071f1a] text-white text-xs font-extrabold rounded-2xl shadow-md shadow-[#0B2E26]/20 transition-all cursor-pointer"
+                          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0B2E26] hover:bg-[#071f1a] text-white text-xs font-extrabold rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
                         >
-                          <FileText className="w-4 h-4" />
-                          <span>View Documents</span>
+                          <FileText className="w-4 h-4 shrink-0" />
+                          <span>Documents</span>
                           {(currentTeam.documents || []).length > 0 && (
-                            <span className="bg-white/20 text-white text-[10px] font-mono px-2 py-0.5 rounded-full font-bold">
+                            <span className="bg-white/20 text-white text-[11px] font-mono px-2 py-0.5 rounded-full font-bold">
                               {(currentTeam.documents || []).length}
                             </span>
                           )}
@@ -1122,18 +1315,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         <button
                           type="button"
                           onClick={() => setShowTeamDiaryModal(true)}
-                          className="flex items-center gap-2 px-4 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-2xl shadow-md shadow-[#FF5F38]/20 transition-all cursor-pointer"
+                          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
                         >
-                          <BookOpen className="w-4 h-4" />
-                          <span>View Project Diary</span>
+                          <BookOpen className="w-4 h-4 shrink-0" />
+                          <span>Project Diary</span>
                           {data.projectDiary.filter(d => d.teamId === currentTeam.id).length > 0 && (
-                            <span className="bg-white/20 text-white text-[10px] font-mono px-2 py-0.5 rounded-full font-bold">
+                            <span className="bg-white/20 text-white text-[11px] font-mono px-2 py-0.5 rounded-full font-bold">
                               {data.projectDiary.filter(d => d.teamId === currentTeam.id).length}
-                            </span>
-                          )}
-                          {data.projectDiary.some(d => d.teamId === currentTeam.id && d.status === 'Pending') && (
-                            <span className="bg-amber-300 text-slate-900 text-[10px] px-2 py-0.5 rounded-full font-black animate-pulse">
-                              Pending Evaluation
                             </span>
                           )}
                         </button>
@@ -1145,7 +1333,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
                              <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Team & Mentor</h3>
-                             <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Team ID:</span> {currentTeam.id}</p>
+                             <p className="text-sm font-semibold text-[#111827] mb-1 font-mono"><span className="text-slate-500 font-sans font-medium">Team ID:</span> {formatMentorTeamId(currentTeam)}</p>
                              
                              <p className="text-sm font-semibold text-[#111827] mt-3 pt-3 border-t border-[#EADBD0]"><span className="text-slate-500 font-medium">Mentor:</span> {currentTeam.mentorName || "Pending Setup"}</p>
                           </div>
@@ -1231,13 +1419,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {filteredTeams.map(t => (
+                        {filteredTeams.map((t, tIdx) => (
                           <button
                             key={t.id}
                             onClick={() => setSelectedTeamId(t.id)}
                             className="text-left p-5 rounded-3xl bg-white border border-[#EADBD0] hover:border-[#FF5F38] hover:shadow-md transition-all cursor-pointer group flex flex-col h-full"
                           >
-                            <div className="font-black text-[#111827] mb-auto group-hover:text-[#FF5F38] transition-colors font-mono">{t.id}</div>
+                            <div className="font-black text-[#111827] mb-auto group-hover:text-[#FF5F38] transition-colors font-mono">{formatMentorTeamId(t, tIdx)}</div>
                             <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mt-3 border-t border-[#EADBD0] pt-3">
                               <User className="w-3 h-3 text-slate-400" />
                               <span className="truncate">Leader: {t.members.find(m=>m.role==='Team Leader')?.name || t.members[0]?.name}</span>
@@ -1660,6 +1848,342 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                   </div>
                 );
               })()}
+            </div>
+          )}
+
+          {/* 2C. EVALUATE INTERNSHIPS TAB (INDIVIDUAL REVIEWS ACROSS MENTOR'S MAX 5 TEAMS) */}
+          {activeTab === 'internships' && (
+            <div className="space-y-6 animate-fadeIn">
+              {!internshipSem ? (
+                <>
+                  {/* Top Banner */}
+                  <div className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#FFDAC5] via-[#FFF3EB] to-[#FFECD9] border border-[#FF5F38]/30 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-sm">
+                    <div className="flex items-start sm:items-center gap-5">
+                      <div className="w-14 h-14 rounded-2xl bg-[#FF5F38] text-white flex items-center justify-center font-black shrink-0 shadow-md shadow-[#FF5F38]/20">
+                        <Briefcase className="w-7 h-7" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="w-2 h-2 rounded-full bg-[#FF5F38]" />
+                          <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">
+                            Individual Internship Assessment
+                          </span>
+                        </div>
+                        <h2 className="text-2xl font-black text-[#111827] tracking-tight">
+                          Evaluate Student Internships
+                        </h2>
+                        <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1 max-w-2xl leading-relaxed">
+                          All individual members across your assigned teams (up to <strong>{MAX_MENTOR_TEAMS} teams</strong>, currently <strong>{mentorInternshipTeams.length} teams · {mentorInternshipStudents.length} students</strong>) review their Offer Letters, 2 Evaluation Reviews, and Final Internship Project Reports directly with you.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="px-4 py-2.5 rounded-2xl bg-white/85 border border-[#EADBD0] text-xs font-bold text-[#111827] shadow-2xs shrink-0 self-start lg:self-auto">
+                      {mentorInternshipTeams.length} / {MAX_MENTOR_TEAMS} Teams · {mentorInternshipStudents.length} Students
+                    </div>
+                  </div>
+
+                  {/* 7th Sem & 8th Sem Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+                    {[
+                      {
+                        key: '7th',
+                        badgeNum: '01',
+                        badgeStyle: 'bg-[#FF5F38]/10 text-[#FF5F38]',
+                        glowBg: 'bg-yellow-400/20',
+                        emoji: '💼',
+                        title: '7th Semester Internships',
+                        subtitle: 'Offer Verification, Review 1 & 2, Final Report',
+                        description: 'Inspect student company details & offer letters, evaluate Review 1 (50M) & Review 2 (50M), and verify final internship project reports.',
+                      },
+                      {
+                        key: '8th',
+                        badgeNum: '02',
+                        badgeStyle: 'bg-slate-100 text-slate-600',
+                        glowBg: 'bg-[#FF5F38]/10',
+                        emoji: '🏢',
+                        title: '8th Semester Internships',
+                        subtitle: 'Final Semester Internship Assessment',
+                        description: 'Evaluate individual 8th semester student internships across your mentored teams — 2 mandatory reviews (100 Marks) and final project report verification.',
+                      },
+                    ].map(card => {
+                      const offersCount = mentorInternshipStudents.filter(s => s.store[card.key]?.offerLetter).length;
+                      const reportsCount = mentorInternshipStudents.filter(s => s.store[card.key]?.finalReportSubmitted).length;
+
+                      return (
+                        <div
+                          key={card.key}
+                          onClick={() => setInternshipSem(card.key)}
+                          className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
+                        >
+                          <div className={`absolute top-7 left-7 px-3.5 py-1.5 ${card.badgeStyle} font-black text-sm sm:text-base rounded-xl`}>
+                            {card.badgeNum}
+                          </div>
+
+                          <div className="absolute top-7 right-7 px-3 py-1 rounded-full text-[11px] font-bold bg-[#FAF2EC] text-[#111827] border border-[#EADBD0]">
+                            {mentorInternshipStudents.length} Students
+                          </div>
+
+                          <div className="flex justify-center mt-10 mb-6 relative">
+                            <div className={`absolute inset-0 ${card.glowBg} blur-xl rounded-full`} />
+                            <span className="text-[85px] filter drop-shadow-lg relative z-10 transition-transform duration-300 group-hover:scale-110">
+                              {card.emoji}
+                            </span>
+                          </div>
+
+                          <div className="flex-1 space-y-2">
+                            <h3 className="text-xl sm:text-2xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
+                              {card.title}
+                            </h3>
+                            <p className="text-sm font-bold text-slate-500">{card.subtitle}</p>
+                            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                              {card.description}
+                            </p>
+                            <div className="pt-2 flex flex-wrap gap-2 text-[11px] font-bold">
+                              <span className="px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
+                                {offersCount} Offer Letters Uploaded
+                              </span>
+                              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">
+                                {reportsCount} Final Reports Submitted
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="mt-6 pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm">
+                            <span>Open {card.key} Sem Internship Evaluation</span>
+                            <div className="w-9 h-9 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+                              <ChevronRight className="w-4 h-4" />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-6">
+                  {/* Top Bar: Back + Sem Switcher */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setInternshipSem(null)}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#FF5F38] hover:text-white text-[#111827] text-xs font-extrabold border border-[#EADBD0] hover:border-[#FF5F38] transition-all cursor-pointer group self-start shadow-2xs"
+                    >
+                      <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white transition-colors" />
+                      <span>Back to Internship Semesters</span>
+                    </button>
+
+                    <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-[#EADBD0] shadow-2xs self-start sm:self-auto">
+                      {['7th', '8th'].map(sKey => (
+                        <button
+                          key={sKey}
+                          type="button"
+                          onClick={() => setInternshipSem(sKey)}
+                          className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                            internshipSem === sKey
+                              ? 'bg-[#FF5F38] text-white shadow-sm'
+                              : 'text-slate-600 hover:bg-[#FAF2EC]'
+                          }`}
+                        >
+                          {sKey === '7th' ? '💼 7th Semester' : '🏢 8th Semester'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Header + Filters */}
+                  <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm space-y-5">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#EADBD0] pb-4">
+                      <div>
+                        <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                          {internshipSem} Semester • Individual Student Evaluations
+                        </span>
+                        <h3 className="text-lg font-black text-[#111827] mt-0.5">
+                          Students From Your Assigned Teams ({mentorInternshipTeams.length} / {MAX_MENTOR_TEAMS} Teams)
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Every member across your mentored teams is evaluated individually for Review 1, Review 2, and Final Internship Report.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <select
+                          value={internshipTeamFilter}
+                          onChange={e => setInternshipTeamFilter(e.target.value)}
+                          className="bg-[#FAF2EC] border border-[#EADBD0] rounded-xl px-3 py-2 text-xs font-bold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+                        >
+                          <option value="ALL">All My {mentorInternshipTeams.length} Teams</option>
+                          {mentorInternshipTeams.map((t, idx) => (
+                            <option key={t.id} value={t.id}>
+                              {formatMentorTeamId(t, idx)} ({t.name})
+                            </option>
+                          ))}
+                        </select>
+
+                        <div className="relative w-60">
+                          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="text"
+                            placeholder="Search student, USN, company..."
+                            value={internshipSearch}
+                            onChange={e => setInternshipSearch(e.target.value)}
+                            className="w-full pl-9 pr-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-xs font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Individual Student Internship Table */}
+                    <div className="overflow-hidden rounded-2xl border border-[#EADBD0] bg-white shadow-2xs">
+                      <table className="w-full table-fixed text-left text-xs text-[#111827] border-collapse">
+                        <thead>
+                          <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
+                            <th className="py-3 px-4 w-[22%]">Student &amp; USN</th>
+                            <th className="py-3 px-3 w-[15%]">Team ID</th>
+                            <th className="py-3 px-3 w-[22%]">Company &amp; Offer Letter</th>
+                            <th className="py-3 px-3 w-[13%]">Review 1 (50M)</th>
+                            <th className="py-3 px-3 w-[13%]">Review 2 (50M)</th>
+                            <th className="py-3 px-4 w-[15%] text-right">Report &amp; Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#EADBD0]/60">
+                          {(() => {
+                            const q = internshipSearch.trim().toLowerCase();
+                            const filtered = mentorInternshipStudents.filter(s => {
+                              const matchesTeam = internshipTeamFilter === 'ALL' || s.team.id === internshipTeamFilter;
+                              const semInfo = s.store[internshipSem];
+                              const matchesSearch =
+                                !q ||
+                                s.name.toLowerCase().includes(q) ||
+                                s.regNo.toLowerCase().includes(q) ||
+                                s.formattedTeamId.toLowerCase().includes(q) ||
+                                (semInfo?.companyName || '').toLowerCase().includes(q);
+                              return matchesTeam && matchesSearch;
+                            });
+
+                            if (filtered.length === 0) {
+                              return (
+                                <tr>
+                                  <td colSpan={6} className="py-12 text-center text-slate-400 font-medium">
+                                    No students match your current filter.
+                                  </td>
+                                </tr>
+                              );
+                            }
+
+                            return filtered.map(student => {
+                              const semData = student.store[internshipSem];
+                              return (
+                                <tr
+                                  key={student.key}
+                                  onClick={() => openInternshipEvalModal(student, internshipSem)}
+                                  className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                                >
+                                  <td className="py-3.5 px-4 align-top">
+                                    <div className="font-extrabold text-[#111827] text-xs truncate group-hover:text-[#FF5F38] transition-colors">
+                                      {semData?.studentName || student.name}
+                                    </div>
+                                    <div className="text-[10px] font-mono text-slate-500 mt-0.5 truncate">
+                                      {semData?.registerNo || student.regNo}
+                                    </div>
+                                    <div className="text-[10px] text-slate-400 truncate">
+                                      {student.email}
+                                    </div>
+                                  </td>
+
+                                  <td className="py-3.5 px-3 align-top">
+                                    <span className="inline-block px-2 py-0.5 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] font-mono font-bold text-[11px] text-[#111827]">
+                                      {student.formattedTeamId}
+                                    </span>
+                                    <div className="text-[10px] text-slate-400 mt-1 truncate">
+                                      {student.team.name}
+                                    </div>
+                                  </td>
+
+                                  <td className="py-3.5 px-3 align-top">
+                                    {semData?.companyName ? (
+                                      <div className="font-bold text-[#111827] text-xs truncate" title={semData.companyName}>
+                                        {semData.companyName}
+                                      </div>
+                                    ) : (
+                                      <div className="text-slate-400 italic text-xs">Company not submitted</div>
+                                    )}
+                                    {semData?.offerLetter ? (
+                                      <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-full truncate">
+                                        ✓ {semData.offerLetter.name}
+                                      </span>
+                                    ) : (
+                                      <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                        Offer Pending
+                                      </span>
+                                    )}
+                                  </td>
+
+                                  <td className="py-3.5 px-3 align-top">
+                                    {semData?.review1Total !== null && semData?.review1Total !== undefined ? (
+                                      <div>
+                                        <span className="font-mono font-black text-emerald-700 text-xs">
+                                          {semData.review1Total} / 50
+                                        </span>
+                                        <div className="text-[10px] font-bold text-emerald-600">✓ Graded</div>
+                                      </div>
+                                    ) : semData?.review1Completed ? (
+                                      <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        Submitted • Grade
+                                      </span>
+                                    ) : (
+                                      <span className="text-[11px] text-slate-400 font-semibold">Pending</span>
+                                    )}
+                                  </td>
+
+                                  <td className="py-3.5 px-3 align-top">
+                                    {semData?.review2Total !== null && semData?.review2Total !== undefined ? (
+                                      <div>
+                                        <span className="font-mono font-black text-emerald-700 text-xs">
+                                          {semData.review2Total} / 50
+                                        </span>
+                                        <div className="text-[10px] font-bold text-emerald-600">✓ Graded</div>
+                                      </div>
+                                    ) : semData?.review2Completed ? (
+                                      <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        Submitted • Grade
+                                      </span>
+                                    ) : (
+                                      <span className="text-[11px] text-slate-400 font-semibold">Pending</span>
+                                    )}
+                                  </td>
+
+                                  <td className="py-3.5 px-4 align-top text-right">
+                                    <div className="flex flex-col items-end gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={e => {
+                                          e.stopPropagation();
+                                          openInternshipEvalModal(student, internshipSem);
+                                        }}
+                                        className="px-3 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-[11px] font-bold rounded-xl shadow-2xs transition cursor-pointer whitespace-nowrap"
+                                      >
+                                        Evaluate →
+                                      </button>
+                                      <span className="text-[10px] font-bold text-slate-500">
+                                        {semData?.finalReportVerified
+                                          ? '✓ Report Verified'
+                                          : semData?.finalReportSubmitted
+                                          ? 'Report Ready'
+                                          : 'Report Pending'}
+                                      </span>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            });
+                          })()}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -2734,6 +3258,281 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
           </div>
         </div>
       )}
+
+      {/* MODAL: EVALUATE INDIVIDUAL STUDENT INTERNSHIP */}
+      {evaluatingInternship && (() => {
+        const { student, sem } = evaluatingInternship;
+        const semData = student.store[sem];
+        const r1Total =
+          (Number(r1EvalForm.scope) || 0) +
+          (Number(r1EvalForm.onboarding) || 0) +
+          (Number(r1EvalForm.presentation) || 0);
+        const r2Total =
+          (Number(r2EvalForm.implementation) || 0) +
+          (Number(r2EvalForm.industryFeedback) || 0) +
+          (Number(r2EvalForm.viva) || 0);
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+            <div className="bg-white rounded-[28px] shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-[#EADBD0] animate-fadeIn">
+              {/* Modal Header */}
+              <div className="sticky top-0 z-10 bg-[#FAF2EC] px-6 py-5 flex items-center justify-between border-b border-[#EADBD0]">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#FF5F38]/15 text-[#FF5F38]">
+                      {sem} Semester Internship
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white border border-[#EADBD0] text-[#111827]">
+                      {student.formattedTeamId}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-black text-[#111827]">
+                    {semData?.studentName || student.name} — Internship Evaluation
+                  </h3>
+                  <p className="text-xs text-slate-500 font-medium">
+                    {semData?.registerNo || student.regNo} • {student.email}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEvaluatingInternship(null)}
+                  className="bg-white hover:bg-slate-100 p-2 rounded-2xl border border-[#EADBD0] text-slate-500 transition cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-6">
+                {/* Student Company & Offer Letter Summary */}
+                <div className="p-5 rounded-2xl bg-[#FAF2EC]/70 border border-[#EADBD0] grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                      Company &amp; Role Details
+                    </div>
+                    <p className="font-bold text-[#111827] text-sm">
+                      {semData?.companyName || 'Company not yet entered by student'}
+                    </p>
+                    <p className="text-slate-600">
+                      Role: <span className="font-semibold text-[#111827]">{semData?.roleTitle || 'N/A'}</span> · Mode:{' '}
+                      <span className="font-semibold text-[#111827]">{semData?.workMode || 'Onsite'}</span>
+                    </p>
+                    <p className="text-slate-600">
+                      Duration:{' '}
+                      <span className="font-mono font-semibold text-[#111827]">
+                        {semData?.startDate || '—'} to {semData?.endDate || '—'}
+                      </span>
+                    </p>
+                    {semData?.industryMentor && (
+                      <p className="text-slate-600">
+                        Industry Supervisor: <span className="font-semibold text-[#111827]">{semData.industryMentor}</span>
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                      Uploaded Offer Letter
+                    </div>
+                    {semData?.offerLetter ? (
+                      <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-3">
+                        <FileCheck2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                        <div className="min-w-0">
+                          <div className="font-extrabold text-[#111827] truncate">{semData.offerLetter.name}</div>
+                          <div className="text-[11px] text-emerald-700">
+                            {semData.offerLetter.size} • Uploaded {semData.offerLetter.uploadedAt}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
+                        Student has not uploaded an Offer Letter yet.
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Review 1 & Review 2 Evaluation Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Review 1 (CIA - 50 Marks) */}
+                  <div className="rounded-2xl border border-[#EADBD0] bg-white overflow-hidden flex flex-col">
+                    <div className="px-5 py-4 bg-[#FFF8F4] border-b border-[#FADCC7] flex items-center justify-between">
+                      <div>
+                        <h4 className="text-sm font-black text-[#111827]">Review 1 (CIA)</h4>
+                        <p className="text-[11px] text-slate-500">Onboarding &amp; Offer Scope</p>
+                      </div>
+                      <span className="px-3 py-1 rounded-full bg-[#FFDAC5] text-[#D94625] font-mono font-black text-xs">
+                        {r1Total} / 50
+                      </span>
+                    </div>
+
+                    <div className="p-5 space-y-3 flex-1">
+                      {semData?.review1Notes && (
+                        <div className="p-3 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-[11px] text-slate-700">
+                          <span className="font-bold text-[#111827] block mb-0.5">Student Review 1 Summary:</span>
+                          {semData.review1Notes}
+                        </div>
+                      )}
+
+                      {INTERNSHIP_REVIEW1_CRITERIA.map(c => (
+                        <div key={c.key} className="flex items-center justify-between gap-3 text-xs">
+                          <label className="font-bold text-slate-700 flex-1">
+                            {c.title} <span className="text-slate-400 font-mono">({c.maxMarks}M)</span>
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={c.maxMarks}
+                            value={r1EvalForm[c.key]}
+                            onChange={e =>
+                              setR1EvalForm(prev => ({
+                                ...prev,
+                                [c.key]: Math.min(c.maxMarks, Math.max(0, Number(e.target.value) || 0)),
+                              }))
+                            }
+                            className="w-16 px-2.5 py-1.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-center font-mono font-bold text-[#111827]"
+                          />
+                        </div>
+                      ))}
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-600 mb-1">Mentor Remarks</label>
+                        <textarea
+                          rows={2}
+                          placeholder="Review 1 feedback for the student..."
+                          value={r1EvalForm.remarks}
+                          onChange={e => setR1EvalForm(prev => ({ ...prev, remarks: e.target.value }))}
+                          className="w-full p-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-xs"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSaveInternshipReview(1)}
+                        className="w-full py-2.5 bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-xs font-extrabold rounded-xl transition cursor-pointer"
+                      >
+                        Save Review 1 Evaluation ({r1Total}/50)
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Review 2 (ESE - 50 Marks) */}
+                  <div className="rounded-2xl border border-[#EADBD0] bg-white overflow-hidden flex flex-col">
+                    <div className="px-5 py-4 bg-[#FFF8F4] border-b border-[#FADCC7] flex items-center justify-between">
+                      <div>
+                        <h4 className="text-sm font-black text-[#111827]">Review 2 (ESE)</h4>
+                        <p className="text-[11px] text-slate-500">Technical Demo &amp; Viva</p>
+                      </div>
+                      <span className="px-3 py-1 rounded-full bg-[#FFDAC5] text-[#D94625] font-mono font-black text-xs">
+                        {r2Total} / 50
+                      </span>
+                    </div>
+
+                    <div className="p-5 space-y-3 flex-1">
+                      {semData?.review2Notes && (
+                        <div className="p-3 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-[11px] text-slate-700">
+                          <span className="font-bold text-[#111827] block mb-0.5">Student Review 2 Summary:</span>
+                          {semData.review2Notes}
+                        </div>
+                      )}
+
+                      {INTERNSHIP_REVIEW2_CRITERIA.map(c => (
+                        <div key={c.key} className="flex items-center justify-between gap-3 text-xs">
+                          <label className="font-bold text-slate-700 flex-1">
+                            {c.title} <span className="text-slate-400 font-mono">({c.maxMarks}M)</span>
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={c.maxMarks}
+                            value={r2EvalForm[c.key]}
+                            onChange={e =>
+                              setR2EvalForm(prev => ({
+                                ...prev,
+                                [c.key]: Math.min(c.maxMarks, Math.max(0, Number(e.target.value) || 0)),
+                              }))
+                            }
+                            className="w-16 px-2.5 py-1.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-center font-mono font-bold text-[#111827]"
+                          />
+                        </div>
+                      ))}
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-600 mb-1">Mentor Remarks</label>
+                        <textarea
+                          rows={2}
+                          placeholder="Review 2 feedback for the student..."
+                          value={r2EvalForm.remarks}
+                          onChange={e => setR2EvalForm(prev => ({ ...prev, remarks: e.target.value }))}
+                          className="w-full p-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-xs"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSaveInternshipReview(2)}
+                        className="w-full py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl transition cursor-pointer"
+                      >
+                        Save Review 2 Evaluation ({r2Total}/50)
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Final Phase: Internship Project Report Verification */}
+                <div className="p-5 rounded-2xl border border-[#EADBD0] bg-[#FAF2EC]/60 space-y-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                        Final Phase • Internship Project Report
+                      </span>
+                      <h4 className="text-sm font-black text-[#111827]">
+                        {semData?.reportTitle || 'Final Internship Project Report Not Submitted Yet'}
+                      </h4>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-white border border-[#EADBD0] font-mono font-black text-xs text-[#111827]">
+                      Composite: {r1Total + r2Total} / 100
+                    </span>
+                  </div>
+
+                  {semData?.reportSummary && (
+                    <p className="text-slate-600">{semData.reportSummary}</p>
+                  )}
+
+                  {semData?.finalReportFile ? (
+                    <div className="p-3 rounded-xl bg-white border border-[#EADBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <FileText className="w-5 h-5 text-[#FF5F38] shrink-0" />
+                        <div className="min-w-0">
+                          <div className="font-bold text-[#111827] truncate">{semData.finalReportFile.name}</div>
+                          <div className="text-[11px] text-slate-500">
+                            {semData.finalReportFile.size} • Submitted {semData.finalReportSubmittedAt || semData.finalReportFile.uploadedAt}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleVerifyInternshipReport}
+                        disabled={semData.finalReportVerified}
+                        className={`px-4 py-2 rounded-xl text-xs font-extrabold transition shrink-0 ${
+                          semData.finalReportVerified
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-default'
+                            : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
+                        }`}
+                      >
+                        {semData.finalReportVerified ? '✓ Report Verified' : 'Verify Final Report'}
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-slate-500 italic">
+                      Student can upload their Final Internship Project Report once Review 1 &amp; Review 2 are completed.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
     </div>
   );

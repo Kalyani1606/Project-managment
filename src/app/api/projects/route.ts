@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { MAX_MENTOR_TEAMS } from "@/lib/teamCode";
 
 export async function GET(request: Request) {
   try {
@@ -158,6 +159,21 @@ export async function POST(request: Request) {
         { error: `Team "${team.teamName}" already registered a project for Semester ${parsedSemester}.` },
         { status: 400 }
       );
+    }
+
+    // 2b. Check mentor capacity limit (max 5 teams)
+    if (leadGuideId) {
+      const acceptedCount = await prisma.guideRequest.findMany({
+        where: { teacherId: leadGuideId, status: "ACCEPTED" },
+        distinct: ["projectId"],
+        select: { projectId: true },
+      });
+      if (acceptedCount.length >= MAX_MENTOR_TEAMS) {
+        return NextResponse.json(
+          { error: `Selected faculty mentor already has ${MAX_MENTOR_TEAMS}/${MAX_MENTOR_TEAMS} teams assigned.` },
+          { status: 400 }
+        );
+      }
     }
 
     // 3. Create Project in Database

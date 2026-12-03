@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { MAX_MENTOR_TEAMS } from '@/lib/teamCode';
 
 const AppContext = createContext();
 
@@ -962,7 +963,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const selectMentor = (teamId, mentorInput) => {
-    if (!mentorInput || !mentorInput.trim()) return;
+    if (!mentorInput || !mentorInput.trim()) return { success: false, error: 'Mentor is required.' };
     const cleanInput = mentorInput.trim();
 
     const foundById = data.mentors.find(m => m.id === cleanInput);
@@ -973,6 +974,20 @@ export const AppProvider = ({ children }) => {
     const mentorId = foundObj ? foundObj.id : `MENTOR-${Date.now()}`;
     const mentorName = foundObj ? foundObj.name : cleanInput;
     const mentorEmail = foundObj ? foundObj.email : (cleanInput.includes('@') ? cleanInput : '');
+
+    const currentMentorTeamCount = (data.teams || []).filter(
+      t =>
+        t.id !== teamId &&
+        (t.mentorId === mentorId ||
+          (t.mentorName && t.mentorName.trim().toLowerCase() === mentorName.trim().toLowerCase()))
+    ).length;
+
+    if (currentMentorTeamCount >= MAX_MENTOR_TEAMS) {
+      return {
+        success: false,
+        error: `${mentorName} already has ${currentMentorTeamCount}/${MAX_MENTOR_TEAMS} teams assigned. No more than ${MAX_MENTOR_TEAMS} teams can be assigned to a mentor.`,
+      };
+    }
 
     setData(prev => ({
       ...prev,
@@ -996,6 +1011,7 @@ export const AppProvider = ({ children }) => {
         ...prev.notifications
       ]
     }));
+    return { success: true };
   };
 
   const setDomainAndTopic = (teamId, domain, domainReason, projectTitle, problemStatement, shortDescription) => {
@@ -1069,6 +1085,24 @@ export const AppProvider = ({ children }) => {
 
   // Mentor Actions
   const respondToMentorRequest = (teamId, accept) => {
+    if (accept) {
+      const target = (data.teams || []).find(t => t.id === teamId);
+      if (target) {
+        const count = (data.teams || []).filter(
+          t =>
+            t.id !== teamId &&
+            t.mentorStatus === 'Accepted' &&
+            ((target.mentorId && t.mentorId === target.mentorId) ||
+              (target.mentorName && t.mentorName?.trim().toLowerCase() === target.mentorName.trim().toLowerCase()))
+        ).length;
+        if (count >= MAX_MENTOR_TEAMS) {
+          return {
+            success: false,
+            error: `Capacity Limit Reached: A mentor cannot guide more than ${MAX_MENTOR_TEAMS} teams.`,
+          };
+        }
+      }
+    }
     setData(prev => ({
       ...prev,
       teams: prev.teams.map(t => t.id === teamId ? {
@@ -1082,6 +1116,7 @@ export const AppProvider = ({ children }) => {
         ...prev.notifications
       ]
     }));
+    return { success: true };
   };
 
   const addProjectDiaryEntry = (entry) => {
@@ -1423,11 +1458,55 @@ export const AppProvider = ({ children }) => {
 
   const assignMentorToTeam = (teamId, mentorId) => {
     const mentorObj = data.mentors.find(m => m.id === mentorId);
-    if (!mentorObj) return;
+    if (!mentorObj) return { success: false, error: 'Mentor not found.' };
+
+    const activeCount = (data.teams || []).filter(
+      t =>
+        t.id !== teamId &&
+        t.name !== teamId &&
+        (t.mentorId === mentorObj.id ||
+          (t.mentorName && t.mentorName.trim().toLowerCase() === mentorObj.name.trim().toLowerCase()))
+    ).length;
+
+    if (activeCount >= MAX_MENTOR_TEAMS) {
+      return {
+        success: false,
+        error: `${mentorObj.name} already has ${activeCount}/${MAX_MENTOR_TEAMS} teams assigned. Maximum ${MAX_MENTOR_TEAMS} teams per mentor allowed.`,
+      };
+    }
 
     setData(prev => ({
       ...prev,
-      teams: prev.teams.map(t => t.id === teamId ? { ...t, mentorId, mentorName: mentorObj.name, mentorStatus: 'Accepted' } : t)
+      teams: prev.teams.map(t =>
+        t.id === teamId || t.name === teamId || t.alias === teamId
+          ? { ...t, mentorId: mentorObj.id, mentorName: mentorObj.name, mentorEmail: mentorObj.email, mentorStatus: 'Accepted' }
+          : t
+      )
+    }));
+    return { success: true };
+  };
+
+  const assignReviewerToTeam = (teamId, reviewerId, reviewDeadline = '2026-11-20', reviewerNameOverride = null) => {
+    const revObj = (data.reviewers || []).find(r => r.id === reviewerId);
+    const revName = reviewerNameOverride || revObj?.name || 'Assigned Reviewer';
+    setData(prev => ({
+      ...prev,
+      teams: prev.teams.map(t =>
+        t.id === teamId || t.name === teamId || t.alias === teamId
+          ? { ...t, reviewerId, reviewerName: revName, reviewDeadline }
+          : t
+      )
+    }));
+  };
+
+  const unassignReviewerFromTeam = (teamId) => {
+    setData(prev => ({
+      ...prev,
+      teams: prev.teams.map(t =>
+        t.id === teamId || t.name === teamId || t.alias === teamId
+          ? { ...t, reviewerId: null, reviewerName: null }
+          : t
+      )
     }));
   };
 
@@ -1621,6 +1700,8 @@ export const AppProvider = ({ children }) => {
       toggleRegisterLock,
       approveTeamStatus,
       assignMentorToTeam,
+      assignReviewerToTeam,
+      unassignReviewerFromTeam,
       scheduleReview,
       updateMarksStatus,
       publishNotice,

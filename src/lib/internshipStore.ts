@@ -1,0 +1,168 @@
+export type InternshipSemKey = "7th" | "8th";
+
+export interface UploadedFileMeta {
+  name: string;
+  size: string;
+  uploadedAt: string;
+}
+
+export interface Review1Scores {
+  scope: number;
+  onboarding: number;
+  presentation: number;
+}
+
+export interface Review2Scores {
+  implementation: number;
+  industryFeedback: number;
+  viva: number;
+}
+
+export interface SemesterInternshipData {
+  studentName: string;
+  registerNo: string;
+  companyName: string;
+  roleTitle: string;
+  workMode: "Onsite" | "Hybrid" | "Remote";
+  startDate: string;
+  endDate: string;
+  industryMentor: string;
+  offerLetter: UploadedFileMeta | null;
+  detailsSaved: boolean;
+  review1Notes: string;
+  review1Completed: boolean;
+  review1CompletedAt: string | null;
+  review1Scores: Review1Scores;
+  review1Total: number | null;
+  review1MentorRemarks: string;
+  review1EvaluatedBy: string | null;
+  review1EvaluatedAt: string | null;
+  review2Notes: string;
+  review2Completed: boolean;
+  review2CompletedAt: string | null;
+  review2Scores: Review2Scores;
+  review2Total: number | null;
+  review2MentorRemarks: string;
+  review2EvaluatedBy: string | null;
+  review2EvaluatedAt: string | null;
+  reportTitle: string;
+  reportSummary: string;
+  finalReportFile: UploadedFileMeta | null;
+  finalReportSubmitted: boolean;
+  finalReportSubmittedAt: string | null;
+  finalReportVerified: boolean;
+  finalReportMentorRemarks: string;
+}
+
+export type InternshipsStore = Record<InternshipSemKey, SemesterInternshipData>;
+
+export const INTERNSHIP_STORAGE_KEY_PREFIX = "nexus_student_internships_v1";
+
+export const INTERNSHIP_REVIEW1_CRITERIA: {
+  key: keyof Review1Scores;
+  title: string;
+  maxMarks: number;
+}[] = [
+  { key: "scope", title: "Offer Letter & Problem Scope Verification", maxMarks: 15 },
+  { key: "onboarding", title: "Company Onboarding & System Study", maxMarks: 15 },
+  { key: "presentation", title: "Weekly Log & Review 1 Presentation", maxMarks: 20 },
+];
+
+export const INTERNSHIP_REVIEW2_CRITERIA: {
+  key: keyof Review2Scores;
+  title: string;
+  maxMarks: number;
+}[] = [
+  { key: "implementation", title: "Technical Implementation & Deliverables", maxMarks: 20 },
+  { key: "industryFeedback", title: "Industry Mentor Feedback & Performance", maxMarks: 15 },
+  { key: "viva", title: "Final Viva Presentation & Demo", maxMarks: 15 },
+];
+
+export function createEmptySemesterInternship(
+  studentName = "",
+  registerNo = ""
+): SemesterInternshipData {
+  return {
+    studentName,
+    registerNo,
+    companyName: "",
+    roleTitle: "",
+    workMode: "Onsite",
+    startDate: "",
+    endDate: "",
+    industryMentor: "",
+    offerLetter: null,
+    detailsSaved: false,
+    review1Notes: "",
+    review1Completed: false,
+    review1CompletedAt: null,
+    review1Scores: { scope: 0, onboarding: 0, presentation: 0 },
+    review1Total: null,
+    review1MentorRemarks: "",
+    review1EvaluatedBy: null,
+    review1EvaluatedAt: null,
+    review2Notes: "",
+    review2Completed: false,
+    review2CompletedAt: null,
+    review2Scores: { implementation: 0, industryFeedback: 0, viva: 0 },
+    review2Total: null,
+    review2MentorRemarks: "",
+    review2EvaluatedBy: null,
+    review2EvaluatedAt: null,
+    reportTitle: "",
+    reportSummary: "",
+    finalReportFile: null,
+    finalReportSubmitted: false,
+    finalReportSubmittedAt: null,
+    finalReportVerified: false,
+    finalReportMentorRemarks: "",
+  };
+}
+
+export function getInternshipStorageKey(email?: string | null): string {
+  return `${INTERNSHIP_STORAGE_KEY_PREFIX}_${(email || "default").trim().toLowerCase()}`;
+}
+
+export function loadStudentInternshipStore(
+  email?: string | null,
+  fallbackName = "",
+  fallbackRegNo = ""
+): InternshipsStore {
+  const empty: InternshipsStore = {
+    "7th": createEmptySemesterInternship(fallbackName, fallbackRegNo),
+    "8th": createEmptySemesterInternship(fallbackName, fallbackRegNo),
+  };
+
+  if (typeof window === "undefined") return empty;
+
+  try {
+    const normalizedKey = getInternshipStorageKey(email);
+    const legacyKey = `${INTERNSHIP_STORAGE_KEY_PREFIX}_${email || "default"}`;
+    const raw = localStorage.getItem(normalizedKey) || localStorage.getItem(legacyKey);
+    if (!raw) return empty;
+    const parsed = JSON.parse(raw);
+    return {
+      "7th": { ...createEmptySemesterInternship(fallbackName, fallbackRegNo), ...(parsed["7th"] || {}) },
+      "8th": { ...createEmptySemesterInternship(fallbackName, fallbackRegNo), ...(parsed["8th"] || {}) },
+    };
+  } catch {
+    return empty;
+  }
+}
+
+export function saveStudentInternshipStore(
+  email: string | null | undefined,
+  store: InternshipsStore
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    const normalizedKey = getInternshipStorageKey(email);
+    const serialized = JSON.stringify(store);
+    if (localStorage.getItem(normalizedKey) !== serialized) {
+      localStorage.setItem(normalizedKey, serialized);
+      window.dispatchEvent(new CustomEvent("nexus-internship-updated", { detail: { email } }));
+    }
+  } catch (err) {
+    console.error("Failed to save student internship store:", err);
+  }
+}

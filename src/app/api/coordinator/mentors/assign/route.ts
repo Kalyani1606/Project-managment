@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { MAX_MENTOR_TEAMS, formatAssignedTeamId } from "@/lib/teamCode";
 
 // POST /api/coordinator/mentors/assign
 // Allows coordinator to manually assign a faculty mentor to a project team
@@ -157,6 +158,37 @@ export async function POST(req: Request) {
       );
     }
 
+    // 3b. Enforce strict maximum of 5 teams per mentor
+    const activeGuideRequests = await prisma.guideRequest.findMany({
+      where: {
+        teacherId: teacher.id,
+        status: "ACCEPTED",
+        projectId: { not: project.id },
+      },
+      distinct: ["projectId"],
+      select: { projectId: true },
+    });
+
+    if (activeGuideRequests.length >= MAX_MENTOR_TEAMS) {
+      return NextResponse.json(
+        {
+          error: `Capacity Limit Reached: ${teacherUser.name} already guides ${activeGuideRequests.length}/${MAX_MENTOR_TEAMS} teams. No more than ${MAX_MENTOR_TEAMS} teams can be assigned to a mentor.`,
+          limitReached: true,
+        },
+        { status: 400 }
+      );
+    }
+
+    const allTeamsOrder = await prisma.team.findMany({
+      orderBy: [{ semester: "asc" }, { teamName: "asc" }],
+      select: { id: true, teamName: true },
+    });
+    const formattedTeamId = formatAssignedTeamId(team, {
+      allTeams: allTeamsOrder,
+      mentorName: teacherUser.name,
+      reviewerName: assignedReviewer?.name || "",
+    });
+
     // 4. Update or Create GuideRequest (set others to REJECTED, this one to ACCEPTED)
     await prisma.guideRequest.updateMany({
       where: { projectId: project.id },
@@ -167,7 +199,7 @@ export async function POST(req: Request) {
       data: {
         projectId: project.id,
         teacherId: teacher.id,
-        requestedById: team.creatorId || session.id,
+        requestedById: team.creatorId || session?.id || teacherUser.id,
         roleType: "Lead Guide",
         status: "ACCEPTED",
       },
@@ -179,8 +211,8 @@ export async function POST(req: Request) {
         data: {
           userId: teacherUser.id,
           type: "MENTOR_ASSIGNMENT",
-          title: "Assigned as Project Mentor",
-          message: `Coordinator ${session.name} assigned you as faculty mentor for "${project.projectTitle}" (${team.teamName}).`,
+          title: `Assigned as Mentor (${formattedTeamId})`,
+          message: `Coordinator ${session?.name || "Coordinator"} assigned you as faculty mentor for "${project.projectTitle}" (Team ID: ${formattedTeamId}).`,
           link: "/mentor?tab=teams",
         },
       });
@@ -203,8 +235,8 @@ export async function POST(req: Request) {
           data: {
             userId: recId,
             type: "MENTOR_ASSIGNMENT",
-            title: "Faculty Mentor Assigned",
-            message: `Coordinator assigned ${teacherUser.name} as faculty mentor for your project.`,
+            title: `Faculty Mentor Assigned (${formattedTeamId})`,
+            message: `Coordinator assigned ${teacherUser.name} as faculty mentor for your project (Team ID: ${formattedTeamId}).`,
             link: "/student?tab=team",
           },
         });
@@ -215,7 +247,8 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: `Mentor ${teacherUser.name} successfully assigned to ${team.teamName}.`,
+      formattedTeamId,
+      message: `Mentor ${teacherUser.name} successfully assigned to ${formattedTeamId}.`,
       mentor: {
         id: teacherUser.id,
         name: teacherUser.name,
