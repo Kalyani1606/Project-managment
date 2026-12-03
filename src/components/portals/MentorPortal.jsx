@@ -2160,8 +2160,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                 </div>
               ) : (
                 <div className="space-y-6">
-                  {/* Top Bar: Back to Review 1 / 2 Cards + Phase & Sem Switcher */}
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  {/* Top Bar: Back to Review 1 / 2 Cards */}
+                  <div className="flex items-center justify-between gap-4">
                     <button
                       type="button"
                       onClick={() => setInternshipReviewPhase(null)}
@@ -2170,45 +2170,6 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white transition-colors" />
                       <span>Back to {internshipSem} Sem Reviews</span>
                     </button>
-
-                    <div className="flex flex-wrap items-center gap-3">
-                      <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-[#EADBD0] shadow-2xs">
-                        {[
-                          { phase: 1, label: '📝 Review 1 (50M)' },
-                          { phase: 2, label: '🎓 Review 2 (50M)' },
-                        ].map(tab => (
-                          <button
-                            key={tab.phase}
-                            type="button"
-                            onClick={() => setInternshipReviewPhase(tab.phase)}
-                            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                              internshipReviewPhase === tab.phase
-                                ? 'bg-[#FF5F38] text-white shadow-sm'
-                                : 'text-slate-600 hover:bg-[#FAF2EC]'
-                            }`}
-                          >
-                            {tab.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-[#EADBD0] shadow-2xs">
-                        {['7th', '8th'].map(sKey => (
-                          <button
-                            key={sKey}
-                            type="button"
-                            onClick={() => setInternshipSem(sKey)}
-                            className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                              internshipSem === sKey
-                                ? 'bg-[#0B2E26] text-white shadow-sm'
-                                : 'text-slate-600 hover:bg-[#FAF2EC]'
-                            }`}
-                          >
-                            {sKey} Sem
-                          </button>
-                        ))}
-                      </div>
-                    </div>
                   </div>
 
                   {/* Header + Filters */}
@@ -2272,10 +2233,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             </tr>
                           ) : (
                             <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
-                              <th className="py-3 px-4 w-[22%]">Student &amp; USN</th>
-                              <th className="py-3 px-3 w-[15%]">Team ID</th>
-                              <th className="py-3 px-3 w-[20%]">Company &amp; R1 Score</th>
-                              <th className="py-3 px-3 w-[19%]">Final Project Report</th>
+                              <th className="py-3 px-4 w-[21%]">Student &amp; USN</th>
+                              <th className="py-3 px-3 w-[14%]">Team ID</th>
+                              <th className="py-3 px-3 w-[23%]">Company, Offer Letter &amp; R1</th>
+                              <th className="py-3 px-3 w-[18%]">Final Project Report</th>
                               <th className="py-3 px-3 w-[12%]">Review 2 (50M)</th>
                               <th className="py-3 px-4 w-[12%] text-right">Action</th>
                             </tr>
@@ -2346,9 +2307,22 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                           <div className="text-slate-400 italic text-xs">Company not submitted</div>
                                         )}
                                         {semData?.offerLetter ? (
-                                          <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-full truncate">
-                                            ✓ {semData.offerLetter.name}
-                                          </span>
+                                          semData.offerLetter.dataUrl ? (
+                                            <a
+                                              href={semData.offerLetter.dataUrl}
+                                              download={semData.offerLetter.name}
+                                              onClick={e => e.stopPropagation()}
+                                              className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 max-w-full truncate"
+                                              title={`Open / Download ${semData.offerLetter.name}`}
+                                            >
+                                              <span>✓ {semData.offerLetter.name}</span>
+                                              <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                                            </a>
+                                          ) : (
+                                            <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-full truncate">
+                                              ✓ {semData.offerLetter.name}
+                                            </span>
+                                          )
                                         ) : (
                                           <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                             Offer Pending
@@ -2389,7 +2363,30 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                         <div className="font-bold text-[#111827] text-xs truncate">
                                           {semData?.companyName || 'Company not submitted'}
                                         </div>
-                                        <div className="mt-1">
+                                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                                          {semData?.offerLetter ? (
+                                            semData.offerLetter.dataUrl ? (
+                                              <a
+                                                href={semData.offerLetter.dataUrl}
+                                                download={semData.offerLetter.name}
+                                                onClick={e => e.stopPropagation()}
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 max-w-[155px] truncate"
+                                                title={`Open / Download ${semData.offerLetter.name}`}
+                                              >
+                                                <span className="truncate">✓ {semData.offerLetter.name}</span>
+                                                <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                                              </a>
+                                            ) : (
+                                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-[155px] truncate">
+                                                ✓ {semData.offerLetter.name}
+                                              </span>
+                                            )
+                                          ) : (
+                                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                              Offer Pending
+                                            </span>
+                                          )}
+
                                           {semData?.review1Total !== null && semData?.review1Total !== undefined ? (
                                             <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                               R1: {semData.review1Total} / 50
@@ -3620,14 +3617,26 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       Uploaded Offer Letter
                     </div>
                     {semData?.offerLetter ? (
-                      <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-3">
-                        <FileCheck2 className="w-5 h-5 text-emerald-700 shrink-0" />
-                        <div className="min-w-0">
-                          <div className="font-extrabold text-[#111827] truncate">{semData.offerLetter.name}</div>
-                          <div className="text-[11px] text-emerald-700">
-                            {semData.offerLetter.size} • Uploaded {semData.offerLetter.uploadedAt}
+                      <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <FileCheck2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                          <div className="min-w-0">
+                            <div className="font-extrabold text-[#111827] truncate">{semData.offerLetter.name}</div>
+                            <div className="text-[11px] text-emerald-700">
+                              {semData.offerLetter.size} • Uploaded {semData.offerLetter.uploadedAt}
+                            </div>
                           </div>
                         </div>
+                        {semData.offerLetter.dataUrl && (
+                          <a
+                            href={semData.offerLetter.dataUrl}
+                            download={semData.offerLetter.name}
+                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-600 hover:text-white text-emerald-800 border border-emerald-300 text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition"
+                          >
+                            <span>View</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
                       </div>
                     ) : (
                       <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-semibold">

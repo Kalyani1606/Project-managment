@@ -4,6 +4,7 @@ export interface UploadedFileMeta {
   name: string;
   size: string;
   uploadedAt: string;
+  dataUrl?: string;
 }
 
 export interface Review1Scores {

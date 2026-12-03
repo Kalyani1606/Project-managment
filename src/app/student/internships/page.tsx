@@ -197,13 +197,27 @@ export default function StudentInternshipsPage() {
     return { text: "2 Reviews + Final Report", cls: "bg-[#FAF2EC] text-slate-600 border-[#EADBD0]" };
   };
 
-  const handleOfferLetterUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const readFileAsDataUrl = (file: File): Promise<string | undefined> =>
+    new Promise((resolve) => {
+      if (file.size > 1.5 * 1024 * 1024) {
+        resolve(undefined);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : undefined);
+      reader.onerror = () => resolve(undefined);
+      reader.readAsDataURL(file);
+    });
+
+  const handleOfferLetterUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const dataUrl = await readFileAsDataUrl(file);
     const meta: UploadedFileMeta = {
       name: file.name,
       size: formatFileSize(file.size),
       uploadedAt: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+      ...(dataUrl ? { dataUrl } : {}),
     };
     updateCurrentSem((prev) => ({
       ...prev,
@@ -257,13 +271,15 @@ export default function StudentInternshipsPage() {
     }
   };
 
-  const handleFinalReportFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFinalReportFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const dataUrl = await readFileAsDataUrl(file);
     const meta: UploadedFileMeta = {
       name: file.name,
       size: formatFileSize(file.size),
       uploadedAt: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+      ...(dataUrl ? { dataUrl } : {}),
     };
     updateCurrentSem((prev) => ({
       ...prev,
