@@ -60,7 +60,18 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     refreshNotifications();
     const interval = setInterval(refreshNotifications, 15000); // 15s poll
-    return () => clearInterval(interval);
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        refreshNotifications();
+      }
+    };
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+    };
   }, [refreshNotifications]);
 
   const markAsRead = async (notificationId: string) => {

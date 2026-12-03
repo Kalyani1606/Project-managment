@@ -49,18 +49,6 @@ export default function LandingPage() {
     });
   };
 
-  const handleRoleNavClick = (
-    role: "STUDENT" | "MENTOR" | "REVIEWER" | "COORDINATOR",
-    href: string
-  ) => {
-    setMobileMenuOpen(false);
-    if (user) {
-      router.push(href);
-    } else {
-      openAuthModal("login", { role });
-    }
-  };
-
   const portalHref = user
     ? user.role === "COORDINATOR"
       ? "/coordinator"
@@ -135,34 +123,30 @@ export default function LandingPage() {
             >
               Home
             </Link>
-            <button
-              type="button"
-              onClick={() => handleRoleNavClick("STUDENT", "/student")}
+            <Link
+              href="/student"
               className="font-semibold text-slate-600 hover:text-[#0B2E26] transition cursor-pointer"
             >
               Student
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRoleNavClick("MENTOR", "/mentor")}
+            </Link>
+            <Link
+              href="/mentor"
               className="font-semibold text-slate-600 hover:text-[#0B2E26] transition cursor-pointer"
             >
               Mentor
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRoleNavClick("REVIEWER", "/reviewer")}
+            </Link>
+            <Link
+              href="/reviewer"
               className="font-semibold text-slate-600 hover:text-[#0B2E26] transition cursor-pointer"
             >
               Reviewer
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRoleNavClick("COORDINATOR", "/coordinator")}
+            </Link>
+            <Link
+              href="/coordinator"
               className="font-semibold text-slate-600 hover:text-[#0B2E26] transition cursor-pointer"
             >
               Coordinator
-            </button>
+            </Link>
           </nav>
 
           {/* Right Action Pill */}
@@ -220,34 +204,34 @@ export default function LandingPage() {
             >
               Home
             </Link>
-            <button
-              type="button"
-              onClick={() => handleRoleNavClick("STUDENT", "/student")}
+            <Link
+              href="/student"
+              onClick={() => setMobileMenuOpen(false)}
               className="block w-full text-left font-semibold text-base text-slate-700 py-1 hover:text-[#FF5F38]"
             >
               Student Portal
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRoleNavClick("MENTOR", "/mentor")}
+            </Link>
+            <Link
+              href="/mentor"
+              onClick={() => setMobileMenuOpen(false)}
               className="block w-full text-left font-semibold text-base text-slate-700 py-1 hover:text-[#FF5F38]"
             >
               Mentor Portal
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRoleNavClick("REVIEWER", "/reviewer")}
+            </Link>
+            <Link
+              href="/reviewer"
+              onClick={() => setMobileMenuOpen(false)}
               className="block w-full text-left font-semibold text-base text-slate-700 py-1 hover:text-[#FF5F38]"
             >
               Reviewer Portal
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRoleNavClick("COORDINATOR", "/coordinator")}
+            </Link>
+            <Link
+              href="/coordinator"
+              onClick={() => setMobileMenuOpen(false)}
               className="block w-full text-left font-semibold text-base text-slate-700 py-1 hover:text-[#FF5F38]"
             >
               Coordinator Portal
-            </button>
+            </Link>
             <div className="pt-3 flex flex-col gap-2.5">
               <button
                 type="button"
@@ -520,8 +504,8 @@ export default function LandingPage() {
               </button>
             </div>
 
-            {/* Universal Password Pill */}
-            <div className="bg-white border border-[#EADBD0] rounded-2xl p-4 flex items-center justify-between">
+            {/* Universal Password Pill + Open All 4 Portals */}
+            <div className="bg-white border border-[#EADBD0] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 text-sm">
                 <KeyRound className="w-4 h-4 text-[#FF5F38]" />
                 <span className="font-semibold text-slate-600">
@@ -530,14 +514,25 @@ export default function LandingPage() {
                 <code className="font-mono font-bold text-[#111827]">
                   Password123
                 </code>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard("Password123")}
+                  className="text-xs font-bold text-[#FF5F38] hover:underline flex items-center gap-1 cursor-pointer ml-1"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>{copiedText === "Password123" ? "Copied!" : "Copy"}</span>
+                </button>
               </div>
               <button
                 type="button"
-                onClick={() => copyToClipboard("Password123")}
-                className="text-sm font-bold text-[#FF5F38] hover:underline flex items-center gap-1.5 cursor-pointer"
+                onClick={() => {
+                  ["/student", "/mentor", "/reviewer", "/coordinator"].forEach((path) => {
+                    window.open(path, "_blank", "noopener,noreferrer");
+                  });
+                }}
+                className="px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-bold rounded-full transition shadow-xs cursor-pointer"
               >
-                <Copy className="w-3.5 h-3.5" />
-                <span>{copiedText === "Password123" ? "Copied!" : "Copy"}</span>
+                Open All 4 Portals
               </button>
             </div>
 

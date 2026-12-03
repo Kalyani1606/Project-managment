@@ -1,17 +1,98 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { prisma } from "./prisma";
-import crypto from "crypto";
 
 const JWT_SECRET = process.env.JWT_SECRET || "nexus-academic-super-secure-key-2026-phase-1";
 export const AUTH_COOKIE_NAME = "nexus_auth_token";
+
+export type PortalKey = "student" | "mentor" | "reviewer" | "coordinator";
+
+export const PORTAL_COOKIE_NAMES: Record<PortalKey, string> = {
+  student: "nexus_auth_token_student",
+  mentor: "nexus_auth_token_mentor",
+  reviewer: "nexus_auth_token_reviewer",
+  coordinator: "nexus_auth_token_coordinator",
+};
 
 export interface TokenPayload {
   userId: string;
   email: string;
   role: string;
   name: string;
+}
+
+export function normalizePortalKey(value?: string | null): PortalKey | null {
+  if (!value) return null;
+  const v = value.trim().toLowerCase();
+  if (v === "student") return "student";
+  if (v === "mentor" || v === "teacher") return "mentor";
+  if (v === "reviewer") return "reviewer";
+  if (v === "coordinator" || v === "hod") return "coordinator";
+  return null;
+}
+
+export function getPortalFromPath(pathOrUrl?: string | null): PortalKey | null {
+  if (!pathOrUrl) return null;
+  let pathname = pathOrUrl;
+  try {
+    if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://")) {
+      pathname = new URL(pathOrUrl).pathname;
+    }
+  } catch {
+    // Use raw string as pathname fallback
+  }
+  const clean = pathname.toLowerCase();
+  if (clean.startsWith("/coordinator")) return "coordinator";
+  if (clean.startsWith("/reviewer")) return "reviewer";
+  if (clean.startsWith("/mentor")) return "mentor";
+  if (clean.startsWith("/student")) return "student";
+  return null;
+}
+
+export function getPortalForRole(role?: string | null): PortalKey {
+  if (role === "COORDINATOR" || role === "HOD") return "coordinator";
+  if (role === "REVIEWER") return "reviewer";
+  if (role === "TEACHER" || role === "MENTOR") return "mentor";
+  return "student";
+}
+
+export function doesRoleMatchPortal(role: string, portal: PortalKey): boolean {
+  if (portal === "coordinator") return role === "COORDINATOR" || role === "HOD";
+  if (portal === "reviewer") return role === "REVIEWER";
+  if (portal === "mentor") return role === "TEACHER" || role === "HOD";
+  return role === "STUDENT";
+}
+
+export function formatSafeUser(user: any) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    phoneNumber: user.phoneNumber || user.studentProfile?.phoneNumber || null,
+    phone: user.phoneNumber || user.studentProfile?.phoneNumber || null,
+    studentProfile: user.studentProfile
+      ? {
+          ...user.studentProfile,
+          phoneNumber: user.studentProfile.phoneNumber || user.phoneNumber || null,
+          phone: user.studentProfile.phoneNumber || user.phoneNumber || null,
+          skills: JSON.parse(user.studentProfile.skills || "[]"),
+        }
+      : null,
+    teacherProfile: user.teacherProfile
+      ? {
+          ...user.teacherProfile,
+          areasOfExpertise: JSON.parse(user.teacherProfile.areasOfExpertise || "[]"),
+        }
+      : null,
+    reviewerProfile: user.reviewerProfile
+      ? {
+          ...user.reviewerProfile,
+          areasOfExpertise: JSON.parse(user.reviewerProfile.areasOfExpertise || "[]"),
+        }
+      : null,
+  };
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -44,13 +125,56 @@ export function verifyToken(token: string): TokenPayload | null {
   }
 }
 
-export async function getSessionUser() {
+export function resolvePortalContext(portalHint?: PortalKey | null): PortalKey | null {
+  if (portalHint) return portalHint;
+  try {
+    const headerStore = headers();
+    const headerPortal = normalizePortalKey(headerStore.get("x-portal-role"));
+    if (headerPortal) return headerPortal;
+    const refererPortal = getPortalFromPath(headerStore.get("referer"));
+    if (refererPortal) return refererPortal;
+  } catch {
+    // headers() may be unavailable outside request context
+  }
+  return null;
+}
+
+export async function getSessionUser(portalHint?: PortalKey | null) {
   try {
     const cookieStore = cookies();
-    const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
-    if (!token) return null;
+    const portal = resolvePortalContext(portalHint);
 
-    const payload = verifyToken(token);
+    let payload: TokenPayload | null = null;
+
+    if (portal) {
+      const portalToken = cookieStore.get(PORTAL_COOKIE_NAMES[portal])?.value;
+      const portalPayload = portalToken ? verifyToken(portalToken) : null;
+      if (portalPayload?.userId && doesRoleMatchPortal(portalPayload.role, portal)) {
+        payload = portalPayload;
+      } else {
+        const legacyToken = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+        const legacyPayload = legacyToken ? verifyToken(legacyToken) : null;
+        if (legacyPayload?.userId && doesRoleMatchPortal(legacyPayload.role, portal)) {
+          payload = legacyPayload;
+        }
+      }
+    } else {
+      const legacyToken = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+      const legacyPayload = legacyToken ? verifyToken(legacyToken) : null;
+      if (legacyPayload?.userId) {
+        payload = legacyPayload;
+      } else {
+        for (const key of ["coordinator", "reviewer", "mentor", "student"] as PortalKey[]) {
+          const token = cookieStore.get(PORTAL_COOKIE_NAMES[key])?.value;
+          const candidate = token ? verifyToken(token) : null;
+          if (candidate?.userId) {
+            payload = candidate;
+            break;
+          }
+        }
+      }
+    }
+
     if (!payload?.userId) return null;
 
     const user = await prisma.user.findUnique({
@@ -64,34 +188,7 @@ export async function getSessionUser() {
 
     if (!user) return null;
 
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      phoneNumber: (user as any).phoneNumber || user.studentProfile?.phoneNumber || null,
-      phone: (user as any).phoneNumber || user.studentProfile?.phoneNumber || null,
-      studentProfile: user.studentProfile
-        ? {
-            ...user.studentProfile,
-            phoneNumber: user.studentProfile.phoneNumber || (user as any).phoneNumber || null,
-            phone: user.studentProfile.phoneNumber || (user as any).phoneNumber || null,
-            skills: JSON.parse(user.studentProfile.skills || "[]"),
-          }
-        : null,
-      teacherProfile: user.teacherProfile
-        ? {
-            ...user.teacherProfile,
-            areasOfExpertise: JSON.parse(user.teacherProfile.areasOfExpertise || "[]"),
-          }
-        : null,
-      reviewerProfile: user.reviewerProfile
-        ? {
-            ...user.reviewerProfile,
-            areasOfExpertise: JSON.parse((user.reviewerProfile as any).areasOfExpertise || "[]"),
-          }
-        : null,
-    };
+    return formatSafeUser(user);
   } catch (err) {
     console.error("Error getting session user:", err);
     return null;

@@ -114,6 +114,15 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       }
     }
     fetchStats();
+    const syncStatsOnFocus = () => {
+      if (document.visibilityState === 'visible') fetchStats();
+    };
+    window.addEventListener('focus', syncStatsOnFocus);
+    document.addEventListener('visibilitychange', syncStatsOnFocus);
+    return () => {
+      window.removeEventListener('focus', syncStatsOnFocus);
+      document.removeEventListener('visibilitychange', syncStatsOnFocus);
+    };
   }, []);
 
   // Section 2: Student & Team Search & Filters
@@ -206,6 +215,17 @@ export default function CoordinatorPortal({ initialTab } = {}) {
     if (activeTab === 'reviewers' || activeTab === 'dashboard' || activeTab === 'marks') {
       fetchReviewersData();
     }
+    const syncReviewersOnFocus = () => {
+      if (document.visibilityState === 'visible' && (activeTab === 'reviewers' || activeTab === 'dashboard' || activeTab === 'marks')) {
+        fetchReviewersData();
+      }
+    };
+    window.addEventListener('focus', syncReviewersOnFocus);
+    document.addEventListener('visibilitychange', syncReviewersOnFocus);
+    return () => {
+      window.removeEventListener('focus', syncReviewersOnFocus);
+      document.removeEventListener('visibilitychange', syncReviewersOnFocus);
+    };
   }, [activeTab]);
 
   // Section 4: Announcements State
@@ -924,6 +944,17 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       }
     }
     if (activeTab === 'marks' || activeTab === 'reviews') fetchEvaluations();
+    const syncEvalOnFocus = () => {
+      if (document.visibilityState === 'visible' && (activeTab === 'marks' || activeTab === 'reviews')) {
+        fetchEvaluations();
+      }
+    };
+    window.addEventListener('focus', syncEvalOnFocus);
+    document.addEventListener('visibilitychange', syncEvalOnFocus);
+    return () => {
+      window.removeEventListener('focus', syncEvalOnFocus);
+      document.removeEventListener('visibilitychange', syncEvalOnFocus);
+    };
   }, [activeTab]);
 
   const mockEvaluationsList = [

@@ -1,8 +1,27 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import { SafeUser } from "@/types";
+
+type PortalKey = "student" | "mentor" | "reviewer" | "coordinator";
+
+function getPortalFromPathname(pathname?: string | null): PortalKey | null {
+  if (!pathname) return null;
+  if (pathname.startsWith("/coordinator")) return "coordinator";
+  if (pathname.startsWith("/reviewer")) return "reviewer";
+  if (pathname.startsWith("/mentor")) return "mentor";
+  if (pathname.startsWith("/student")) return "student";
+  return null;
+}
+
+function doesRoleMatchPortal(role: string | undefined, portal: PortalKey | null): boolean {
+  if (!portal || !role) return true;
+  if (portal === "coordinator") return role === "COORDINATOR" || role === "HOD";
+  if (portal === "reviewer") return role === "REVIEWER";
+  if (portal === "mentor") return role === "TEACHER" || role === "HOD";
+  return role === "STUDENT";
+}
 
 interface AuthContextType {
   user: SafeUser | null;
@@ -33,6 +52,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<SafeUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadedPortal, setLoadedPortal] = useState<PortalKey | null | "init">("init");
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<"login" | "register" | "forgot">("login");
   const [authModalPrefill, setAuthModalPrefill] = useState<{
@@ -41,10 +61,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     password?: string;
   } | undefined>(undefined);
   const router = useRouter();
+  const pathname = usePathname();
+  const currentPortal = getPortalFromPathname(pathname);
 
-  const refreshUser = async () => {
+  useEffect(() => {
+    if (!currentPortal || typeof window === "undefined") return;
+    const origFetch = window.fetch.bind(window);
+    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+          ? input.toString()
+          : input.url;
+      if (url.startsWith("/api/")) {
+        const headers = new Headers(
+          init?.headers || (input instanceof Request ? input.headers : undefined)
+        );
+        if (!headers.has("x-portal-role")) {
+          headers.set("x-portal-role", currentPortal);
+        }
+        return origFetch(input, { ...init, headers });
+      }
+      return origFetch(input, init);
+    };
+    return () => {
+      window.fetch = origFetch;
+    };
+  }, [currentPortal]);
+
+  const refreshUser = useCallback(async () => {
     try {
-      const res = await fetch("/api/auth/me");
+      const endpoint = currentPortal
+        ? `/api/auth/me?portal=${currentPortal}&auto=1`
+        : "/api/auth/me";
+      const res = await fetch(endpoint, currentPortal ? { headers: { "x-portal-role": currentPortal } } : undefined);
       if (res.ok) {
         const data = await res.json();
         setUser(data.user);
@@ -54,31 +105,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       setUser(null);
     } finally {
+      setLoadedPortal(currentPortal);
       setLoading(false);
     }
-  };
+  }, [currentPortal]);
 
   useEffect(() => {
+    setLoading(true);
     refreshUser();
-  }, []);
+  }, [refreshUser]);
+
+  const portalPending = currentPortal !== null && loadedPortal !== currentPortal;
+  const effectiveLoading = loading || portalPending;
+  const effectiveUser =
+    portalPending || (user && !doesRoleMatchPortal(user.role, currentPortal)) ? null : user;
 
   const login = (userData: SafeUser) => {
     setUser(userData);
     setIsAuthModalOpen(false);
     if (userData.role === "COORDINATOR") {
+      setLoadedPortal("coordinator");
       router.push("/coordinator");
     } else if (userData.role === "REVIEWER") {
+      setLoadedPortal("reviewer");
       router.push("/reviewer");
     } else if (userData.role === "TEACHER" || userData.role === "HOD") {
+      setLoadedPortal("mentor");
       router.push("/mentor");
     } else {
+      setLoadedPortal("student");
       router.push("/student");
     }
   };
 
   const logout = async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      const endpoint = currentPortal
+        ? `/api/auth/logout?portal=${currentPortal}`
+        : "/api/auth/logout";
+      await fetch(endpoint, { method: "POST" });
       setUser(null);
       router.push("/");
     } catch (err) {
@@ -107,8 +172,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
-        user,
-        loading,
+        user: effectiveUser,
+        loading: effectiveLoading,
         login,
         logout,
         refreshUser,

@@ -1,6 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { comparePassword, signToken, AUTH_COOKIE_NAME } from "@/lib/auth";
+import {
+  comparePassword,
+  signToken,
+  AUTH_COOKIE_NAME,
+  PORTAL_COOKIE_NAMES,
+  getPortalForRole,
+  normalizePortalKey,
+  formatSafeUser,
+} from "@/lib/auth";
 
 export async function POST(request: Request) {
   try {
@@ -22,6 +30,7 @@ export async function POST(request: Request) {
       include: {
         studentProfile: true,
         teacherProfile: true,
+        reviewerProfile: true,
       },
     });
 
@@ -85,38 +94,30 @@ export async function POST(request: Request) {
       name: user.name,
     });
 
-    // 5. Build response with HTTP-only cookie
+    // 5. Build response with per-portal HTTP-only cookie + legacy cookie
     const response = NextResponse.json({
       success: true,
       message: "Authentication successful",
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        studentProfile: user.studentProfile
-          ? {
-              ...user.studentProfile,
-              skills: JSON.parse(user.studentProfile.skills || "[]"),
-            }
-          : null,
-        teacherProfile: user.teacherProfile
-          ? {
-              ...user.teacherProfile,
-              areasOfExpertise: JSON.parse(user.teacherProfile.areasOfExpertise || "[]"),
-            }
-          : null,
-      },
+      user: formatSafeUser(user),
     });
 
-    response.cookies.set({
-      name: AUTH_COOKIE_NAME,
+    const portalKey = normalizePortalKey(selectedRole) || getPortalForRole(user.role);
+    const cookieOptions = {
       value: token,
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: "lax" as const,
       maxAge: 7 * 24 * 60 * 60, // 7 days
       path: "/",
+    };
+
+    response.cookies.set({
+      name: PORTAL_COOKIE_NAMES[portalKey],
+      ...cookieOptions,
+    });
+    response.cookies.set({
+      name: AUTH_COOKIE_NAME,
+      ...cookieOptions,
     });
 
     return response;

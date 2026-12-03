@@ -215,8 +215,8 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
   };
 
   // Fetch real assignments from backend API
-  const fetchAssignments = useCallback(async () => {
-    setLoading(true);
+  const fetchAssignments = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch("/api/reviewer/assignments");
       if (res.ok) {
@@ -229,12 +229,12 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     } catch (err) {
       console.error("Error fetching assignments:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
-  const fetchDashboard = useCallback(async () => {
-    setLoading(true);
+  const fetchDashboard = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch("/api/reviewer/dashboard");
       if (res.ok) {
@@ -244,12 +244,12 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     } catch (e) {
       console.error("Failed to fetch dashboard:", e);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
-  const fetchHistory = useCallback(async () => {
-    setLoading(true);
+  const fetchHistory = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch("/api/reviewer/history");
       if (res.ok) {
@@ -259,7 +259,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     } catch (e) {
       console.error("Failed to fetch history:", e);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -277,6 +277,20 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     else if (activeTab === "evaluate") fetchAssignments();
     else if (activeTab === "history") fetchHistory();
     else if (activeTab === "profile") fetchProfile();
+
+    const syncOnFocus = () => {
+      if (document.visibilityState !== "visible") return;
+      if (activeTab === "dashboard") fetchDashboard(true);
+      else if (activeTab === "evaluate") fetchAssignments(true);
+      else if (activeTab === "history") fetchHistory(true);
+      else if (activeTab === "profile") fetchProfile();
+    };
+    window.addEventListener("focus", syncOnFocus);
+    document.addEventListener("visibilitychange", syncOnFocus);
+    return () => {
+      window.removeEventListener("focus", syncOnFocus);
+      document.removeEventListener("visibilitychange", syncOnFocus);
+    };
   }, [activeTab, fetchDashboard, fetchAssignments, fetchHistory, fetchProfile]);
 
   // Escape key handler to close open modals
