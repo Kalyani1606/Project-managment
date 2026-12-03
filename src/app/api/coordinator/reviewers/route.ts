@@ -42,6 +42,15 @@ export async function GET() {
       },
     });
 
+    // 1b. Fetch all student users (to capture unassigned students as well)
+    const allStudentUsers = await prisma.user.findMany({
+      where: { role: "STUDENT" },
+      orderBy: { name: "asc" },
+      include: {
+        studentProfile: true,
+      },
+    });
+
     // 2. Fetch all teams with projects, members, mentors and review assignments
     const teams = await prisma.team.findMany({
       orderBy: [{ semester: "asc" }, { teamName: "asc" }],
@@ -154,10 +163,21 @@ export async function GET() {
       })),
     }));
 
+    const formattedStudents = allStudentUsers.map((s) => ({
+      userId: s.id,
+      name: s.name,
+      email: s.email,
+      rollNumber: s.studentProfile?.rollNumber || "N/A",
+      phoneNumber: (s as any).phoneNumber || s.studentProfile?.phoneNumber || "",
+      department: s.studentProfile?.department || "Computer Science & Engineering",
+      semester: s.studentProfile?.semester || 6,
+    }));
+
     return NextResponse.json({
       success: true,
       reviewers: formattedReviewers,
       teams: formattedTeams,
+      students: formattedStudents,
     });
   } catch (error: any) {
     console.error("Error fetching coordinator reviewers:", error);

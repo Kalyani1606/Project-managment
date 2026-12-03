@@ -192,7 +192,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
   const [reviewerSubTab, setReviewerSubTab] = useState('teams');
   const [studentDirSearch, setStudentDirSearch] = useState('');
   const [studentDirSemFilter, setStudentDirSemFilter] = useState('ALL');
-  const [apiReviewerData, setApiReviewerData] = useState({ reviewers: [], teams: [] });
+  const [apiReviewerData, setApiReviewerData] = useState({ reviewers: [], teams: [], students: [] });
   const [reviewerDataLoading, setReviewerDataLoading] = useState(false);
   const [assignSubmitting, setAssignSubmitting] = useState(false);
 
@@ -204,7 +204,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
         const json = await res.json();
         setApiReviewerData({
           reviewers: json.reviewers || [],
-          teams: json.teams || []
+          teams: json.teams || [],
+          students: json.students || []
         });
       }
     } catch (err) {
@@ -2110,17 +2111,20 @@ export default function CoordinatorPortal({ initialTab } = {}) {
             }));
 
         const studentsDirectoryList = [];
-        const seenStudentKeys = new Set();
+        const seenTeamStudentKeys = new Set();
+        const uniqueStudentEmails = new Set();
         studentDirectorySource.forEach((team, tIdx) => {
+          const teamKey = team.teamId || team.id || `team_${tIdx}`;
           const formattedTeamId = getFormattedTeamId(team, tIdx);
           const teamMentor = getTeamMentor(team);
           (team.members || []).forEach((m, mIdx) => {
             const emailStr = (m.email || '').trim().toLowerCase();
-            const dedupeKey = emailStr || `${team.teamId || team.id}_${(m.name || '').toLowerCase()}`;
-            if (seenStudentKeys.has(dedupeKey)) return;
-            seenStudentKeys.add(dedupeKey);
+            const dedupeKey = `${teamKey}_${emailStr || (m.name || '').toLowerCase()}`;
+            if (seenTeamStudentKeys.has(dedupeKey)) return;
+            seenTeamStudentKeys.add(dedupeKey);
+            if (emailStr) uniqueStudentEmails.add(emailStr);
             studentsDirectoryList.push({
-              id: m.userId || `${team.teamId || team.id}_${mIdx}`,
+              id: `${teamKey}_${m.userId || mIdx}`,
               name: m.name || 'Student',
               email: m.email || 'student@college.edu',
               rollNumber: m.rollNumber || m.regNo || 'N/A',
@@ -2138,6 +2142,32 @@ export default function CoordinatorPortal({ initialTab } = {}) {
             });
           });
         });
+
+        // Include any registered student accounts not currently assigned to an accepted team
+        (apiReviewerData.students || []).forEach((s, sIdx) => {
+          const emailStr = (s.email || '').trim().toLowerCase();
+          if (emailStr && uniqueStudentEmails.has(emailStr)) return;
+          if (emailStr) uniqueStudentEmails.add(emailStr);
+          studentsDirectoryList.push({
+            id: `unassigned_${s.userId || sIdx}`,
+            name: s.name || 'Student',
+            email: s.email || 'student@college.edu',
+            rollNumber: s.rollNumber || 'N/A',
+            phone: s.phoneNumber || getMemberPhone(s, 0, sIdx),
+            department: s.department || 'Computer Science & Engineering',
+            role: 'Unassigned',
+            semester: s.semester || 6,
+            teamId: null,
+            teamName: '',
+            formattedTeamId: 'Unassigned',
+            projectTitle: 'No Team Assigned Yet',
+            domain: 'General',
+            mentorName: 'Unassigned',
+            reviewerName: 'Unassigned',
+          });
+        });
+
+        const uniqueStudentAccountsCount = uniqueStudentEmails.size || studentsDirectoryList.length;
 
         const filteredStudentsDirectory = studentsDirectoryList.filter((st) => {
           const matchesSem =
@@ -2705,10 +2735,22 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                     className="bg-[#FAF2EC] border border-[#EADBD0] rounded-xl px-3 py-2.5 text-xs font-bold text-[#111827] focus:outline-none"
                   >
                     <option value="ALL">All Semesters</option>
+                    <option value="5">5th Semester</option>
                     <option value="6">6th Semester</option>
                     <option value="7">7th Semester</option>
                     <option value="8">8th Semester</option>
                   </select>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-500 font-medium">
+                  <span>
+                    Showing <strong className="text-[#111827]">{filteredStudentsDirectory.length}</strong> of{' '}
+                    <strong className="text-[#111827]">{studentsDirectoryList.length}</strong> student team entries across{' '}
+                    <strong className="text-[#111827]">{studentDirectorySource.length}</strong> teams
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FAF2EC] border border-[#EADBD0] font-mono text-[10px] font-bold text-[#334E68]">
+                    {uniqueStudentAccountsCount} Unique Student Accounts
+                  </span>
                 </div>
 
                 <div className="overflow-hidden rounded-2xl border border-[#EADBD0] bg-white shadow-xs">
@@ -2810,17 +2852,23 @@ export default function CoordinatorPortal({ initialTab } = {}) {
 
                               {/* Actions */}
                               <td className="py-3 px-3 align-top text-right">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setReviewerSubTab('teams');
-                                    setReviewerSearch(st.teamName);
-                                  }}
-                                  className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] border border-[#EADBD0] transition shadow-2xs cursor-pointer inline-flex items-center gap-1"
-                                >
-                                  <Users className="w-3.5 h-3.5" />
-                                  <span>Team</span>
-                                </button>
+                                {st.teamId ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setReviewerSubTab('teams');
+                                      setReviewerSearch(st.teamName);
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] border border-[#EADBD0] transition shadow-2xs cursor-pointer inline-flex items-center gap-1"
+                                  >
+                                    <Users className="w-3.5 h-3.5" />
+                                    <span>Team</span>
+                                  </button>
+                                ) : (
+                                  <span className="px-2 py-1 rounded-xl text-[10px] font-bold bg-slate-100 text-slate-400">
+                                    No Team
+                                  </span>
+                                )}
                               </td>
                             </tr>
                           );
