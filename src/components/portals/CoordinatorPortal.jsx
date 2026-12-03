@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useNotification } from '../../context/NotificationContext';
+import { MAX_MENTOR_TEAMS, formatAssignedTeamId } from '@/lib/teamCode';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
   ShieldCheck,
@@ -1100,49 +1101,53 @@ export default function CoordinatorPortal({ initialTab } = {}) {
     showToast(`${type.toUpperCase()} CSV Report downloaded!`, 'success');
   };
 
-  // Helper to get formatted clean Team ID (e.g. TEAM-601, TEAM-701)
-  const getFormattedTeamId = (team, idx = 0) => {
-    if (!team) return 'TEAM-601';
-
-    if (team.teamNumber) {
-      const sem = team.semester || 6;
-      return `TEAM-${sem}0${team.teamNumber}`;
-    }
-    const idStr = team.id || team.teamId || '';
-    if (/^TEAM-\d+/i.test(idStr)) return idStr.toUpperCase();
-
-    const nameStr = team.teamName || team.name || '';
-    if (/^TEAM-\d+/i.test(nameStr)) return nameStr.toUpperCase();
-
-    const knownNameMap = {
-      'innovatex team': 'TEAM-601',
-      'neural vision squad': 'TEAM-602',
-      'codecrafters alpha': 'TEAM-501',
-      'edgerobotics lab': 'TEAM-603',
-      'cybervanguard': 'TEAM-604',
-      'ev-powerpulse': 'TEAM-701',
-      'solarledger microgrid': 'TEAM-702',
-      'aerodefect ai': 'TEAM-801',
-      'cybertrust protocols': 'TEAM-802',
-      'quantum shield': 'TEAM-803',
-      'gridpulse ai': 'TEAM-804',
-    };
-    const key = nameStr.toLowerCase().trim();
-    if (knownNameMap[key]) return knownNameMap[key];
-
-    const foundInContext = data.teams?.find(
-      (t) => t.id === idStr || t.name?.toLowerCase() === key || t.title?.toLowerCase() === team.project?.title?.toLowerCase()
+  // Helper to get formatted Team ID (e.g. 2026/001/KAL-NAL)
+  const getFormattedTeamId = (team, idx = 0, overrides = {}) => {
+    if (!team) return '2026/001';
+    const matchedApi = (apiReviewerData?.teams || []).find(
+      (at) =>
+        (team.teamId && at.teamId === team.teamId) ||
+        (team.id && at.teamId === team.id) ||
+        (team.teamName && at.teamName?.toLowerCase() === team.teamName.toLowerCase()) ||
+        (team.name && at.teamName?.toLowerCase() === team.name.toLowerCase())
     );
-    if (foundInContext && /^TEAM-\d+/i.test(foundInContext.id)) {
-      return foundInContext.id;
-    }
+    const mentorName =
+      overrides.mentorName !== undefined
+        ? overrides.mentorName
+        : team.mentor?.name ||
+          matchedApi?.mentor?.name ||
+          (team.mentorName && team.mentorName !== 'Unassigned' ? team.mentorName : '');
+    const reviewerName =
+      overrides.reviewerName !== undefined
+        ? overrides.reviewerName
+        : team.assignment?.reviewerName ||
+          matchedApi?.assignment?.reviewerName ||
+          (team.reviewerName && team.reviewerName !== 'Unassigned' ? team.reviewerName : '');
 
-    const sem = team.semester || 6;
-    const num = (idx % 9) + 1;
-    return `TEAM-${sem}0${num}`;
+    return formatAssignedTeamId(team, {
+      fallbackIndex: idx,
+      allTeams: apiReviewerData?.teams?.length > 0 ? apiReviewerData.teams : data.teams,
+      mentorName,
+      reviewerName,
+    });
   };
 
-  // Section 3: Handle Mentor Assignment (Persisted & Synced)
+  // Helper to count active teams assigned to a mentor (capped at 5)
+  const getMentorAssignedCount = (mentor, excludeTeam = null) => {
+    if (!mentor) return 0;
+    const sourceTeams = apiReviewerData.teams.length > 0 ? apiReviewerData.teams : data.teams;
+    const excludeId = excludeTeam?.teamId || excludeTeam?.id;
+    const mName = mentor.name?.trim().toLowerCase();
+    return sourceTeams.filter((t) => {
+      const tid = t.teamId || t.id;
+      if (excludeId && tid === excludeId) return false;
+      const tm = getTeamMentor(t);
+      if (!tm) return false;
+      return (tm.id && tm.id === mentor.id) || (tm.name && mName && tm.name.trim().toLowerCase() === mName);
+    }).length;
+  };
+
+  // Section 3: Handle Mentor Assignment (Persisted & Synced, Max 5 Teams)
   const handleConfirmAssignMentor = async () => {
     if (!assignMentorModalTeam || !selectedMentorIdToAssign) {
       showToast('Please select a mentor to assign.', 'error');
@@ -1152,6 +1157,16 @@ export default function CoordinatorPortal({ initialTab } = {}) {
     const selectedMentor = data.mentors.find((x) => x.id === selectedMentorIdToAssign);
     if (!selectedMentor) {
       showToast('Selected mentor not found.', 'error');
+      return;
+    }
+
+    // Enforce max 5 teams per mentor
+    const currentAssignedCount = getMentorAssignedCount(selectedMentor, assignMentorModalTeam);
+    if (currentAssignedCount >= MAX_MENTOR_TEAMS) {
+      showToast(
+        `Capacity Limit Reached: ${selectedMentor.name} already guides ${currentAssignedCount}/${MAX_MENTOR_TEAMS} teams. No more than ${MAX_MENTOR_TEAMS} teams can be assigned.`,
+        'error'
+      );
       return;
     }
 
@@ -1168,7 +1183,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
     setAssignSubmitting(true);
     try {
       const targetTeamId = assignMentorModalTeam.teamId || assignMentorModalTeam.id;
-      await fetch('/api/coordinator/mentors/assign', {
+      const res = await fetch('/api/coordinator/mentors/assign', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1181,17 +1196,27 @@ export default function CoordinatorPortal({ initialTab } = {}) {
         }),
       });
 
+      const resData = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(resData.error || 'Failed to assign mentor.', 'error');
+        return;
+      }
+
       assignMentorToTeam(targetTeamId, selectedMentor.id);
-      const cleanId = getFormattedTeamId(assignMentorModalTeam);
-      showToast(`Assigned ${selectedMentor.name} as Mentor to ${cleanId}!`, 'success');
+      const cleanId = resData.formattedTeamId || getFormattedTeamId(assignMentorModalTeam, 0, { mentorName: selectedMentor.name });
+      showToast(`Assigned ${selectedMentor.name} as Mentor (${cleanId})!`, 'success');
       setAssignMentorModalTeam(null);
       setSelectedMentorIdToAssign('');
       fetchReviewersData();
     } catch (err) {
       const targetTeamId = assignMentorModalTeam.teamId || assignMentorModalTeam.id;
-      assignMentorToTeam(targetTeamId, selectedMentor.id);
-      const cleanId = getFormattedTeamId(assignMentorModalTeam);
-      showToast(`Assigned ${selectedMentor.name} as Mentor to ${cleanId}!`, 'success');
+      const localRes = assignMentorToTeam(targetTeamId, selectedMentor.id);
+      if (localRes && localRes.success === false) {
+        showToast(localRes.error, 'error');
+        return;
+      }
+      const cleanId = getFormattedTeamId(assignMentorModalTeam, 0, { mentorName: selectedMentor.name });
+      showToast(`Assigned ${selectedMentor.name} as Mentor (${cleanId})!`, 'success');
       setAssignMentorModalTeam(null);
       setSelectedMentorIdToAssign('');
       fetchReviewersData();
@@ -1283,9 +1308,10 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       }
 
       // Sync with AppContext
-      assignReviewerToTeam(targetTeamId, selectedRev.id, reviewDeadlineInput);
+      assignReviewerToTeam(targetTeamId, selectedRev.id, reviewDeadlineInput, selectedRev.name);
 
-      showToast(`Reviewer ${selectedRev.name} successfully assigned to ${assignReviewerModalTeam.id || assignReviewerModalTeam.teamId || assignReviewerModalTeam.name}!`, 'success');
+      const cleanId = resData.formattedTeamId || getFormattedTeamId(assignReviewerModalTeam, 0, { reviewerName: selectedRev.name });
+      showToast(`Reviewer ${selectedRev.name} assigned (${cleanId})!`, 'success');
       setAssignReviewerModalTeam(null);
       setSelectedReviewerIdToAssign('');
       fetchReviewersData();
@@ -1798,7 +1824,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                           {/* 1. TEAM ID */}
                           <td className="py-5 px-4 align-top whitespace-nowrap">
                             <span className="px-3.5 py-1.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-lg text-xs font-bold font-mono text-[#111827] shadow-2xs inline-block">
-                              {team.id}
+                              {getFormattedTeamId(team, tIdx)}
                             </span>
                           </td>
 
@@ -1906,9 +1932,9 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                   <div className="space-y-2 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="px-2.5 py-1 bg-[#FF5F38]/15 text-[#FF5F38] rounded-full text-xs font-extrabold font-mono">
-                        {team.id}
+                        {getFormattedTeamId(team, tIdx)}
                       </span>
-                      <h3 className="text-sm font-extrabold text-[#111827] font-mono">{team.id}</h3>
+                      <h3 className="text-sm font-extrabold text-[#111827] font-mono">{team.name}</h3>
                       <span className="px-2.5 py-0.5 bg-slate-200 text-slate-700 rounded-full text-[11px] font-semibold">
                         {team.currentSemester || '6th Semester'}
                       </span>
@@ -2197,9 +2223,9 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                     <table className="w-full table-fixed text-left text-xs text-[#111827] border-collapse">
                       <thead>
                         <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
-                          <th className="py-3 px-3 w-[15%]">Team &amp; Sem</th>
-                          <th className="py-3 px-3 w-[26%]">Project Title &amp; Domain</th>
-                          <th className="py-3 px-3 w-[23%]">Assigned Mentor</th>
+                          <th className="py-3 px-3 w-[18%]">Team &amp; Sem</th>
+                          <th className="py-3 px-3 w-[24%]">Project Title &amp; Domain</th>
+                          <th className="py-3 px-3 w-[22%]">Assigned Mentor</th>
                           <th className="py-3 px-3 w-[22%]">Assigned Reviewer</th>
                           <th className="py-3 px-3 w-[14%] text-right">Action</th>
                         </tr>
@@ -2486,7 +2512,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                           const tm = getTeamMentor(t);
                           return tm && (tm.id === m.id || tm.name?.trim().toLowerCase() === m.name?.trim().toLowerCase());
                         });
-                        const maxCapacity = m.maxTeams || 4;
+                        const maxCapacity = MAX_MENTOR_TEAMS;
                         const workloadPercent = Math.min(100, Math.round((mentorTeams.length / maxCapacity) * 100));
 
                         return (
@@ -2652,7 +2678,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {filteredMentors.map((m) => {
                 const assignedTeams = data.teams.filter(t => t.mentorId === m.id || t.mentorName === m.name);
-                const workloadPercent = Math.round((assignedTeams.length / m.maxTeams) * 100);
+                const maxCapacity = MAX_MENTOR_TEAMS;
+                const workloadPercent = Math.min(100, Math.round((assignedTeams.length / maxCapacity) * 100));
 
                 return (
                   <div key={m.id} className="p-5 rounded-3xl bg-[#FAF2EC]/60 border border-[#EADBD0] space-y-4">
@@ -2668,8 +2695,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                         </div>
                       </div>
 
-                      <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-mono font-bold">
-                        {assignedTeams.length} / {m.maxTeams} Teams
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-mono font-bold ${assignedTeams.length >= maxCapacity ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                        {assignedTeams.length} / {maxCapacity} Teams
                       </span>
                     </div>
 
@@ -3862,7 +3889,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
               <div key={team.id} className="p-5 rounded-3xl bg-[#FAF2EC]/60 border border-[#EADBD0] space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-extrabold text-[#111827]">{team.id} — {team.projectTitle}</h3>
+                    <h3 className="text-sm font-extrabold text-[#111827]">{getFormattedTeamId(team)} — {team.projectTitle}</h3>
                     <p className="text-xs text-slate-500">Mentor: {team.mentorName || 'Unassigned'} • Semester: {team.currentSemester || '6th Semester'}</p>
                   </div>
 
@@ -4547,7 +4574,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
           <div className="bg-white border border-[#EADBD0] rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
               <div>
-                <span className="text-[10px] font-mono font-bold text-[#FF5F38]">{selectedTeamModal.id}</span>
+                <span className="text-[10px] font-mono font-bold text-[#FF5F38]">{getFormattedTeamId(selectedTeamModal)}</span>
                 <h3 className="text-base font-extrabold text-[#111827]">{selectedTeamModal.name} Details</h3>
               </div>
               <button onClick={() => setSelectedTeamModal(null)} className="text-slate-400 hover:text-[#111827] font-bold text-xs">✕</button>
@@ -4625,6 +4652,9 @@ export default function CoordinatorPortal({ initialTab } = {}) {
           (selectedMentor.name && selectedMentor.name.trim().toLowerCase() === currentAssignedReviewer.reviewerName?.trim().toLowerCase()) ||
           (selectedMentor.id && selectedMentor.id === currentAssignedReviewer.reviewerId)
         );
+        const selectedIsAtLimit = selectedMentor
+          ? getMentorAssignedCount(selectedMentor, assignMentorModalTeam) >= MAX_MENTOR_TEAMS
+          : false;
 
         return (
           <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
@@ -4637,7 +4667,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                   </div>
                   <div>
                     <h3 className="text-sm font-extrabold text-[#111827]">Assign Mentor to Team</h3>
-                    <p className="text-[10px] text-slate-500 font-mono">Faculty Mentorship Allocation</p>
+                    <p className="text-[10px] text-slate-500 font-mono">Max {MAX_MENTOR_TEAMS} Teams Per Mentor</p>
                   </div>
                 </div>
                 <button
@@ -4650,9 +4680,9 @@ export default function CoordinatorPortal({ initialTab } = {}) {
 
               {/* Team Context Box */}
               <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-2 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="font-black text-[#111827] text-sm">
-                    {getFormattedTeamId(assignMentorModalTeam)}
+                <div className="flex justify-between items-center gap-2">
+                  <span className="font-black font-mono text-[#111827] text-sm">
+                    {getFormattedTeamId(assignMentorModalTeam, 0, selectedMentor ? { mentorName: selectedMentor.name } : {})}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#FF5F38]/15 text-[#FF5F38]">
                     {assignMentorModalTeam.semester || 6}th Semester
@@ -4699,16 +4729,19 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                       (m.name && m.name.trim().toLowerCase() === currentAssignedReviewer.reviewerName?.trim().toLowerCase()) ||
                       (m.id && m.id === currentAssignedReviewer.reviewerId)
                     );
+                    const mentorAssignedCount = getMentorAssignedCount(m, assignMentorModalTeam);
+                    const isAtLimit = mentorAssignedCount >= MAX_MENTOR_TEAMS;
+                    const isBlocked = isConflicting || isAtLimit;
                     const isSelected = selectedMentorIdToAssign === m.id;
 
                     return (
                       <div
                         key={m.id}
                         onClick={() => {
-                          if (!isConflicting) setSelectedMentorIdToAssign(m.id);
+                          if (!isBlocked) setSelectedMentorIdToAssign(m.id);
                         }}
                         className={`p-3 rounded-2xl border transition-all flex items-center justify-between text-xs ${
-                          isConflicting
+                          isBlocked
                             ? 'bg-rose-50/70 border-rose-200 opacity-60 cursor-not-allowed select-none'
                             : isSelected
                             ? 'bg-emerald-50 border-emerald-500 shadow-xs cursor-pointer'
@@ -4719,29 +4752,34 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                           <input
                             type="radio"
                             name="mentorRadio"
-                            disabled={isConflicting}
+                            disabled={isBlocked}
                             checked={isSelected}
                             onChange={() => {
-                              if (!isConflicting) setSelectedMentorIdToAssign(m.id);
+                              if (!isBlocked) setSelectedMentorIdToAssign(m.id);
                             }}
                             className="text-emerald-600 focus:ring-emerald-500"
                           />
                           <div>
-                            <div className="font-extrabold text-[#111827] flex items-center gap-2">
+                            <div className="font-extrabold text-[#111827] flex items-center gap-2 flex-wrap">
                               <span>{m.name}</span>
                               {isConflicting && (
                                 <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-rose-200 text-rose-800 uppercase">
                                   ⛔ Reviewer Conflict
                                 </span>
                               )}
+                              {!isConflicting && isAtLimit && (
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-rose-200 text-rose-800 uppercase">
+                                  ⛔ Full ({MAX_MENTOR_TEAMS}/{MAX_MENTOR_TEAMS} Max)
+                                </span>
+                              )}
                             </div>
                             <div className="text-[10px] text-slate-500 font-mono">
-                              {m.department || 'Computer Science'} • {m.assignedTeams?.length || 0} teams mentored
+                              {m.department || 'Computer Science'} • {mentorAssignedCount} / {MAX_MENTOR_TEAMS} teams assigned
                             </div>
                           </div>
                         </div>
 
-                        {isSelected && !isConflicting && (
+                        {isSelected && !isBlocked && (
                           <Check className="w-4 h-4 text-emerald-600" />
                         )}
                       </div>
@@ -4758,6 +4796,13 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                 </div>
               )}
 
+              {selectedIsAtLimit && !hasConflict && (
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-bold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  Cannot assign: This mentor already has {MAX_MENTOR_TEAMS} teams assigned (maximum limit reached).
+                </div>
+              )}
+
               {/* Footer Actions */}
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#EADBD0]">
                 <button
@@ -4769,10 +4814,10 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                 </button>
                 <button
                   type="button"
-                  disabled={!selectedMentorIdToAssign || hasConflict || assignSubmitting}
+                  disabled={!selectedMentorIdToAssign || hasConflict || selectedIsAtLimit || assignSubmitting}
                   onClick={handleConfirmAssignMentor}
                   className={`px-5 py-2 text-white text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer ${
-                    !selectedMentorIdToAssign || hasConflict || assignSubmitting
+                    !selectedMentorIdToAssign || hasConflict || selectedIsAtLimit || assignSubmitting
                       ? 'bg-slate-300 cursor-not-allowed shadow-none'
                       : 'bg-emerald-600 hover:bg-emerald-700'
                   }`}
@@ -4828,9 +4873,9 @@ export default function CoordinatorPortal({ initialTab } = {}) {
 
               {/* Team Context Box */}
               <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-2 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="font-black text-[#111827] text-sm">
-                    {getFormattedTeamId(assignReviewerModalTeam)}
+                <div className="flex justify-between items-center gap-2">
+                  <span className="font-black font-mono text-[#111827] text-sm">
+                    {getFormattedTeamId(assignReviewerModalTeam, 0, selectedRev ? { reviewerName: selectedRev.name } : {})}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#FF5F38]/15 text-[#FF5F38]">
                     {assignReviewerModalTeam.semester || 6}th Semester

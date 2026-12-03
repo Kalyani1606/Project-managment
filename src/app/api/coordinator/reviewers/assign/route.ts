@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { formatAssignedTeamId } from "@/lib/teamCode";
 
 // POST /api/coordinator/reviewers/assign
 // Assign a reviewer to a team/project with strict mentor-reviewer conflict prevention
@@ -168,14 +169,24 @@ export async function POST(req: Request) {
       });
     }
 
+    const allTeamsOrder = await prisma.team.findMany({
+      orderBy: [{ semester: "asc" }, { teamName: "asc" }],
+      select: { id: true, teamName: true },
+    });
+    const formattedTeamId = formatAssignedTeamId(team, {
+      allTeams: allTeamsOrder,
+      mentorName: mentorUser?.name || "",
+      reviewerName: reviewer.name,
+    });
+
     // 5. Send Notification to Reviewer
     try {
       await prisma.notification.create({
         data: {
           userId: reviewer.id,
           type: "REVIEWER_ASSIGNMENT",
-          title: "New Team Assigned for Evaluation",
-          message: `Coordinator ${session.name} assigned you to review project "${project.projectTitle}" (Team: ${team.teamName}, ${team.semester}th Sem).`,
+          title: `New Team Assigned (${formattedTeamId})`,
+          message: `Coordinator ${session?.name || "Coordinator"} assigned you to review "${project.projectTitle}" (Team ID: ${formattedTeamId}, ${team.semester}th Sem).`,
           link: "/reviewer?tab=assignments",
         },
       });
@@ -190,8 +201,8 @@ export async function POST(req: Request) {
           data: {
             userId: team.creatorId,
             type: "REVIEWER_ASSIGNED",
-            title: "Reviewer Assigned for Evaluation",
-            message: `${reviewer.name} has been assigned as your project reviewer for "${project.projectTitle}".`,
+            title: `Reviewer Assigned (${formattedTeamId})`,
+            message: `${reviewer.name} has been assigned as your project reviewer for "${project.projectTitle}" (Team ID: ${formattedTeamId}).`,
             link: "/student/projects",
           },
         });
@@ -202,7 +213,8 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: `Reviewer ${reviewer.name} successfully assigned to ${team.teamName}.`,
+      formattedTeamId,
+      message: `Reviewer ${reviewer.name} successfully assigned to ${formattedTeamId}.`,
       assignment: {
         id: assignment.id,
         reviewerId: reviewer.id,

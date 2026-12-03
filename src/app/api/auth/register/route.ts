@@ -189,7 +189,7 @@ export async function POST(request: Request) {
               department: department?.trim() || "Computer Science & Engineering",
               designation: designation?.trim() || "Assistant Professor",
               areasOfExpertise: JSON.stringify(["Project Mentorship", "Software Engineering", "AI/ML Systems"]),
-              maxProjects: 4,
+              maxProjects: 5,
             },
           },
         },

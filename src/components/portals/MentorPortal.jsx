@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '@/context/AuthContext';
 import { useNotification } from '@/context/NotificationContext';
+import { MAX_MENTOR_TEAMS, formatAssignedTeamId } from '@/lib/teamCode';
 import {
   User,
   Users,
@@ -115,6 +116,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   } = useApp();
 
   const { user, logout } = useAuth();
+  const formatMentorTeamId = (team, idx = 0) =>
+    formatAssignedTeamId(team, { fallbackIndex: idx, allTeams: data.teams });
 
   // Safely hook into NotificationContext if available
   let notificationCtx = null;
@@ -304,7 +307,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   const getTeamSetupSteps = (team) => {
     if (!team) return [];
     return [
-      { id: 1, title: 'Create Team', isDone: !!team.name, detail: team.id ? `${team.id}` : 'Not created' },
+      { id: 1, title: 'Create Team', isDone: !!team.name, detail: team.id ? `${formatMentorTeamId(team)}` : 'Not created' },
       { id: 2, title: 'Add Members', isDone: (team.members || []).length >= 2, detail: `${(team.members || []).length} Member(s)` },
       { id: 3, title: 'Select Mentor', isDone: !!team.mentorId || team.mentorStatus === 'Accepted', detail: team.mentorName || 'Pending Selection' },
       { id: 4, title: 'Domain & Topic', isDone: !!team.domain && !!team.projectTitle, detail: team.domain ? `${team.domain}` : 'Not Defined' },
@@ -644,9 +647,9 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             <div className="flex items-start justify-between gap-2">
                               <div>
                                 <span className="text-[9px] font-mono font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">
-                                  {team.id}
+                                  {formatMentorTeamId(team)}
                                 </span>
-                                <h5 className="text-xs font-black text-[#111827] mt-1 font-mono">{team.id}</h5>
+                                <h5 className="text-xs font-black text-[#111827] mt-1 font-mono">{formatMentorTeamId(team)}</h5>
                                 <p className="text-[11px] text-slate-600 font-medium line-clamp-1">
                                   {team.projectTitle || team.domain || 'Academic Project Supervision'}
                                 </p>
@@ -674,7 +677,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             <div className="pt-2 border-t border-[#EADBD0]/60 flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => respondToMentorRequest(team.id, true)}
+                                onClick={() => {
+                                  const res = respondToMentorRequest(team.id, true);
+                                  if (res && res.success === false) {
+                                    if (notificationCtx?.showToast) notificationCtx.showToast(res.error, 'error');
+                                    else alert(res.error);
+                                  }
+                                }}
                                 className="flex-1 py-1.5 px-3 rounded-xl bg-[#0B2E26] hover:bg-[#071f1a] text-white text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs cursor-pointer transition"
                               >
                                 <Check className="w-3.5 h-3.5" /> Accept
@@ -965,7 +974,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                 <div className="flex items-center gap-2 self-start sm:self-auto">
                   <span className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white border border-[#EADBD0] text-slate-700 shadow-xs flex items-center gap-2">
                     <Users className="w-3.5 h-3.5 text-[#FF5F38]" />
-                    <span>Total {assignedTeams.length} Assigned Teams</span>
+                    <span>Total {assignedTeams.length} / {MAX_MENTOR_TEAMS} Assigned Teams</span>
                   </span>
                 </div>
               </div>
@@ -1077,14 +1086,14 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       <div>
                         <div className="flex items-center gap-2 mb-1">
                           <span className="bg-[#FF5F38] text-white font-mono font-bold text-xs px-2.5 py-0.5 rounded-full">
-                            {currentTeam.id}
+                            {formatMentorTeamId(currentTeam)}
                           </span>
                           <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs px-2.5 py-0.5 rounded-full">
                             {currentTeam.currentSemester || selectedSemester}
                           </span>
                           <span className="text-xs font-bold text-slate-500">Team Leader: {currentTeam.members.find(m=>m.role==='Team Leader')?.name || currentTeam.members[0]?.name}</span>
                         </div>
-                        <h2 className="text-2xl font-black text-[#111827] font-mono">{currentTeam.id}</h2>
+                        <h2 className="text-2xl font-black text-[#111827] font-mono">{formatMentorTeamId(currentTeam)}</h2>
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -1231,13 +1240,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {filteredTeams.map(t => (
+                        {filteredTeams.map((t, tIdx) => (
                           <button
                             key={t.id}
                             onClick={() => setSelectedTeamId(t.id)}
                             className="text-left p-5 rounded-3xl bg-white border border-[#EADBD0] hover:border-[#FF5F38] hover:shadow-md transition-all cursor-pointer group flex flex-col h-full"
                           >
-                            <div className="font-black text-[#111827] mb-auto group-hover:text-[#FF5F38] transition-colors font-mono">{t.id}</div>
+                            <div className="font-black text-[#111827] mb-auto group-hover:text-[#FF5F38] transition-colors font-mono">{formatMentorTeamId(t, tIdx)}</div>
                             <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mt-3 border-t border-[#EADBD0] pt-3">
                               <User className="w-3 h-3 text-slate-400" />
                               <span className="truncate">Leader: {t.members.find(m=>m.role==='Team Leader')?.name || t.members[0]?.name}</span>

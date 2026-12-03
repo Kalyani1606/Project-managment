@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { MAX_MENTOR_TEAMS } from "@/lib/teamCode";
 
 // GET /api/mentor/teams - Get all student teams and guide requests for logged-in teacher
 export async function GET() {
@@ -115,6 +116,32 @@ export async function POST(request: Request) {
     }
 
     const newStatus = action === "ACCEPT" ? "ACCEPTED" : "REJECTED";
+
+    if (action === "ACCEPT") {
+      const targetRequest = await prisma.guideRequest.findUnique({
+        where: { id: requestId },
+        select: { teacherId: true, projectId: true },
+      });
+      if (targetRequest) {
+        const activeCount = await prisma.guideRequest.findMany({
+          where: {
+            teacherId: targetRequest.teacherId,
+            status: "ACCEPTED",
+            projectId: { not: targetRequest.projectId },
+          },
+          distinct: ["projectId"],
+          select: { projectId: true },
+        });
+        if (activeCount.length >= MAX_MENTOR_TEAMS) {
+          return NextResponse.json(
+            {
+              error: `Maximum capacity reached: You already guide ${activeCount.length}/${MAX_MENTOR_TEAMS} teams. No more than ${MAX_MENTOR_TEAMS} teams can be assigned to a mentor.`,
+            },
+            { status: 400 }
+          );
+        }
+      }
+    }
 
     const updatedRequest = await prisma.guideRequest.update({
       where: { id: requestId },

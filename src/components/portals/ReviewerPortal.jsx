@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
+import { formatAssignedTeamId } from "@/lib/teamCode";
 import {
   Home, ClipboardList, Star, History, Bell, User,
   CheckCircle2, Clock, AlertTriangle, Calendar, Search,
@@ -98,13 +99,6 @@ const getStudentPhone = (member, idx = 0) => {
   return phones[hash];
 };
 
-const getTeamId = (assignment, idx = 0) => {
-  const sem = assignment?.project?.semester || 8;
-  const team = assignment?.project?.team;
-  if (team?.teamNumber) return `TEAM-${sem}0${team.teamNumber}`;
-  return `TEAM-${sem}0${(idx % 9) + 1}`;
-};
-
 const formatDate = (d) => d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "—";
 const isSubmitted = (a) => a?.status === "SUBMITTED";
 
@@ -148,6 +142,23 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
   const { showToast } = useNotification();
   const searchParams = useSearchParams();
   const router = useRouter();
+
+  const getTeamId = useCallback(
+    (assignment, idx = 0) => {
+      const team = assignment?.project?.team || assignment;
+      const acceptedGuide =
+        assignment?.project?.guideRequests?.find((g) => g.status === "ACCEPTED") ||
+        assignment?.project?.guideRequests?.[0];
+      const mentorName = acceptedGuide?.teacher?.user?.name || team?.mentorName || "";
+      const reviewerName = assignment?.reviewer?.name || user?.name || "";
+      return formatAssignedTeamId(team, {
+        fallbackIndex: idx,
+        mentorName,
+        reviewerName,
+      });
+    },
+    [user?.name]
+  );
 
   const rawTabParam = searchParams.get("tab") || "dashboard";
   const tabParam = (rawTabParam === "projects" || rawTabParam === "history") ? "evaluate" : (rawTabParam === "notifications" ? "dashboard" : rawTabParam);
