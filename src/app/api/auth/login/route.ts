@@ -65,7 +65,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (selectedRole === "COORDINATOR" && user.role === "STUDENT") {
+    if ((selectedRole === "COORDINATOR" || selectedRole === "INTERNSHIP_COORDINATOR") && user.role === "STUDENT") {
       return NextResponse.json(
         { error: "This email is registered as a Student account. Please select 'Student' above to sign in." },
         { status: 400 }

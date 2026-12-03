@@ -24,7 +24,7 @@ async function main() {
   // Universal Password for all demo accounts
   const passwordHash = await bcrypt.hash("Password123", 10);
 
-  // 2. Create Faculty Mentors (Teachers) & Coordinator
+  // 2. Create Faculty Mentors (Teachers), Coordinator & Internship Coordinator
   const coordinatorUser = await prisma.user.create({
     data: {
       name: "Dr. Marcus Sterling",
@@ -36,6 +36,23 @@ async function main() {
           department: "Computer Science & Engineering",
           designation: "Head of Department & Project Coordinator",
           areasOfExpertise: JSON.stringify(["Academic Administration", "Project Monitoring", "Quality Assurance"]),
+          maxProjects: 10,
+        },
+      },
+    },
+  });
+
+  await prisma.user.create({
+    data: {
+      name: "Dr. Ananya Sharma",
+      email: "internship.coordinator@college.edu",
+      passwordHash,
+      role: "INTERNSHIP_COORDINATOR",
+      teacherProfile: {
+        create: {
+          department: "Computer Science & Engineering",
+          designation: "Internship Coordinator & Industry Relations Lead",
+          areasOfExpertise: JSON.stringify(["Industry Internships", "Offer Verification", "Corporate Partnerships", "Internship Reviews"]),
           maxProjects: 10,
         },
       },

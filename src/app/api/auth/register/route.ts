@@ -10,6 +10,7 @@ export async function POST(request: Request) {
     const { name, rollNumber, semester, collegeEmail, department, designation, password, role, mobileNumber, phoneNumber, phone } = body;
     const userPhone = (mobileNumber || phoneNumber || phone || "").trim();
     const isCoordinator = role === "COORDINATOR";
+    const isInternshipCoordinator = role === "INTERNSHIP_COORDINATOR";
     const isMentor = role === "MENTOR" || role === "TEACHER";
     const isReviewer = role === "REVIEWER";
 
@@ -79,8 +80,8 @@ export async function POST(request: Request) {
       });
     }
 
-    // 0b. Coordinator Registration Flow
-    if (isCoordinator) {
+    // 0b. Coordinator / Internship Coordinator Registration Flow
+    if (isCoordinator || isInternshipCoordinator) {
       if (!name || !collegeEmail) {
         return NextResponse.json(
           { error: "Please provide your Name and College Email." },
@@ -108,18 +109,27 @@ export async function POST(request: Request) {
 
       const rawGeneratedPassword = password || generateSecureStudentPassword();
       const passwordHash = await hashPassword(rawGeneratedPassword);
+      const assignedRole = isInternshipCoordinator ? "INTERNSHIP_COORDINATOR" : "COORDINATOR";
 
       const user = await prisma.user.create({
         data: {
           name: name.trim(),
           email: trimmedEmail,
           passwordHash,
-          role: "COORDINATOR",
+          role: assignedRole,
           teacherProfile: {
             create: {
               department: department?.trim() || "Computer Science & Engineering",
-              designation: designation?.trim() || "Head of Department & Project Coordinator",
-              areasOfExpertise: JSON.stringify(["Academic Administration", "Project Monitoring", "Quality Assurance"]),
+              designation:
+                designation?.trim() ||
+                (isInternshipCoordinator
+                  ? "Internship Coordinator & Placement Officer"
+                  : "Head of Department & Project Coordinator"),
+              areasOfExpertise: JSON.stringify(
+                isInternshipCoordinator
+                  ? ["Industry Internships", "Offer Verification", "Internship Reviews"]
+                  : ["Academic Administration", "Project Monitoring", "Quality Assurance"]
+              ),
               maxProjects: 10,
             },
           },
@@ -134,16 +144,18 @@ export async function POST(request: Request) {
           userId: user.id,
           type: "SYSTEM",
           title: "Welcome to Project Hub!",
-          message: `Your Academic Coordinator account is active. Manage students, mentors, reviews, and project progress.`,
-          link: "/coordinator",
+          message: isInternshipCoordinator
+            ? "Your Internship Coordinator account is active. Manage 7th & 8th semester internship cohorts, offer letters, reviews, and reports."
+            : "Your Academic Coordinator account is active. Manage students, mentors, reviews, and project progress.",
+          link: isInternshipCoordinator ? "/internship-coordinator" : "/coordinator",
         },
       });
 
       return NextResponse.json({
         success: true,
-        message: "Coordinator account created successfully! You can now sign in.",
+        message: `${isInternshipCoordinator ? "Internship Coordinator" : "Coordinator"} account created successfully! You can now sign in.`,
         email: user.email,
-        role: "COORDINATOR",
+        role: assignedRole,
         generatedPassword: rawGeneratedPassword,
       });
     }

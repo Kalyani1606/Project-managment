@@ -2,7 +2,7 @@ export interface SafeUser {
   id: string;
   name: string;
   email: string;
-  role: "STUDENT" | "TEACHER" | "HOD" | "REVIEWER" | "COORDINATOR";
+  role: "STUDENT" | "TEACHER" | "HOD" | "REVIEWER" | "COORDINATOR" | "INTERNSHIP_COORDINATOR";
   createdAt: string;
   studentProfile?: {
     id: string;

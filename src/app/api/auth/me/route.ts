@@ -15,6 +15,7 @@ const DEMO_PORTAL_EMAILS: Record<PortalKey, string> = {
   mentor: "kalyanivilas990@gcu.edu.in",
   reviewer: "455btit@gcu.edu.in",
   coordinator: "coordinator@college.edu",
+  "internship-coordinator": "internship.coordinator@college.edu",
 };
 
 const PORTAL_ROLE_FILTERS: Record<PortalKey, string[]> = {
@@ -22,6 +23,7 @@ const PORTAL_ROLE_FILTERS: Record<PortalKey, string[]> = {
   mentor: ["TEACHER", "HOD"],
   reviewer: ["REVIEWER"],
   coordinator: ["COORDINATOR", "HOD"],
+  "internship-coordinator": ["INTERNSHIP_COORDINATOR", "COORDINATOR", "HOD"],
 };
 
 export async function GET(request: Request) {

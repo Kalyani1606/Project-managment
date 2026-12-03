@@ -6,13 +6,14 @@ import { prisma } from "./prisma";
 const JWT_SECRET = process.env.JWT_SECRET || "nexus-academic-super-secure-key-2026-phase-1";
 export const AUTH_COOKIE_NAME = "nexus_auth_token";
 
-export type PortalKey = "student" | "mentor" | "reviewer" | "coordinator";
+export type PortalKey = "student" | "mentor" | "reviewer" | "coordinator" | "internship-coordinator";
 
 export const PORTAL_COOKIE_NAMES: Record<PortalKey, string> = {
   student: "nexus_auth_token_student",
   mentor: "nexus_auth_token_mentor",
   reviewer: "nexus_auth_token_reviewer",
   coordinator: "nexus_auth_token_coordinator",
+  "internship-coordinator": "nexus_auth_token_internship_coordinator",
 };
 
 export interface TokenPayload {
@@ -28,6 +29,9 @@ export function normalizePortalKey(value?: string | null): PortalKey | null {
   if (v === "student") return "student";
   if (v === "mentor" || v === "teacher") return "mentor";
   if (v === "reviewer") return "reviewer";
+  if (v === "internship-coordinator" || v === "internship_coordinator" || v === "internship coordinator" || v === "internshipcoordinator") {
+    return "internship-coordinator";
+  }
   if (v === "coordinator" || v === "hod") return "coordinator";
   return null;
 }
@@ -43,6 +47,7 @@ export function getPortalFromPath(pathOrUrl?: string | null): PortalKey | null {
     // Use raw string as pathname fallback
   }
   const clean = pathname.toLowerCase();
+  if (clean.startsWith("/internship-coordinator")) return "internship-coordinator";
   if (clean.startsWith("/coordinator")) return "coordinator";
   if (clean.startsWith("/reviewer")) return "reviewer";
   if (clean.startsWith("/mentor")) return "mentor";
@@ -51,6 +56,7 @@ export function getPortalFromPath(pathOrUrl?: string | null): PortalKey | null {
 }
 
 export function getPortalForRole(role?: string | null): PortalKey {
+  if (role === "INTERNSHIP_COORDINATOR") return "internship-coordinator";
   if (role === "COORDINATOR" || role === "HOD") return "coordinator";
   if (role === "REVIEWER") return "reviewer";
   if (role === "TEACHER" || role === "MENTOR") return "mentor";
@@ -58,6 +64,7 @@ export function getPortalForRole(role?: string | null): PortalKey {
 }
 
 export function doesRoleMatchPortal(role: string, portal: PortalKey): boolean {
+  if (portal === "internship-coordinator") return role === "INTERNSHIP_COORDINATOR" || role === "COORDINATOR" || role === "HOD";
   if (portal === "coordinator") return role === "COORDINATOR" || role === "HOD";
   if (portal === "reviewer") return role === "REVIEWER";
   if (portal === "mentor") return role === "TEACHER" || role === "HOD";
@@ -164,7 +171,7 @@ export async function getSessionUser(portalHint?: PortalKey | null) {
       if (legacyPayload?.userId) {
         payload = legacyPayload;
       } else {
-        for (const key of ["coordinator", "reviewer", "mentor", "student"] as PortalKey[]) {
+        for (const key of ["coordinator", "internship-coordinator", "reviewer", "mentor", "student"] as PortalKey[]) {
           const token = cookieStore.get(PORTAL_COOKIE_NAMES[key])?.value;
           const candidate = token ? verifyToken(token) : null;
           if (candidate?.userId) {

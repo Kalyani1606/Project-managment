@@ -4,10 +4,11 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useRouter, usePathname } from "next/navigation";
 import { SafeUser } from "@/types";
 
-type PortalKey = "student" | "mentor" | "reviewer" | "coordinator";
+type PortalKey = "student" | "mentor" | "reviewer" | "coordinator" | "internship-coordinator";
 
 function getPortalFromPathname(pathname?: string | null): PortalKey | null {
   if (!pathname) return null;
+  if (pathname.startsWith("/internship-coordinator")) return "internship-coordinator";
   if (pathname.startsWith("/coordinator")) return "coordinator";
   if (pathname.startsWith("/reviewer")) return "reviewer";
   if (pathname.startsWith("/mentor")) return "mentor";
@@ -17,6 +18,7 @@ function getPortalFromPathname(pathname?: string | null): PortalKey | null {
 
 function doesRoleMatchPortal(role: string | undefined, portal: PortalKey | null): boolean {
   if (!portal || !role) return true;
+  if (portal === "internship-coordinator") return role === "INTERNSHIP_COORDINATOR" || role === "COORDINATOR" || role === "HOD";
   if (portal === "coordinator") return role === "COORDINATOR" || role === "HOD";
   if (portal === "reviewer") return role === "REVIEWER";
   if (portal === "mentor") return role === "TEACHER" || role === "HOD";
@@ -32,14 +34,14 @@ interface AuthContextType {
   isAuthModalOpen: boolean;
   authModalTab: "login" | "register" | "forgot";
   authModalPrefill?: {
-    role?: "STUDENT" | "MENTOR" | "COORDINATOR" | "REVIEWER";
+    role?: "STUDENT" | "MENTOR" | "COORDINATOR" | "INTERNSHIP_COORDINATOR" | "REVIEWER";
     email?: string;
     password?: string;
   };
   openAuthModal: (
     tab?: "login" | "register" | "forgot",
     prefill?: {
-      role?: "STUDENT" | "MENTOR" | "COORDINATOR" | "REVIEWER";
+      role?: "STUDENT" | "MENTOR" | "COORDINATOR" | "INTERNSHIP_COORDINATOR" | "REVIEWER";
       email?: string;
       password?: string;
     }
@@ -56,7 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<"login" | "register" | "forgot">("login");
   const [authModalPrefill, setAuthModalPrefill] = useState<{
-    role?: "STUDENT" | "MENTOR" | "COORDINATOR" | "REVIEWER";
+    role?: "STUDENT" | "MENTOR" | "COORDINATOR" | "INTERNSHIP_COORDINATOR" | "REVIEWER";
     email?: string;
     password?: string;
   } | undefined>(undefined);
@@ -123,7 +125,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = (userData: SafeUser) => {
     setUser(userData);
     setIsAuthModalOpen(false);
-    if (userData.role === "COORDINATOR") {
+    if (userData.role === "INTERNSHIP_COORDINATOR") {
+      setLoadedPortal("internship-coordinator");
+      router.push("/internship-coordinator");
+    } else if (userData.role === "COORDINATOR") {
       setLoadedPortal("coordinator");
       router.push("/coordinator");
     } else if (userData.role === "REVIEWER") {
@@ -154,7 +159,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const openAuthModal = (
     tab: "login" | "register" | "forgot" = "login",
     prefill?: {
-      role?: "STUDENT" | "MENTOR" | "COORDINATOR" | "REVIEWER";
+      role?: "STUDENT" | "MENTOR" | "COORDINATOR" | "INTERNSHIP_COORDINATOR" | "REVIEWER";
       email?: string;
       password?: string;
     }

@@ -38,7 +38,7 @@ export default function LandingPage() {
   };
 
   const handle1ClickLogin = (
-    role: "STUDENT" | "MENTOR" | "REVIEWER" | "COORDINATOR",
+    role: "STUDENT" | "MENTOR" | "REVIEWER" | "COORDINATOR" | "INTERNSHIP_COORDINATOR",
     email: string
   ) => {
     setShowDemoModal(false);
@@ -50,7 +50,9 @@ export default function LandingPage() {
   };
 
   const portalHref = user
-    ? user.role === "COORDINATOR"
+    ? user.role === "INTERNSHIP_COORDINATOR"
+      ? "/internship-coordinator"
+      : user.role === "COORDINATOR"
       ? "/coordinator"
       : user.role === "REVIEWER"
       ? "/reviewer"
@@ -86,6 +88,15 @@ export default function LandingPage() {
       team: "Department Oversight & Allocations",
       icon: ShieldCheck,
       color: "text-[#0284C7] bg-sky-50",
+    },
+    {
+      role: "INTERNSHIP_COORDINATOR" as const,
+      roleName: "Internship Coordinator",
+      name: "Dr. Ananya Sharma",
+      email: "internship.coordinator@college.edu",
+      team: "7th & 8th Sem Internship Oversight & Reviews",
+      icon: Briefcase,
+      color: "text-emerald-700 bg-emerald-50",
     },
     {
       role: "REVIEWER" as const,
@@ -146,6 +157,12 @@ export default function LandingPage() {
               className="font-semibold text-slate-600 hover:text-[#0B2E26] transition cursor-pointer"
             >
               Coordinator
+            </Link>
+            <Link
+              href="/internship-coordinator"
+              className="font-semibold text-slate-600 hover:text-[#0B2E26] transition cursor-pointer whitespace-nowrap"
+            >
+              Internship Coordinator
             </Link>
           </nav>
 
@@ -231,6 +248,13 @@ export default function LandingPage() {
               className="block w-full text-left font-semibold text-base text-slate-700 py-1 hover:text-[#FF5F38]"
             >
               Coordinator Portal
+            </Link>
+            <Link
+              href="/internship-coordinator"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block w-full text-left font-semibold text-base text-slate-700 py-1 hover:text-[#FF5F38]"
+            >
+              Internship Coordinator Portal
             </Link>
             <div className="pt-3 flex flex-col gap-2.5">
               <button
@@ -526,13 +550,13 @@ export default function LandingPage() {
               <button
                 type="button"
                 onClick={() => {
-                  ["/student", "/mentor", "/reviewer", "/coordinator"].forEach((path) => {
+                  ["/student", "/mentor", "/reviewer", "/coordinator", "/internship-coordinator"].forEach((path) => {
                     window.open(path, "_blank", "noopener,noreferrer");
                   });
                 }}
                 className="px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-bold rounded-full transition shadow-xs cursor-pointer"
               >
-                Open All 4 Portals
+                Open All 5 Portals
               </button>
             </div>
 

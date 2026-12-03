@@ -21,9 +21,11 @@ import {
   Phone
 } from "lucide-react";
 
+type AuthRole = "STUDENT" | "MENTOR" | "COORDINATOR" | "INTERNSHIP_COORDINATOR" | "REVIEWER";
+
 interface AnimatedAuthCardProps {
   initialTab?: "login" | "register";
-  initialRole?: "STUDENT" | "MENTOR" | "COORDINATOR" | "REVIEWER";
+  initialRole?: AuthRole;
   initialEmail?: string;
   initialPassword?: string;
   isModal?: boolean;
@@ -43,7 +45,7 @@ export function AnimatedAuthCard({
   const { showToast } = useNotification();
 
   const [tab, setTab] = useState<"login" | "register" | "forgot">(initialTab);
-  const [role, setRole] = useState<"STUDENT" | "MENTOR" | "COORDINATOR" | "REVIEWER">(
+  const [role, setRole] = useState<AuthRole>(
     initialRole || "STUDENT"
   );
   const [showPassword, setShowPassword] = useState(false);
@@ -95,7 +97,9 @@ export function AnimatedAuthCard({
       showToast(`Welcome back, ${data.user.name}!`, "success");
       login(data.user);
       if (onCloseModal) onCloseModal();
-      if (data.user.role === "COORDINATOR" || role === "COORDINATOR") {
+      if (data.user.role === "INTERNSHIP_COORDINATOR" || role === "INTERNSHIP_COORDINATOR") {
+        router.push("/internship-coordinator");
+      } else if (data.user.role === "COORDINATOR" || role === "COORDINATOR") {
         router.push("/coordinator");
       } else if (data.user.role === "REVIEWER" || role === "REVIEWER") {
         router.push("/reviewer");
@@ -141,6 +145,15 @@ export function AnimatedAuthCard({
         name: regName || "External Reviewer",
         department: regDept || "Computer Science & Engineering",
         designation: regDesignation || "External Reviewer",
+        collegeEmail: regEmail,
+        mobileNumber: regPhone,
+        phoneNumber: regPhone,
+        password: regPassword || undefined,
+      } : role === "INTERNSHIP_COORDINATOR" ? {
+        role: "INTERNSHIP_COORDINATOR",
+        name: regName || "Internship Coordinator",
+        department: regDept || "Computer Science & Engineering",
+        designation: "Internship Coordinator & Industry Relations Lead",
         collegeEmail: regEmail,
         mobileNumber: regPhone,
         phoneNumber: regPhone,
@@ -256,55 +269,68 @@ export function AnimatedAuthCard({
                             ? "Register your faculty mentor details to get started."
                             : role === "REVIEWER"
                               ? "Register your reviewer details to evaluate final-year projects."
-                              : "Register your coordinator details to get started."}
+                              : role === "INTERNSHIP_COORDINATOR"
+                                ? "Register your internship coordinator details to manage 7th & 8th sem internships."
+                                : "Register your coordinator details to get started."}
                       </p>
                     </div>
 
-                    {/* Role Selector Tabs (Student vs Mentor vs Coordinator) */}
-                    <div className="flex p-1.5 bg-[#EADBD0]/60 rounded-2xl mb-4 border border-[#EADBD0]">
+                    {/* Role Selector Tabs */}
+                    <div className="flex flex-wrap gap-1 p-1.5 bg-[#EADBD0]/60 rounded-2xl mb-4 border border-[#EADBD0]">
                       <button
                         type="button"
                         onClick={() => { setRole("STUDENT"); setError(null); }}
-                        className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "STUDENT"
+                        className={`flex-1 min-w-[90px] py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "STUDENT"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <GraduationCap className={`w-4 h-4 ${role === "STUDENT" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <GraduationCap className={`w-3.5 h-3.5 ${role === "STUDENT" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Student</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole("MENTOR"); setError(null); }}
-                        className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "MENTOR"
+                        className={`flex-1 min-w-[90px] py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "MENTOR"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <Award className={`w-4 h-4 ${role === "MENTOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <Award className={`w-3.5 h-3.5 ${role === "MENTOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Mentor</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole("REVIEWER"); setError(null); }}
-                        className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "REVIEWER"
+                        className={`flex-1 min-w-[90px] py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "REVIEWER"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <Briefcase className={`w-4 h-4 ${role === "REVIEWER" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <Briefcase className={`w-3.5 h-3.5 ${role === "REVIEWER" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Reviewer</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole("COORDINATOR"); setError(null); }}
-                        className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "COORDINATOR"
+                        className={`flex-1 min-w-[96px] py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "COORDINATOR"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <ShieldCheck className={`w-4 h-4 ${role === "COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <ShieldCheck className={`w-3.5 h-3.5 ${role === "COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Coordinator</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setRole("INTERNSHIP_COORDINATOR"); setError(null); }}
+                        className={`flex-1 min-w-[115px] py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "INTERNSHIP_COORDINATOR"
+                            ? "bg-white text-[#111827] shadow-sm border border-black/5"
+                            : "text-slate-600 hover:text-[#111827]"
+                          }`}
+                      >
+                        <Briefcase className={`w-3.5 h-3.5 ${role === "INTERNSHIP_COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <span>Intern Coord.</span>
                       </button>
                     </div>
 
@@ -470,7 +496,11 @@ export function AnimatedAuthCard({
                               ? "Create student account"
                               : role === "MENTOR"
                                 ? "Create mentor account"
-                                : "Create coordinator account"}
+                                : role === "REVIEWER"
+                                  ? "Create reviewer account"
+                                  : role === "INTERNSHIP_COORDINATOR"
+                                    ? "Create internship coordinator account"
+                                    : "Create coordinator account"}
                         </span>
                         {!isLoading && <ArrowRight className="w-5 h-5 text-white" />}
                       </button>
@@ -497,55 +527,68 @@ export function AnimatedAuthCard({
                             ? "Enter your faculty mentor email & password to log in."
                             : role === "REVIEWER"
                               ? "Enter your reviewer email & password to log in."
-                              : "Enter your coordinator email & password to log in."}
+                              : role === "INTERNSHIP_COORDINATOR"
+                                ? "Enter your internship coordinator email & password to log in."
+                                : "Enter your coordinator email & password to log in."}
                       </p>
                     </div>
 
-                    {/* Role Selector Tabs (Student vs Mentor vs Coordinator) */}
-                    <div className="flex p-1.5 bg-[#EADBD0]/60 rounded-2xl mb-4 border border-[#EADBD0]">
+                    {/* Role Selector Tabs */}
+                    <div className="flex flex-wrap gap-1 p-1.5 bg-[#EADBD0]/60 rounded-2xl mb-4 border border-[#EADBD0]">
                       <button
                         type="button"
                         onClick={() => { setRole("STUDENT"); setError(null); }}
-                        className={`flex-1 py-2.5 sm:py-3 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "STUDENT"
+                        className={`flex-1 min-w-[90px] py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "STUDENT"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <GraduationCap className={`w-4 h-4 ${role === "STUDENT" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <GraduationCap className={`w-3.5 h-3.5 ${role === "STUDENT" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Student</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole("MENTOR"); setError(null); }}
-                        className={`flex-1 py-2.5 sm:py-3 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "MENTOR"
+                        className={`flex-1 min-w-[90px] py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "MENTOR"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <Award className={`w-4 h-4 ${role === "MENTOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <Award className={`w-3.5 h-3.5 ${role === "MENTOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Mentor</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole("REVIEWER"); setError(null); }}
-                        className={`flex-1 py-2.5 sm:py-3 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "REVIEWER"
+                        className={`flex-1 min-w-[90px] py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "REVIEWER"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <Briefcase className={`w-4 h-4 ${role === "REVIEWER" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <Briefcase className={`w-3.5 h-3.5 ${role === "REVIEWER" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Reviewer</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole("COORDINATOR"); setError(null); }}
-                        className={`flex-1 py-2.5 sm:py-3 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${role === "COORDINATOR"
+                        className={`flex-1 min-w-[96px] py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "COORDINATOR"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <ShieldCheck className={`w-4 h-4 ${role === "COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <ShieldCheck className={`w-3.5 h-3.5 ${role === "COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Coordinator</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setRole("INTERNSHIP_COORDINATOR"); setError(null); }}
+                        className={`flex-1 min-w-[115px] py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "INTERNSHIP_COORDINATOR"
+                            ? "bg-white text-[#111827] shadow-sm border border-black/5"
+                            : "text-slate-600 hover:text-[#111827]"
+                          }`}
+                      >
+                        <Briefcase className={`w-3.5 h-3.5 ${role === "INTERNSHIP_COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <span>Intern Coord.</span>
                       </button>
                     </div>
 
@@ -674,6 +717,18 @@ export function AnimatedAuthCard({
                             🏛️ Dr. Marcus Sterling (Coordinator & HOD)
                           </button>
                         )}
+                        {role === "INTERNSHIP_COORDINATOR" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLoginEmail("internship.coordinator@college.edu");
+                              setLoginPassword("Password123");
+                            }}
+                            className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                          >
+                            💼 Dr. Ananya Sharma (Internship Coordinator)
+                          </button>
+                        )}
                       </div>
                     </div>
 
@@ -693,7 +748,9 @@ export function AnimatedAuthCard({
                               ? "Faculty email address"
                               : role === "REVIEWER"
                                 ? "Reviewer email address"
-                                : "Coordinator email address"}
+                                : role === "INTERNSHIP_COORDINATOR"
+                                  ? "Internship coordinator email address"
+                                  : "Coordinator email address"}
                         </label>
                         <div className="relative">
                           <input
@@ -770,7 +827,9 @@ export function AnimatedAuthCard({
                                 ? "Sign in as Mentor"
                                 : role === "REVIEWER"
                                   ? "Sign in as Reviewer"
-                                  : "Sign in as Coordinator"}
+                                  : role === "INTERNSHIP_COORDINATOR"
+                                    ? "Sign in as Internship Coordinator"
+                                    : "Sign in as Coordinator"}
                         </span>
                         {!isLoading && <ArrowRight className="w-5 h-5 text-white" />}
                       </button>
