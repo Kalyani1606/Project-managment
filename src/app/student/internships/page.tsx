@@ -1,0 +1,1096 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/context/AuthContext";
+import { useNotification } from "@/context/NotificationContext";
+import {
+  ArrowLeft,
+  Award,
+  BarChart,
+  Briefcase,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  FileCheck2,
+  FileText,
+  Lock,
+  Presentation,
+  Sparkles,
+  Target,
+  Trash2,
+  Upload,
+  User,
+} from "lucide-react";
+
+type InternshipSemKey = "7th" | "8th";
+
+interface UploadedFileMeta {
+  name: string;
+  size: string;
+  uploadedAt: string;
+}
+
+interface SemesterInternshipData {
+  studentName: string;
+  registerNo: string;
+  companyName: string;
+  roleTitle: string;
+  workMode: "Onsite" | "Hybrid" | "Remote";
+  startDate: string;
+  endDate: string;
+  industryMentor: string;
+  offerLetter: UploadedFileMeta | null;
+  detailsSaved: boolean;
+  review1Notes: string;
+  review1Completed: boolean;
+  review1CompletedAt: string | null;
+  review2Notes: string;
+  review2Completed: boolean;
+  review2CompletedAt: string | null;
+  reportTitle: string;
+  reportSummary: string;
+  finalReportFile: UploadedFileMeta | null;
+  finalReportSubmitted: boolean;
+  finalReportSubmittedAt: string | null;
+}
+
+type InternshipsStore = Record<InternshipSemKey, SemesterInternshipData>;
+
+const STORAGE_KEY_PREFIX = "nexus_student_internships_v1";
+
+const SEMESTER_CARDS: {
+  key: InternshipSemKey;
+  badgeNum: string;
+  badgeStyle: string;
+  glowBg: string;
+  emoji: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  phaseTag: string;
+}[] = [
+  {
+    key: "7th",
+    badgeNum: "01",
+    badgeStyle: "bg-[#FF5F38]/10 text-[#FF5F38]",
+    glowBg: "bg-yellow-400/20",
+    emoji: "💼",
+    title: "7th Semester",
+    subtitle: "Industry Internship & Offer Onboarding",
+    description:
+      "Register your student & internship company details, upload your official offer letter, complete 2 review evaluations, and submit your final internship project report.",
+    phaseTag: "Phase 1 • Pre-Final Internship",
+  },
+  {
+    key: "8th",
+    badgeNum: "02",
+    badgeStyle: "bg-slate-100 text-slate-600",
+    glowBg: "bg-[#FF5F38]/10",
+    emoji: "🏢",
+    title: "8th Semester",
+    subtitle: "Final Semester Internship & Report",
+    description:
+      "Submit your final semester company internship details & offer letter, attend 2 mandatory review evaluations (Review 1 & Review 2), and upload your final internship project report.",
+    phaseTag: "Phase 2 • Final Semester Internship",
+  },
+];
+
+const REVIEW_PHASES = [
+  {
+    key: "review1" as const,
+    title: "Review 1 (CIA)",
+    badge: "50 Marks",
+    subtitle: "Offer Verification, Onboarding & Initial Progress",
+    items: [
+      { id: 1, title: "Offer Letter & Problem Scope Verification", marks: 15, icon: FileCheck2 },
+      { id: 2, title: "Company Onboarding & System Study", marks: 15, icon: Building2 },
+      { id: 3, title: "Weekly Log & Review 1 Presentation", marks: 20, icon: Presentation },
+    ],
+  },
+  {
+    key: "review2" as const,
+    title: "Review 2 (ESE)",
+    badge: "50 Marks",
+    subtitle: "Implementation Demo, Industry Feedback & Viva",
+    items: [
+      { id: 1, title: "Technical Implementation & Deliverables", marks: 20, icon: Target },
+      { id: 2, title: "Industry Mentor Feedback & Performance", marks: 15, icon: User },
+      { id: 3, title: "Final Viva Presentation & Demo", marks: 15, icon: BarChart },
+    ],
+  },
+];
+
+function createEmptySemesterData(studentName = "", registerNo = ""): SemesterInternshipData {
+  return {
+    studentName,
+    registerNo,
+    companyName: "",
+    roleTitle: "",
+    workMode: "Onsite",
+    startDate: "",
+    endDate: "",
+    industryMentor: "",
+    offerLetter: null,
+    detailsSaved: false,
+    review1Notes: "",
+    review1Completed: false,
+    review1CompletedAt: null,
+    review2Notes: "",
+    review2Completed: false,
+    review2CompletedAt: null,
+    reportTitle: "",
+    reportSummary: "",
+    finalReportFile: null,
+    finalReportSubmitted: false,
+    finalReportSubmittedAt: null,
+  };
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export default function StudentInternshipsPage() {
+  const { user } = useAuth();
+  const { showToast } = useNotification();
+
+  const defaultName = user?.name || "";
+  const defaultRegNo = user?.studentProfile?.rollNumber || "";
+  const storageKey = `${STORAGE_KEY_PREFIX}_${user?.email || "default"}`;
+
+  const [selectedSem, setSelectedSem] = useState<InternshipSemKey | null>(null);
+  const [store, setStore] = useState<InternshipsStore>(() => ({
+    "7th": createEmptySemesterData(defaultName, defaultRegNo),
+    "8th": createEmptySemesterData(defaultName, defaultRegNo),
+  }));
+  const [hydrated, setHydrated] = useState(false);
+
+  // Load persisted data for current student
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        setStore({
+          "7th": { ...createEmptySemesterData(defaultName, defaultRegNo), ...(parsed["7th"] || {}) },
+          "8th": { ...createEmptySemesterData(defaultName, defaultRegNo), ...(parsed["8th"] || {}) },
+        });
+      } else {
+        setStore({
+          "7th": createEmptySemesterData(defaultName, defaultRegNo),
+          "8th": createEmptySemesterData(defaultName, defaultRegNo),
+        });
+      }
+    } catch {
+      setStore({
+        "7th": createEmptySemesterData(defaultName, defaultRegNo),
+        "8th": createEmptySemesterData(defaultName, defaultRegNo),
+      });
+    }
+    setHydrated(true);
+  }, [storageKey, defaultName, defaultRegNo]);
+
+  // Persist on update
+  useEffect(() => {
+    if (!hydrated || typeof window === "undefined") return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(store));
+    } catch (err) {
+      console.error("Failed to save internship data:", err);
+    }
+  }, [store, hydrated, storageKey]);
+
+  const updateCurrentSem = (updater: (prev: SemesterInternshipData) => SemesterInternshipData) => {
+    if (!selectedSem) return;
+    setStore((prev) => ({
+      ...prev,
+      [selectedSem]: updater(prev[selectedSem]),
+    }));
+  };
+
+  const currentData = selectedSem ? store[selectedSem] : null;
+
+  const currentProgress = useMemo(() => {
+    if (!currentData) return { percent: 0, steps: [] };
+    const step1Done = Boolean(
+      currentData.studentName.trim() && currentData.companyName.trim() && currentData.offerLetter
+    );
+    const step2Done = currentData.review1Completed;
+    const step3Done = currentData.review2Completed;
+    const step4Done = currentData.finalReportSubmitted;
+
+    const steps = [
+      { id: 1, title: "Company & Offer", isDone: step1Done },
+      { id: 2, title: "Review 1 (CIA)", isDone: step2Done },
+      { id: 3, title: "Review 2 (ESE)", isDone: step3Done },
+      { id: 4, title: "Final Report", isDone: step4Done },
+    ];
+    const doneCount = steps.filter((s) => s.isDone).length;
+    return {
+      percent: Math.round((doneCount / steps.length) * 100),
+      steps,
+    };
+  }, [currentData]);
+
+  const getSemStatusLabel = (semData: SemesterInternshipData) => {
+    if (semData.finalReportSubmitted) {
+      return { text: "✓ Final Report Submitted", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+    }
+    if (semData.review1Completed && semData.review2Completed) {
+      return { text: "2 Reviews Done • Submit Report", cls: "bg-indigo-50 text-indigo-700 border-indigo-200" };
+    }
+    if (semData.offerLetter) {
+      return { text: "✓ Offer Letter Uploaded", cls: "bg-amber-50 text-amber-800 border-amber-200" };
+    }
+    return { text: "2 Reviews + Final Report", cls: "bg-[#FAF2EC] text-slate-600 border-[#EADBD0]" };
+  };
+
+  const handleOfferLetterUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const meta: UploadedFileMeta = {
+      name: file.name,
+      size: formatFileSize(file.size),
+      uploadedAt: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+    };
+    updateCurrentSem((prev) => ({
+      ...prev,
+      offerLetter: meta,
+      detailsSaved: true,
+    }));
+    showToast(`Offer letter "${file.name}" attached successfully!`, "success");
+    e.target.value = "";
+  };
+
+  const handleSaveRegistration = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentData) return;
+    if (!currentData.studentName.trim() || !currentData.companyName.trim()) {
+      showToast("Please enter your name and internship company name.", "error");
+      return;
+    }
+    if (!currentData.offerLetter) {
+      showToast("Please upload your internship offer letter.", "error");
+      return;
+    }
+    updateCurrentSem((prev) => ({ ...prev, detailsSaved: true }));
+    showToast(`${selectedSem} Semester internship details & offer letter saved!`, "success");
+  };
+
+  const handleCompleteReview = (reviewKey: "review1" | "review2") => {
+    if (!currentData) return;
+    if (!currentData.offerLetter || !currentData.companyName.trim()) {
+      showToast("Please save your company details and offer letter first.", "error");
+      return;
+    }
+    const timestamp = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    if (reviewKey === "review1") {
+      updateCurrentSem((prev) => ({
+        ...prev,
+        review1Completed: true,
+        review1CompletedAt: timestamp,
+      }));
+      showToast("Review 1 (CIA) marked as completed!", "success");
+    } else {
+      if (!currentData.review1Completed) {
+        showToast("Please complete Review 1 before completing Review 2.", "error");
+        return;
+      }
+      updateCurrentSem((prev) => ({
+        ...prev,
+        review2Completed: true,
+        review2CompletedAt: timestamp,
+      }));
+      showToast("Review 2 (ESE) completed! Final Phase Internship Project Report is now unlocked.", "success");
+    }
+  };
+
+  const handleFinalReportFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const meta: UploadedFileMeta = {
+      name: file.name,
+      size: formatFileSize(file.size),
+      uploadedAt: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+    };
+    updateCurrentSem((prev) => ({
+      ...prev,
+      finalReportFile: meta,
+    }));
+    showToast(`Internship project report "${file.name}" attached!`, "success");
+    e.target.value = "";
+  };
+
+  const handleSubmitFinalReport = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentData) return;
+    if (!currentData.review1Completed || !currentData.review2Completed) {
+      showToast("Complete both Review 1 and Review 2 before submitting the final internship report.", "error");
+      return;
+    }
+    if (!currentData.reportTitle.trim() || !currentData.finalReportFile) {
+      showToast("Please enter a report title and upload your internship project report.", "error");
+      return;
+    }
+    const timestamp = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    updateCurrentSem((prev) => ({
+      ...prev,
+      finalReportSubmitted: true,
+      finalReportSubmittedAt: timestamp,
+    }));
+    showToast(`${selectedSem} Semester Final Internship Project Report submitted!`, "success");
+  };
+
+  /* ========================================================================= */
+  /* VIEW 1: 7TH & 8TH SEMESTER INTERNSHIP CARDS OVERVIEW                      */
+  /* ========================================================================= */
+  if (!selectedSem || !currentData) {
+    return (
+      <div className="space-y-8 animate-fadeIn max-w-[1600px] mx-auto">
+        {/* Top Hero Banner (Matches Student & Review Portal Banner) */}
+        <div className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#FFDAC5] via-[#FFF3EB] to-[#FFECD9] border border-[#FF5F38]/30 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-sm">
+          <div className="absolute top-5 right-14 w-3 h-3 rounded-full bg-[#FF5F38]" />
+          <div className="absolute -bottom-3 left-20 w-8 h-8 rounded-full bg-[#FF5F38]/30" />
+
+          <div className="flex items-start sm:items-center gap-5 relative z-10">
+            <div className="w-14 h-14 rounded-2xl bg-[#FF5F38] text-white flex items-center justify-center font-black shrink-0 shadow-md shadow-[#FF5F38]/20">
+              <Briefcase className="w-7 h-7" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="w-2 h-2 rounded-full bg-[#FF5F38]" />
+                <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">
+                  Industry Exposure &amp; Academic Assessment
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-black text-[#111827] tracking-tight">
+                Internship Portal
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1 max-w-2xl leading-relaxed">
+                Select your academic semester below to submit your company details, upload your official offer letter, complete <strong>2 mandatory review evaluations (Review 1 &amp; Review 2)</strong>, and submit your final internship project report.
+              </p>
+            </div>
+          </div>
+
+          <div className="relative z-10 flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="px-4 py-2.5 rounded-2xl bg-white/85 border border-[#EADBD0] text-xs font-bold text-[#111827] shadow-2xs flex items-center gap-2">
+              <Award className="w-4 h-4 text-[#FF5F38]" />
+              <span>Similar to Projects: 2 Reviews per Sem (100M)</span>
+            </div>
+          </div>
+        </div>
+
+        {/* 7th & 8th Semester Cards (Matched to Student Dashboard Card Dimensions & Visuals) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+          {SEMESTER_CARDS.map((card) => {
+            const semState = store[card.key];
+            const statusBadge = getSemStatusLabel(semState);
+
+            return (
+              <div
+                key={card.key}
+                onClick={() => setSelectedSem(card.key)}
+                className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
+              >
+                <div className={`absolute top-7 left-7 px-3.5 py-1.5 ${card.badgeStyle} font-black text-sm sm:text-base rounded-xl`}>
+                  {card.badgeNum}
+                </div>
+
+                <div className={`absolute top-7 right-7 px-3 py-1 rounded-full text-[11px] font-bold border ${statusBadge.cls}`}>
+                  {statusBadge.text}
+                </div>
+
+                <div className="flex justify-center mt-10 mb-8 relative">
+                  <div className={`absolute inset-0 ${card.glowBg} blur-xl rounded-full`} />
+                  <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 transition-transform duration-300 group-hover:scale-110">
+                    {card.emoji}
+                  </span>
+                </div>
+
+                <div className="flex-1 space-y-2.5">
+                  <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider text-[#FF5F38]">
+                    {card.phaseTag}
+                  </span>
+                  <h2 className="text-xl sm:text-2xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
+                    {card.title}
+                  </h2>
+                  <p className="text-sm sm:text-base font-bold text-slate-500">{card.subtitle}</p>
+                  <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[72px]">
+                    {card.description}
+                  </p>
+
+                  {/* Quick Highlight Row */}
+                  <div className="pt-2 flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                    <span className="px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
+                      1. Offer Letter
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
+                      2. Review 1 &amp; Review 2
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
+                      3. Internship Project Report
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedSem(card.key);
+                  }}
+                  className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] cursor-pointer"
+                >
+                  <span>Open {card.title} Internship</span>
+                  <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+                    <ChevronRight className="w-5 h-5" />
+                  </div>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  /* ========================================================================= */
+  /* VIEW 2: SELECTED SEMESTER INTERNSHIP MODULE (OFFER -> 2 REVIEWS -> REPORT)*/
+  /* ========================================================================= */
+  const bothReviewsDone = currentData.review1Completed && currentData.review2Completed;
+
+  return (
+    <div className="space-y-6 animate-fadeIn max-w-[1600px] mx-auto">
+      {/* Top Bar: Back Button + Semester Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={() => setSelectedSem(null)}
+          className="px-4 py-2.5 bg-white hover:bg-[#FF5F38] text-[#111827] hover:text-white text-xs font-bold rounded-xl border border-[#EADBD0] hover:border-[#FF5F38] transition flex items-center gap-2 cursor-pointer self-start shadow-2xs group"
+        >
+          <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white transition-colors" />
+          <span>Back to Internship Semesters</span>
+        </button>
+
+        <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-[#EADBD0] shadow-2xs self-start sm:self-auto">
+          {(["7th", "8th"] as InternshipSemKey[]).map((semKey) => {
+            const isActive = selectedSem === semKey;
+            return (
+              <button
+                key={semKey}
+                type="button"
+                onClick={() => setSelectedSem(semKey)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  isActive
+                    ? "bg-[#FF5F38] text-white shadow-sm shadow-[#FF5F38]/20"
+                    : "text-slate-600 hover:bg-[#FAF2EC] hover:text-[#111827]"
+                }`}
+              >
+                {semKey === "7th" ? "💼 7th Semester" : "🏢 8th Semester"}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Semester Header Banner */}
+      <div className="bg-[#FADCC7]/70 p-6 sm:p-8 rounded-[24px] text-[#0B2E26] shadow-sm relative overflow-hidden border border-[#FADCC7]">
+        <div className="absolute top-6 right-12 w-3 h-3 rounded-full bg-[#FF5F38]" />
+        <div className="absolute -bottom-3 left-16 w-8 h-8 rounded-full bg-[#FF5F38]/30" />
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span className="inline-block text-[10px] font-mono font-extrabold uppercase tracking-wider bg-white/80 text-[#FF5F38] px-3 py-1 rounded-full mb-2">
+              {selectedSem} Semester Internship Track
+            </span>
+            <h1 className="text-xl sm:text-2xl font-black text-[#111827]">
+              {selectedSem} Semester Industry Internship &amp; Evaluation
+            </h1>
+            <p className="text-xs sm:text-sm font-semibold text-[#0B2E26]/75 max-w-2xl mt-1">
+              Complete your company registration &amp; offer letter upload, clear both evaluation reviews (Review 1 &amp; Review 2 — 100 Marks total, same structure as projects), and submit your final internship project report.
+            </p>
+          </div>
+          <div className="bg-white/75 px-5 py-3 rounded-2xl border border-white shrink-0">
+            <p className="text-[10px] font-bold text-[#FF5F38] uppercase tracking-wider">Evaluation Pattern</p>
+            <p className="text-base font-black text-[#111827]">2 Reviews • 100 Marks</p>
+          </div>
+        </div>
+      </div>
+
+      {/* 4-Step Progress Tracker (Matches StudentPortal Progress Card) */}
+      <div className="bg-white border border-[#EADBD0] shadow-sm p-6 rounded-3xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-[#111827] flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-[#FF5F38]" />
+              <span>{selectedSem} Semester Internship Progress Tracker</span>
+            </h2>
+            <p className="text-xs text-slate-500">
+              Track completion across Offer Letter Upload, 2 Reviews, and Final Phase Report Submission
+            </p>
+          </div>
+          <span className="text-xl font-extrabold text-[#FF5F38] font-mono">
+            {currentProgress.percent}%
+          </span>
+        </div>
+
+        <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden border border-[#EADBD0] mb-4">
+          <div
+            className="bg-gradient-to-r from-[#FF5F38] to-amber-500 h-full transition-all duration-500 rounded-full"
+            style={{ width: `${currentProgress.percent}%` }}
+          />
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-center text-xs">
+          {currentProgress.steps.map((s) => (
+            <div
+              key={s.id}
+              className={`p-3 rounded-2xl border transition-all ${
+                s.isDone
+                  ? "bg-[#FF5F38]/10 border-[#FF5F38]/30 text-[#111827] font-bold"
+                  : "bg-[#FAF2EC] border-[#EADBD0] text-slate-400"
+              }`}
+            >
+              <div className="text-[10px] uppercase tracking-wider opacity-75">Step {s.id}</div>
+              <div className="text-xs font-extrabold mt-0.5 truncate">{s.title}</div>
+              <div className={`text-[11px] mt-1 ${s.isDone ? "text-emerald-700" : "text-slate-400"}`}>
+                {s.isDone ? "✓ Completed" : "⏳ Pending"}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* SECTION 1: STUDENT DETAILS, COMPANY NAME & OFFER LETTER UPLOAD */}
+      <form
+        onSubmit={handleSaveRegistration}
+        className="bg-white border border-[#EADBD0] rounded-[24px] p-6 sm:p-8 shadow-sm space-y-6"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EADBD0] pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-[#FFF8F4] border border-[#FADCC7] text-[#FF5F38] flex items-center justify-center shrink-0">
+              <Building2 className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                Step 1 • Onboarding &amp; Offer Verification
+              </span>
+              <h2 className="text-lg font-black text-[#111827]">
+                Student Info, Internship Company &amp; Offer Letter
+              </h2>
+            </div>
+          </div>
+
+          {currentData.offerLetter && currentData.companyName.trim() ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
+              <CheckCircle2 className="w-4 h-4" /> Offer Registered
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 self-start sm:self-auto">
+              <Clock className="w-4 h-4" /> Pending Upload
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div>
+            <label className="block text-xs font-bold text-[#111827] mb-1.5">
+              Student Name *
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="Enter your full name"
+              value={currentData.studentName}
+              onChange={(e) =>
+                updateCurrentSem((prev) => ({ ...prev, studentName: e.target.value }))
+              }
+              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#111827] mb-1.5">
+              Registration / USN Number
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. 24BTCE186"
+              value={currentData.registerNo}
+              onChange={(e) =>
+                updateCurrentSem((prev) => ({ ...prev, registerNo: e.target.value }))
+              }
+              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#111827] mb-1.5">
+              Internship Company Name *
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Infosys, Bosch, Microsoft..."
+              value={currentData.companyName}
+              onChange={(e) =>
+                updateCurrentSem((prev) => ({ ...prev, companyName: e.target.value }))
+              }
+              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#111827] mb-1.5">
+              Role / Domain
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Software Engineer Intern"
+              value={currentData.roleTitle}
+              onChange={(e) =>
+                updateCurrentSem((prev) => ({ ...prev, roleTitle: e.target.value }))
+              }
+              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#111827] mb-1.5">
+              Internship Mode
+            </label>
+            <select
+              value={currentData.workMode}
+              onChange={(e) =>
+                updateCurrentSem((prev) => ({
+                  ...prev,
+                  workMode: e.target.value as "Onsite" | "Hybrid" | "Remote",
+                }))
+              }
+              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+            >
+              <option value="Onsite">Onsite</option>
+              <option value="Hybrid">Hybrid</option>
+              <option value="Remote">Remote</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#111827] mb-1.5">
+              Industry Mentor / Supervisor
+            </label>
+            <input
+              type="text"
+              placeholder="Supervisor name (optional)"
+              value={currentData.industryMentor}
+              onChange={(e) =>
+                updateCurrentSem((prev) => ({ ...prev, industryMentor: e.target.value }))
+              }
+              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#111827] mb-1.5">
+              Start Date
+            </label>
+            <input
+              type="date"
+              value={currentData.startDate}
+              onChange={(e) =>
+                updateCurrentSem((prev) => ({ ...prev, startDate: e.target.value }))
+              }
+              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#111827] mb-1.5">
+              End Date
+            </label>
+            <input
+              type="date"
+              value={currentData.endDate}
+              onChange={(e) =>
+                updateCurrentSem((prev) => ({ ...prev, endDate: e.target.value }))
+              }
+              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+            />
+          </div>
+        </div>
+
+        {/* Offer Letter Upload Zone */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs font-bold text-[#111827]">
+              Upload Official Offer Letter *
+            </label>
+            <span className="text-[11px] font-medium text-slate-400">
+              PDF, DOC, DOCX, PNG, JPG
+            </span>
+          </div>
+
+          {currentData.offerLetter ? (
+            <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                  <FileCheck2 className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-extrabold text-[#111827] truncate">
+                    {currentData.offerLetter.name}
+                  </div>
+                  <div className="text-xs text-emerald-700 font-medium">
+                    {currentData.offerLetter.size} • Uploaded {currentData.offerLetter.uploadedAt}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <label className="px-3.5 py-2 bg-white hover:bg-[#FAF2EC] text-[#111827] text-xs font-bold rounded-xl border border-[#EADBD0] cursor-pointer transition">
+                  Replace File
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+                    onChange={handleOfferLetterUpload}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => updateCurrentSem((prev) => ({ ...prev, offerLetter: null }))}
+                  className="p-2 bg-white hover:bg-rose-50 text-rose-600 rounded-xl border border-[#EADBD0] cursor-pointer transition"
+                  title="Remove Offer Letter"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <label className="flex flex-col sm:flex-row items-center justify-center gap-4 p-6 rounded-2xl border-2 border-dashed border-[#FF5F38]/40 bg-[#FAF2EC]/60 hover:bg-[#FFF8F4] hover:border-[#FF5F38] transition cursor-pointer">
+              <div className="w-12 h-12 rounded-2xl bg-white border border-[#EADBD0] text-[#FF5F38] flex items-center justify-center shadow-2xs">
+                <Upload className="w-5 h-5" />
+              </div>
+              <div className="text-center sm:text-left">
+                <p className="text-sm font-extrabold text-[#FF5F38]">
+                  Click to upload your Internship Offer Letter
+                </p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Official company offer / joining letter with role and duration
+                </p>
+              </div>
+              <input
+                type="file"
+                accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+                onChange={handleOfferLetterUpload}
+                className="hidden"
+              />
+            </label>
+          )}
+        </div>
+
+        <div className="flex justify-end pt-2">
+          <button
+            type="submit"
+            className="px-6 py-3 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs sm:text-sm font-extrabold rounded-2xl shadow-md shadow-[#FF5F38]/20 transition cursor-pointer"
+          >
+            Save {selectedSem} Sem Offer &amp; Company Details
+          </button>
+        </div>
+      </form>
+
+      {/* SECTION 2: TWO MANDATORY SEMESTER REVIEWS (SIMILAR TO PROJECTS) */}
+      <div className="space-y-4">
+        <div className="bg-white border border-[#EADBD0] rounded-2xl px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+          <div>
+            <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#FF5F38]">
+              Step 2 &amp; Step 3 • Continuous Assessment
+            </span>
+            <h2 className="text-lg font-black text-[#111827]">
+              {selectedSem} Semester Reviews (2 Reviews — Same Structure as Projects)
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Similar to Capstone Projects, every internship semester consists of <strong>Review 1 (50 Marks)</strong> and <strong>Review 2 (50 Marks)</strong> prior to the Final Phase report submission.
+            </p>
+          </div>
+          <span className="px-3.5 py-1.5 rounded-full bg-[#FAF2EC] border border-[#EADBD0] text-xs font-mono font-bold text-[#111827] shrink-0 self-start sm:self-auto">
+            {(currentData.review1Completed ? 1 : 0) + (currentData.review2Completed ? 1 : 0)} / 2 Reviews Done
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+          {REVIEW_PHASES.map((phase) => {
+            const isR1 = phase.key === "review1";
+            const isCompleted = isR1 ? currentData.review1Completed : currentData.review2Completed;
+            const completedAt = isR1 ? currentData.review1CompletedAt : currentData.review2CompletedAt;
+            const notesValue = isR1 ? currentData.review1Notes : currentData.review2Notes;
+
+            return (
+              <div
+                key={phase.key}
+                className="bg-white rounded-[24px] border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 flex flex-col"
+              >
+                <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-black text-[#111827]">{phase.title}</h3>
+                    <p className="text-xs font-medium text-slate-500 mt-0.5">{phase.subtitle}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">
+                      {phase.badge}
+                    </span>
+                    {isCompleted && (
+                      <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-bold text-[11px] rounded-full">
+                        ✓ Done
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
+                  <div className="space-y-3">
+                    {phase.items.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between p-3.5 rounded-[16px] bg-white border border-[#EADBD0] shadow-2xs"
+                        >
+                          <div className="flex items-center gap-3.5">
+                            <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50 shrink-0">
+                              <Icon className="w-5 h-5" />
+                            </div>
+                            <span className="text-sm font-bold text-[#111827]">{item.title}</span>
+                          </div>
+                          <div className="px-3 py-1 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
+                            {item.marks} M
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    <div className="pt-2">
+                      <label className="block text-xs font-bold text-slate-600 mb-1.5">
+                        {phase.title} Presentation / Work Summary
+                      </label>
+                      <textarea
+                        rows={2}
+                        placeholder={`Summarize what you demonstrated for ${phase.title}...`}
+                        value={notesValue}
+                        onChange={(e) =>
+                          updateCurrentSem((prev) =>
+                            isR1
+                              ? { ...prev, review1Notes: e.target.value }
+                              : { ...prev, review2Notes: e.target.value }
+                          )
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-xs font-medium text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between gap-3">
+                    <span className="text-xs font-semibold text-slate-500">
+                      {isCompleted ? `Completed on ${completedAt}` : "Evaluation status: Pending"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCompleteReview(phase.key)}
+                      disabled={isCompleted}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                        isCompleted
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
+                          : "bg-[#0B2E26] hover:bg-[#FF5F38] text-white shadow-xs"
+                      }`}
+                    >
+                      {isCompleted ? "✓ Review Completed" : `Complete ${phase.title}`}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* SECTION 3: FINAL PHASE AFTER 2 REVIEWS — SUBMIT INTERNSHIP PROJECT REPORT */}
+      <div className="p-6 sm:p-8 rounded-[24px] border border-[#EADBD0] bg-white shadow-sm space-y-6 relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-2 h-full bg-[#FF5F38]" />
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EADBD0] pb-4 pl-2">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-[#FFF8F4] border border-[#FADCC7] text-[#FF5F38] flex items-center justify-center shrink-0">
+              <FileText className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                Step 4 • Final Phase (After 2 Reviews)
+              </span>
+              <h2 className="text-lg font-black text-[#111827]">
+                Submit {selectedSem} Semester Internship Project Report
+              </h2>
+            </div>
+          </div>
+
+          {currentData.finalReportSubmitted ? (
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
+              <CheckCircle2 className="w-4 h-4" /> Report Submitted ({currentData.finalReportSubmittedAt})
+            </span>
+          ) : bothReviewsDone ? (
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 self-start sm:self-auto">
+              <Sparkles className="w-4 h-4" /> Unlocked • Ready for Final Submission
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200 self-start sm:self-auto">
+              <Lock className="w-3.5 h-3.5" /> Unlocks After Review 1 &amp; Review 2
+            </span>
+          )}
+        </div>
+
+        {!bothReviewsDone && (
+          <div className="ml-2 p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs font-bold text-amber-900 flex items-center gap-2.5">
+            <Lock className="w-4 h-4 text-amber-700 shrink-0" />
+            <span>
+              Complete both <strong>Review 1 (CIA)</strong> and <strong>Review 2 (ESE)</strong> above to unlock and submit your final {selectedSem} Semester Internship Project Report.
+            </span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmitFinalReport} className="space-y-5 pl-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label className="block text-xs font-bold text-[#111827] mb-1.5">
+                Internship Project Report Title *
+              </label>
+              <input
+                type="text"
+                disabled={!bothReviewsDone}
+                placeholder="e.g. Scalable Microservices Platform at Infosys"
+                value={currentData.reportTitle}
+                onChange={(e) =>
+                  updateCurrentSem((prev) => ({ ...prev, reportTitle: e.target.value }))
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] disabled:opacity-60 focus:outline-none focus:border-[#FF5F38]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#111827] mb-1.5">
+                Key Deliverables / Outcomes Summary
+              </label>
+              <input
+                type="text"
+                disabled={!bothReviewsDone}
+                placeholder="Technologies used, modules built, and outcomes..."
+                value={currentData.reportSummary}
+                onChange={(e) =>
+                  updateCurrentSem((prev) => ({ ...prev, reportSummary: e.target.value }))
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] disabled:opacity-60 focus:outline-none focus:border-[#FF5F38]"
+              />
+            </div>
+          </div>
+
+          {/* Report File Upload */}
+          <div>
+            <label className="block text-xs font-bold text-[#111827] mb-2">
+              Upload Final Internship Project Report (PDF / DOCX) *
+            </label>
+            {currentData.finalReportFile ? (
+              <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-extrabold text-[#111827] truncate">
+                      {currentData.finalReportFile.name}
+                    </div>
+                    <div className="text-xs text-emerald-700 font-medium">
+                      {currentData.finalReportFile.size} • Uploaded {currentData.finalReportFile.uploadedAt}
+                    </div>
+                  </div>
+                </div>
+                {bothReviewsDone && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <label className="px-3.5 py-2 bg-white hover:bg-[#FAF2EC] text-[#111827] text-xs font-bold rounded-xl border border-[#EADBD0] cursor-pointer transition">
+                      Replace Report
+                      <input
+                        type="file"
+                        accept=".pdf,.doc,.docx"
+                        onChange={handleFinalReportFileUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateCurrentSem((prev) => ({
+                          ...prev,
+                          finalReportFile: null,
+                          finalReportSubmitted: false,
+                        }))
+                      }
+                      className="p-2 bg-white hover:bg-rose-50 text-rose-600 rounded-xl border border-[#EADBD0] cursor-pointer transition"
+                      title="Remove Report"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <label
+                className={`flex flex-col sm:flex-row items-center justify-center gap-4 p-6 rounded-2xl border-2 border-dashed transition ${
+                  bothReviewsDone
+                    ? "border-[#FF5F38]/40 bg-[#FAF2EC]/60 hover:bg-[#FFF8F4] hover:border-[#FF5F38] cursor-pointer"
+                    : "border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed"
+                }`}
+              >
+                <div className="w-12 h-12 rounded-2xl bg-white border border-[#EADBD0] text-[#FF5F38] flex items-center justify-center shadow-2xs">
+                  <Upload className="w-5 h-5" />
+                </div>
+                <div className="text-center sm:text-left">
+                  <p className="text-sm font-extrabold text-[#FF5F38]">
+                    Click to upload Final Internship Project Report
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Upload your formatted internship project report (PDF or DOCX) after both reviews are complete
+                  </p>
+                </div>
+                <input
+                  type="file"
+                  disabled={!bothReviewsDone}
+                  accept=".pdf,.doc,.docx"
+                  onChange={handleFinalReportFileUpload}
+                  className="hidden"
+                />
+              </label>
+            )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+            <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+              <Calendar className="w-4 h-4 text-[#FF5F38]" />
+              <span>Academic Record • {selectedSem} Semester Internship</span>
+            </div>
+            <button
+              type="submit"
+              disabled={!bothReviewsDone}
+              className="px-6 py-3 bg-[#FF5F38] hover:bg-[#E54D26] disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-extrabold rounded-2xl shadow-md shadow-[#FF5F38]/20 transition cursor-pointer"
+            >
+              {currentData.finalReportSubmitted
+                ? "Update Submitted Internship Report"
+                : "Submit Final Internship Project Report"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

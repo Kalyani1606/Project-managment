@@ -20,7 +20,8 @@ import {
   UserCheck,
   Calendar,
   Lightbulb,
-  FileText
+  FileText,
+  Briefcase
 } from "lucide-react";
 import { NotificationDrawer } from "@/components/common/NotificationDrawer";
 import { DevMailboxModal } from "@/components/common/DevMailboxModal";
@@ -175,6 +176,10 @@ export default function AppPortalLayout({
           <Link href="/student/reviews" className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${pathname === '/student/reviews' ? 'bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20' : 'text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]'}`}>
             <FileText className={`w-5 h-5 ${pathname === '/student/reviews' ? 'text-white' : 'text-slate-400'}`} /> Project Review Logs
           </Link>
+
+          <Link href="/student/internships" className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${pathname === '/student/internships' ? 'bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20' : 'text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]'}`}>
+            <Briefcase className={`w-5 h-5 ${pathname === '/student/internships' ? 'text-white' : 'text-slate-400'}`} /> Internships
+          </Link>
         </nav>
 
         <div className="p-6 mt-auto">
@@ -291,6 +296,9 @@ export default function AppPortalLayout({
               </Link>
               <Link href="/student/reviews" onClick={() => setMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-4 rounded-3xl text-base font-bold ${pathname === '/student/reviews' ? 'bg-[#FF5F38] text-white shadow-md' : 'text-slate-600 bg-white shadow-sm'}`}>
                 <FileText className="w-5 h-5" /> Project Review Logs
+              </Link>
+              <Link href="/student/internships" onClick={() => setMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-4 rounded-3xl text-base font-bold ${pathname === '/student/internships' ? 'bg-[#FF5F38] text-white shadow-md' : 'text-slate-600 bg-white shadow-sm'}`}>
+                <Briefcase className="w-5 h-5" /> Internships
               </Link>
             </nav>
           </div>
