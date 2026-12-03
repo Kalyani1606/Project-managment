@@ -157,9 +157,11 @@ export function saveStudentInternshipStore(
   if (typeof window === "undefined") return;
   try {
     const normalizedKey = getInternshipStorageKey(email);
-    localStorage.setItem(normalizedKey, JSON.stringify(store));
-    window.dispatchEvent(new Event("storage"));
-    window.dispatchEvent(new CustomEvent("nexus-internship-updated", { detail: { email } }));
+    const serialized = JSON.stringify(store);
+    if (localStorage.getItem(normalizedKey) !== serialized) {
+      localStorage.setItem(normalizedKey, serialized);
+      window.dispatchEvent(new CustomEvent("nexus-internship-updated", { detail: { email } }));
+    }
   } catch (err) {
     console.error("Failed to save student internship store:", err);
   }

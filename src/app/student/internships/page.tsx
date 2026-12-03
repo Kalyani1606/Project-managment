@@ -126,31 +126,36 @@ export default function StudentInternshipsPage() {
     syncStore();
     setHydrated(true);
 
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key.includes("nexus_student_internships_v1")) {
+        syncStore();
+      }
+    };
     const onVisibility = () => {
       if (document.visibilityState === "visible") syncStore();
     };
-    window.addEventListener("storage", syncStore);
+    window.addEventListener("storage", onStorage);
     window.addEventListener("focus", syncStore);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      window.removeEventListener("storage", syncStore);
+      window.removeEventListener("storage", onStorage);
       window.removeEventListener("focus", syncStore);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [studentEmail, defaultName, defaultRegNo]);
 
-  // Persist on update
-  useEffect(() => {
-    if (!hydrated || typeof window === "undefined") return;
-    saveStudentInternshipStore(studentEmail, store);
-  }, [store, hydrated, studentEmail]);
-
   const updateCurrentSem = (updater: (prev: SemesterInternshipData) => SemesterInternshipData) => {
     if (!selectedSem) return;
-    setStore((prev) => ({
-      ...prev,
-      [selectedSem]: updater(prev[selectedSem]),
-    }));
+    setStore((prev) => {
+      const next = {
+        ...prev,
+        [selectedSem]: updater(prev[selectedSem]),
+      };
+      if (hydrated) {
+        saveStudentInternshipStore(studentEmail, next);
+      }
+      return next;
+    });
   };
 
   const currentData = selectedSem ? store[selectedSem] : null;
