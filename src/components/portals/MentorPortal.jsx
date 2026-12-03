@@ -2016,8 +2016,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                 </>
               ) : !internshipReviewPhase ? (
                 <div className="space-y-6">
-                  {/* Top Bar: Back to Semesters + Sem Switcher */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  {/* Top Bar: Back to Semesters */}
+                  <div className="flex items-center justify-between gap-4">
                     <button
                       type="button"
                       onClick={() => {
@@ -2029,26 +2029,6 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white transition-colors" />
                       <span>Back to Internship Semesters</span>
                     </button>
-
-                    <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-[#EADBD0] shadow-2xs self-start sm:self-auto">
-                      {['7th', '8th'].map(sKey => (
-                        <button
-                          key={sKey}
-                          type="button"
-                          onClick={() => {
-                            setInternshipSem(sKey);
-                            setInternshipReviewPhase(null);
-                          }}
-                          className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                            internshipSem === sKey
-                              ? 'bg-[#FF5F38] text-white shadow-sm'
-                              : 'text-slate-600 hover:bg-[#FAF2EC]'
-                          }`}
-                        >
-                          {sKey === '7th' ? '💼 7th Semester' : '🏢 8th Semester'}
-                        </button>
-                      ))}
-                    </div>
                   </div>
 
                   {/* Header Banner for Semester Reviews */}
