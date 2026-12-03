@@ -100,6 +100,8 @@ export async function GET() {
           email: m.user.email,
           role: m.role,
           rollNumber: m.user.studentProfile?.rollNumber || "N/A",
+          phoneNumber: (m.user as any).phoneNumber || m.user.studentProfile?.phoneNumber || "",
+          department: m.user.studentProfile?.department || "Computer Science & Engineering",
         })),
         project: project
           ? {

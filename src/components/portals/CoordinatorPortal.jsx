@@ -190,6 +190,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
   const [reviewerSemFilter, setReviewerSemFilter] = useState('ALL');
   const [reviewerStatusFilter, setReviewerStatusFilter] = useState('ALL');
   const [reviewerSubTab, setReviewerSubTab] = useState('teams');
+  const [studentDirSearch, setStudentDirSearch] = useState('');
+  const [studentDirSemFilter, setStudentDirSemFilter] = useState('ALL');
   const [apiReviewerData, setApiReviewerData] = useState({ reviewers: [], teams: [] });
   const [reviewerDataLoading, setReviewerDataLoading] = useState(false);
   const [assignSubmitting, setAssignSubmitting] = useState(false);
@@ -2090,6 +2092,68 @@ export default function CoordinatorPortal({ initialTab } = {}) {
         ).length;
         const totalPendingCount = totalTeamsCount - totalAssignedCount;
 
+        // Flattened individual Students Directory from all teams
+        const studentDirectorySource = apiReviewerData.teams.length > 0
+          ? apiReviewerData.teams
+          : data.teams.map((t) => ({
+              teamId: t.id,
+              teamName: t.name,
+              semester: parseInt(t.currentSemester?.replace(/\D/g, '') || '6'),
+              members: t.members || [],
+              project: {
+                id: `PROJ-${t.id}`,
+                title: t.title || t.projectTitle || `${t.name} Project`,
+                domain: t.domain || 'General',
+              },
+              mentor: t.mentorName && t.mentorName !== 'Unassigned' ? { name: t.mentorName } : null,
+              assignment: t.reviewerName ? { reviewerName: t.reviewerName } : null,
+            }));
+
+        const studentsDirectoryList = [];
+        const seenStudentKeys = new Set();
+        studentDirectorySource.forEach((team, tIdx) => {
+          const formattedTeamId = getFormattedTeamId(team, tIdx);
+          const teamMentor = getTeamMentor(team);
+          (team.members || []).forEach((m, mIdx) => {
+            const emailStr = (m.email || '').trim().toLowerCase();
+            const dedupeKey = emailStr || `${team.teamId || team.id}_${(m.name || '').toLowerCase()}`;
+            if (seenStudentKeys.has(dedupeKey)) return;
+            seenStudentKeys.add(dedupeKey);
+            studentsDirectoryList.push({
+              id: m.userId || `${team.teamId || team.id}_${mIdx}`,
+              name: m.name || 'Student',
+              email: m.email || 'student@college.edu',
+              rollNumber: m.rollNumber || m.regNo || 'N/A',
+              phone: m.phoneNumber || m.phone || getMemberPhone(m, tIdx, mIdx),
+              department: m.department || 'Computer Science & Engineering',
+              role: m.role || 'Team Member',
+              semester: team.semester || 6,
+              teamId: team.teamId || team.id,
+              teamName: team.teamName || team.name || formattedTeamId,
+              formattedTeamId,
+              projectTitle: team.project?.title || 'Capstone Project',
+              domain: team.project?.domain || 'Engineering',
+              mentorName: teamMentor?.name || 'Unassigned',
+              reviewerName: team.assignment?.reviewerName || 'Unassigned',
+            });
+          });
+        });
+
+        const filteredStudentsDirectory = studentsDirectoryList.filter((st) => {
+          const matchesSem =
+            studentDirSemFilter === 'ALL' || String(st.semester) === studentDirSemFilter;
+          const q = studentDirSearch.trim().toLowerCase();
+          const matchesSearch =
+            !q ||
+            st.name.toLowerCase().includes(q) ||
+            st.email.toLowerCase().includes(q) ||
+            st.rollNumber.toLowerCase().includes(q) ||
+            st.formattedTeamId.toLowerCase().includes(q) ||
+            st.projectTitle.toLowerCase().includes(q) ||
+            st.mentorName.toLowerCase().includes(q);
+          return matchesSem && matchesSearch;
+        });
+
         return (
           <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm space-y-6">
             {/* Header with Conflict Shield notice */}
@@ -2128,9 +2192,9 @@ export default function CoordinatorPortal({ initialTab } = {}) {
               </div>
             </div>
 
-            {/* Sub-Tabs: Teams View vs Reviewers Workload View */}
+            {/* Sub-Tabs: Teams View vs Reviewers Workload View vs Mentors vs Students */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-              <div className="flex items-center gap-2 bg-[#FAF2EC] p-1.5 rounded-2xl border border-[#EADBD0]">
+              <div className="flex flex-wrap items-center gap-2 bg-[#FAF2EC] p-1.5 rounded-2xl border border-[#EADBD0]">
                 <button
                   type="button"
                   onClick={() => setReviewerSubTab('teams')}
@@ -2163,6 +2227,17 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                   }`}
                 >
                   <UserPlus className="w-3.5 h-3.5" /> Mentors Directory ({data.mentors?.length || 6})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReviewerSubTab('students')}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                    reviewerSubTab === 'students'
+                      ? 'bg-[#FF5F38] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-[#111827]'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" /> Students Directory ({studentsDirectoryList.length})
                 </button>
               </div>
 
@@ -2603,6 +2678,154 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                           </tr>
                         );
                       })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Sub-Tab 4: Students Directory (TABLE FORMAT) */}
+            {reviewerSubTab === 'students' && (
+              <div className="space-y-4">
+                {/* Search & Semester Filter */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder="Search by student name, USN, email, Team ID, project, or mentor..."
+                      value={studentDirSearch}
+                      onChange={(e) => setStudentDirSearch(e.target.value)}
+                      className="w-full bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl pl-10 pr-4 py-2.5 text-xs text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+                    />
+                  </div>
+                  <select
+                    value={studentDirSemFilter}
+                    onChange={(e) => setStudentDirSemFilter(e.target.value)}
+                    className="bg-[#FAF2EC] border border-[#EADBD0] rounded-xl px-3 py-2.5 text-xs font-bold text-[#111827] focus:outline-none"
+                  >
+                    <option value="ALL">All Semesters</option>
+                    <option value="6">6th Semester</option>
+                    <option value="7">7th Semester</option>
+                    <option value="8">8th Semester</option>
+                  </select>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl border border-[#EADBD0] bg-white shadow-xs">
+                  <table className="w-full table-fixed text-left text-xs text-[#111827] border-collapse">
+                    <thead>
+                      <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
+                        <th className="py-3 px-3 w-[22%]">Student &amp; USN</th>
+                        <th className="py-3 px-3 w-[21%]">Contact Info</th>
+                        <th className="py-3 px-3 w-[16%]">Team ID &amp; Sem</th>
+                        <th className="py-3 px-3 w-[21%]">Project &amp; Department</th>
+                        <th className="py-3 px-3 w-[12%]">Mentor / Reviewer</th>
+                        <th className="py-3 px-3 w-[8%] text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EADBD0]/60">
+                      {filteredStudentsDirectory.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-10 text-center text-slate-400 font-medium">
+                            No students match your search filter.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredStudentsDirectory.map((st) => {
+                          const isLeader =
+                            st.role?.toLowerCase().includes('leader') ||
+                            st.role?.toLowerCase().includes('creator');
+
+                          return (
+                            <tr key={st.id} className="hover:bg-slate-50/70 transition">
+                              {/* Student & USN */}
+                              <td className="py-3 px-3 align-top">
+                                <div className="flex items-start gap-2.5">
+                                  <div className="w-8 h-8 rounded-xl bg-[#0A1628] text-white flex items-center justify-center font-black text-xs shrink-0 mt-0.5 shadow-2xs">
+                                    {st.name?.charAt(0) || 'S'}
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="font-extrabold text-[#111827] text-xs truncate flex items-center gap-1.5" title={st.name}>
+                                      <span className="truncate">{st.name}</span>
+                                      {isLeader && (
+                                        <span className="px-1.5 py-0.2 rounded bg-[#FF5F38]/15 text-[#FF5F38] text-[9px] font-bold shrink-0">
+                                          Lead
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                                      <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold bg-[#FAF2EC] text-[#334E68] border border-[#EADBD0]">
+                                        {st.rollNumber}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+
+                              {/* Contact Info */}
+                              <td className="py-3 px-3 align-top">
+                                <div className="font-mono text-slate-800 text-xs font-semibold truncate" title={st.email}>
+                                  {st.email}
+                                </div>
+                                <a
+                                  href={`tel:${String(st.phone).replace(/\s+/g, '')}`}
+                                  className="inline-flex items-center gap-1 text-[10px] text-slate-500 hover:text-emerald-700 font-mono mt-0.5"
+                                >
+                                  <Phone className="w-2.5 h-2.5 text-slate-400" />
+                                  <span>{st.phone}</span>
+                                </a>
+                              </td>
+
+                              {/* Team ID & Sem */}
+                              <td className="py-3 px-3 align-top">
+                                <span className="inline-block px-2 py-0.5 rounded bg-[#FAF2EC] border border-[#EADBD0] text-[#111827] text-[10px] font-bold font-mono">
+                                  {st.formattedTeamId}
+                                </span>
+                                <div className="mt-1">
+                                  <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                    {st.semester}th Sem
+                                  </span>
+                                </div>
+                              </td>
+
+                              {/* Project & Department */}
+                              <td className="py-3 px-3 align-top">
+                                <div className="font-bold text-slate-800 text-xs line-clamp-1" title={st.projectTitle}>
+                                  {st.projectTitle}
+                                </div>
+                                <div className="text-[10px] text-slate-500 font-medium mt-0.5 truncate" title={st.department}>
+                                  {st.department}
+                                </div>
+                              </td>
+
+                              {/* Mentor / Reviewer */}
+                              <td className="py-3 px-3 align-top">
+                                <div className="text-[11px] font-bold text-[#111827] truncate" title={`Mentor: ${st.mentorName}`}>
+                                  M: {st.mentorName}
+                                </div>
+                                <div className="text-[10px] text-slate-500 font-medium truncate mt-0.5" title={`Reviewer: ${st.reviewerName}`}>
+                                  R: {st.reviewerName}
+                                </div>
+                              </td>
+
+                              {/* Actions */}
+                              <td className="py-3 px-3 align-top text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReviewerSubTab('teams');
+                                    setReviewerSearch(st.teamName);
+                                  }}
+                                  className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] border border-[#EADBD0] transition shadow-2xs cursor-pointer inline-flex items-center gap-1"
+                                >
+                                  <Users className="w-3.5 h-3.5" />
+                                  <span>Team</span>
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
                     </tbody>
                   </table>
                 </div>
