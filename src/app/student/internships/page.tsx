@@ -24,41 +24,15 @@ import {
   User,
 } from "lucide-react";
 
-type InternshipSemKey = "7th" | "8th";
-
-interface UploadedFileMeta {
-  name: string;
-  size: string;
-  uploadedAt: string;
-}
-
-interface SemesterInternshipData {
-  studentName: string;
-  registerNo: string;
-  companyName: string;
-  roleTitle: string;
-  workMode: "Onsite" | "Hybrid" | "Remote";
-  startDate: string;
-  endDate: string;
-  industryMentor: string;
-  offerLetter: UploadedFileMeta | null;
-  detailsSaved: boolean;
-  review1Notes: string;
-  review1Completed: boolean;
-  review1CompletedAt: string | null;
-  review2Notes: string;
-  review2Completed: boolean;
-  review2CompletedAt: string | null;
-  reportTitle: string;
-  reportSummary: string;
-  finalReportFile: UploadedFileMeta | null;
-  finalReportSubmitted: boolean;
-  finalReportSubmittedAt: string | null;
-}
-
-type InternshipsStore = Record<InternshipSemKey, SemesterInternshipData>;
-
-const STORAGE_KEY_PREFIX = "nexus_student_internships_v1";
+import {
+  InternshipSemKey,
+  UploadedFileMeta,
+  SemesterInternshipData,
+  InternshipsStore,
+  createEmptySemesterInternship,
+  loadStudentInternshipStore,
+  saveStudentInternshipStore,
+} from "@/lib/internshipStore";
 
 const SEMESTER_CARDS: {
   key: InternshipSemKey;
@@ -122,32 +96,6 @@ const REVIEW_PHASES = [
   },
 ];
 
-function createEmptySemesterData(studentName = "", registerNo = ""): SemesterInternshipData {
-  return {
-    studentName,
-    registerNo,
-    companyName: "",
-    roleTitle: "",
-    workMode: "Onsite",
-    startDate: "",
-    endDate: "",
-    industryMentor: "",
-    offerLetter: null,
-    detailsSaved: false,
-    review1Notes: "",
-    review1Completed: false,
-    review1CompletedAt: null,
-    review2Notes: "",
-    review2Completed: false,
-    review2CompletedAt: null,
-    reportTitle: "",
-    reportSummary: "",
-    finalReportFile: null,
-    finalReportSubmitted: false,
-    finalReportSubmittedAt: null,
-  };
-}
-
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -160,50 +108,42 @@ export default function StudentInternshipsPage() {
 
   const defaultName = user?.name || "";
   const defaultRegNo = user?.studentProfile?.rollNumber || "";
-  const storageKey = `${STORAGE_KEY_PREFIX}_${user?.email || "default"}`;
+  const studentEmail = user?.email || "default";
 
   const [selectedSem, setSelectedSem] = useState<InternshipSemKey | null>(null);
   const [store, setStore] = useState<InternshipsStore>(() => ({
-    "7th": createEmptySemesterData(defaultName, defaultRegNo),
-    "8th": createEmptySemesterData(defaultName, defaultRegNo),
+    "7th": createEmptySemesterInternship(defaultName, defaultRegNo),
+    "8th": createEmptySemesterInternship(defaultName, defaultRegNo),
   }));
   const [hydrated, setHydrated] = useState(false);
 
-  // Load persisted data for current student
+  // Load persisted data for current student & sync with Mentor evaluations
   useEffect(() => {
     if (typeof window === "undefined") return;
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        setStore({
-          "7th": { ...createEmptySemesterData(defaultName, defaultRegNo), ...(parsed["7th"] || {}) },
-          "8th": { ...createEmptySemesterData(defaultName, defaultRegNo), ...(parsed["8th"] || {}) },
-        });
-      } else {
-        setStore({
-          "7th": createEmptySemesterData(defaultName, defaultRegNo),
-          "8th": createEmptySemesterData(defaultName, defaultRegNo),
-        });
-      }
-    } catch {
-      setStore({
-        "7th": createEmptySemesterData(defaultName, defaultRegNo),
-        "8th": createEmptySemesterData(defaultName, defaultRegNo),
-      });
-    }
+    const syncStore = () => {
+      setStore(loadStudentInternshipStore(studentEmail, defaultName, defaultRegNo));
+    };
+    syncStore();
     setHydrated(true);
-  }, [storageKey, defaultName, defaultRegNo]);
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncStore();
+    };
+    window.addEventListener("storage", syncStore);
+    window.addEventListener("focus", syncStore);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("storage", syncStore);
+      window.removeEventListener("focus", syncStore);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [studentEmail, defaultName, defaultRegNo]);
 
   // Persist on update
   useEffect(() => {
     if (!hydrated || typeof window === "undefined") return;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(store));
-    } catch (err) {
-      console.error("Failed to save internship data:", err);
-    }
-  }, [store, hydrated, storageKey]);
+    saveStudentInternshipStore(studentEmail, store);
+  }, [store, hydrated, studentEmail]);
 
   const updateCurrentSem = (updater: (prev: SemesterInternshipData) => SemesterInternshipData) => {
     if (!selectedSem) return;
@@ -892,6 +832,24 @@ export default function StudentInternshipsPage() {
                         className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-xs font-medium text-[#111827] focus:outline-none focus:border-[#FF5F38]"
                       />
                     </div>
+
+                    {(isR1 ? currentData.review1Total !== null : currentData.review2Total !== null) && (
+                      <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-extrabold text-emerald-900">
+                            ✓ Mentor Evaluation Score
+                          </span>
+                          <span className="font-mono font-black text-emerald-700 text-sm">
+                            {isR1 ? currentData.review1Total : currentData.review2Total} / 50
+                          </span>
+                        </div>
+                        {(isR1 ? currentData.review1MentorRemarks : currentData.review2MentorRemarks) && (
+                          <p className="text-[11px] text-emerald-800 font-medium">
+                            Remarks: {isR1 ? currentData.review1MentorRemarks : currentData.review2MentorRemarks}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between gap-3">
@@ -937,7 +895,11 @@ export default function StudentInternshipsPage() {
             </div>
           </div>
 
-          {currentData.finalReportSubmitted ? (
+          {currentData.finalReportVerified ? (
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 self-start sm:self-auto">
+              <CheckCircle2 className="w-4 h-4" /> Verified by Mentor
+            </span>
+          ) : currentData.finalReportSubmitted ? (
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
               <CheckCircle2 className="w-4 h-4" /> Report Submitted ({currentData.finalReportSubmittedAt})
             </span>
