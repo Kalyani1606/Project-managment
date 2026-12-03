@@ -212,6 +212,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
   // Evaluate Internships State & Live Cross-Tab Sync (Individual Members Across Mentor's Assigned Teams, Max 5 Teams)
   const [internshipSem, setInternshipSem] = useState(null); // null | '7th' | '8th'
+  const [internshipReviewPhase, setInternshipReviewPhase] = useState(null); // null | 1 | 2
   const [internshipSearch, setInternshipSearch] = useState('');
   const [internshipTeamFilter, setInternshipTeamFilter] = useState('ALL');
   const [internshipSyncTick, setInternshipSyncTick] = useState(0);
@@ -281,7 +282,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
     return list;
   }, [mentorInternshipTeams, internshipSyncTick]);
 
-  const openInternshipEvalModal = (studentEntry, semKey) => {
+  const openInternshipEvalModal = (studentEntry, semKey, phase = null) => {
     const semData = studentEntry.store[semKey];
     setR1EvalForm({
       scope: semData.review1Scores?.scope ?? 0,
@@ -296,7 +297,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       remarks: semData.review2MentorRemarks || '',
     });
     setReportRemarksInput(semData.finalReportMentorRemarks || '');
-    setEvaluatingInternship({ student: studentEntry, sem: semKey });
+    setEvaluatingInternship({ student: studentEntry, sem: semKey, phase });
   };
 
   const handleSaveInternshipReview = (reviewNum) => {
@@ -323,7 +324,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       };
       saveStudentInternshipStore(student.email, latestStore);
       setInternshipSyncTick(t => t + 1);
-      setEvaluatingInternship({ student: { ...student, store: latestStore }, sem });
+      setEvaluatingInternship(prev => ({ ...(prev || {}), student: { ...student, store: latestStore }, sem }));
       if (notificationCtx?.showToast) {
         notificationCtx.showToast(`Saved Review 1 marks (${total}/50) for ${student.name}!`, 'success');
       }
@@ -344,7 +345,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       };
       saveStudentInternshipStore(student.email, latestStore);
       setInternshipSyncTick(t => t + 1);
-      setEvaluatingInternship({ student: { ...student, store: latestStore }, sem });
+      setEvaluatingInternship(prev => ({ ...(prev || {}), student: { ...student, store: latestStore }, sem }));
       if (notificationCtx?.showToast) {
         notificationCtx.showToast(`Saved Review 2 marks (${total}/50) for ${student.name}!`, 'success');
       }
@@ -362,7 +363,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
     };
     saveStudentInternshipStore(student.email, latestStore);
     setInternshipSyncTick(t => t + 1);
-    setEvaluatingInternship({ student: { ...student, store: latestStore }, sem });
+    setEvaluatingInternship(prev => ({ ...(prev || {}), student: { ...student, store: latestStore }, sem }));
     if (notificationCtx?.showToast) {
       notificationCtx.showToast(`Verified ${student.name}'s ${sem} Semester Internship Report!`, 'success');
     }
@@ -597,6 +598,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                   if (item.id === 'teams') {
                     setSelectedSemester(null);
                   }
+                  if (item.id === 'internships') {
+                    setInternshipSem(null);
+                    setInternshipReviewPhase(null);
+                  }
                   setActiveTab(item.id);
                   if (typeof window !== 'undefined') {
                     const url = new URL(window.location.href);
@@ -660,6 +665,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                 <button
                   key={item.id}
                   onClick={() => {
+                    if (item.id === 'teams') {
+                      setSelectedSemester(null);
+                    }
+                    if (item.id === 'internships') {
+                      setInternshipSem(null);
+                      setInternshipReviewPhase(null);
+                    }
                     setActiveTab(item.id);
                     setMobileSidebarOpen(false);
                   }}
@@ -1913,7 +1925,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       return (
                         <div
                           key={card.key}
-                          onClick={() => setInternshipSem(card.key)}
+                          onClick={() => {
+                            setInternshipSem(card.key);
+                            setInternshipReviewPhase(null);
+                          }}
                           className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
                         >
                           <div className={`absolute top-7 left-7 px-3.5 py-1.5 ${card.badgeStyle} font-black text-sm sm:text-base rounded-xl`}>
@@ -1960,13 +1975,16 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     })}
                   </div>
                 </>
-              ) : (
+              ) : !internshipReviewPhase ? (
                 <div className="space-y-6">
-                  {/* Top Bar: Back + Sem Switcher */}
+                  {/* Top Bar: Back to Semesters + Sem Switcher */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <button
                       type="button"
-                      onClick={() => setInternshipSem(null)}
+                      onClick={() => {
+                        setInternshipSem(null);
+                        setInternshipReviewPhase(null);
+                      }}
                       className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#FF5F38] hover:text-white text-[#111827] text-xs font-extrabold border border-[#EADBD0] hover:border-[#FF5F38] transition-all cursor-pointer group self-start shadow-2xs"
                     >
                       <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white transition-colors" />
@@ -1978,7 +1996,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         <button
                           key={sKey}
                           type="button"
-                          onClick={() => setInternshipSem(sKey)}
+                          onClick={() => {
+                            setInternshipSem(sKey);
+                            setInternshipReviewPhase(null);
+                          }}
                           className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                             internshipSem === sKey
                               ? 'bg-[#FF5F38] text-white shadow-sm'
@@ -1991,18 +2012,211 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     </div>
                   </div>
 
+                  {/* Header Banner for Semester Reviews */}
+                  <div className="relative overflow-hidden p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-[#FFDAC5] via-[#FFF3EB] to-[#FFECD9] border border-[#FF5F38]/30 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-sm">
+                    <div className="flex items-start sm:items-center gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-[#FF5F38] text-white flex items-center justify-center font-black shrink-0 shadow-md shadow-[#FF5F38]/20">
+                        <Award className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="w-2 h-2 rounded-full bg-[#FF5F38]" />
+                          <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">
+                            {internshipSem} Semester • 2-Phase Evaluation
+                          </span>
+                        </div>
+                        <h2 className="text-xl sm:text-2xl font-black text-[#111827] tracking-tight">
+                          Select Internship Review Phase
+                        </h2>
+                        <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1 max-w-2xl">
+                          Choose <strong>Review 1 (CIA · 50M)</strong> or <strong>Review 2 (ESE · 50M + Final Report)</strong> to evaluate all {mentorInternshipStudents.length} students across your {mentorInternshipTeams.length} assigned teams.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="px-4 py-2 rounded-2xl bg-white/85 border border-[#EADBD0] text-xs font-bold text-[#111827] shadow-2xs shrink-0 self-start lg:self-auto">
+                      100 Total Marks · 2 Reviews
+                    </div>
+                  </div>
+
+                  {/* 2 Cards: Review 1 and Review 2 */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+                    {[
+                      {
+                        phase: 1,
+                        badgeNum: '01',
+                        badgeStyle: 'bg-[#FF5F38]/10 text-[#FF5F38]',
+                        glowBg: 'bg-amber-400/20',
+                        emoji: '📝',
+                        title: 'Review 1 (CIA)',
+                        marksLabel: '50 Marks',
+                        subtitle: 'Offer Verification, Onboarding & Scope',
+                        description:
+                          'Verify student company details & uploaded Offer Letters, review initial internship scope, and grade Review 1 (Scope 15M, Onboarding 15M, Presentation 20M).',
+                        cta: 'Start Evaluating Review 1',
+                      },
+                      {
+                        phase: 2,
+                        badgeNum: '02',
+                        badgeStyle: 'bg-[#0B2E26]/10 text-[#0B2E26]',
+                        glowBg: 'bg-emerald-400/20',
+                        emoji: '🎓',
+                        title: 'Review 2 (ESE) & Final Report',
+                        marksLabel: '50 Marks',
+                        subtitle: 'Technical Demo, Viva & Report Verification',
+                        description:
+                          'Assess technical implementation, industry supervisor feedback & viva (50 Marks total) and verify the student’s submitted Final Internship Project Report.',
+                        cta: 'Start Evaluating Review 2',
+                      },
+                    ].map(reviewCard => {
+                      const totalStudents = mentorInternshipStudents.length;
+                      const offersCount = mentorInternshipStudents.filter(s => s.store[internshipSem]?.offerLetter).length;
+                      const r1GradedCount = mentorInternshipStudents.filter(
+                        s => s.store[internshipSem]?.review1Total !== null && s.store[internshipSem]?.review1Total !== undefined
+                      ).length;
+                      const r2GradedCount = mentorInternshipStudents.filter(
+                        s => s.store[internshipSem]?.review2Total !== null && s.store[internshipSem]?.review2Total !== undefined
+                      ).length;
+                      const reportsSubmittedCount = mentorInternshipStudents.filter(
+                        s => s.store[internshipSem]?.finalReportSubmitted
+                      ).length;
+                      const reportsVerifiedCount = mentorInternshipStudents.filter(
+                        s => s.store[internshipSem]?.finalReportVerified
+                      ).length;
+
+                      return (
+                        <div
+                          key={reviewCard.phase}
+                          onClick={() => setInternshipReviewPhase(reviewCard.phase)}
+                          className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[370px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
+                        >
+                          <div className={`absolute top-7 left-7 px-3.5 py-1.5 ${reviewCard.badgeStyle} font-black text-sm sm:text-base rounded-xl`}>
+                            {reviewCard.badgeNum}
+                          </div>
+
+                          <div className="absolute top-7 right-7 px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-[#FAF2EC] text-[#111827] border border-[#EADBD0]">
+                            {reviewCard.marksLabel} • {totalStudents} Students
+                          </div>
+
+                          <div className="flex justify-center mt-10 mb-6 relative">
+                            <div className={`absolute inset-0 ${reviewCard.glowBg} blur-xl rounded-full`} />
+                            <span className="text-[82px] filter drop-shadow-lg relative z-10 transition-transform duration-300 group-hover:scale-110">
+                              {reviewCard.emoji}
+                            </span>
+                          </div>
+
+                          <div className="flex-1 space-y-2">
+                            <h3 className="text-xl sm:text-2xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
+                              {reviewCard.title}
+                            </h3>
+                            <p className="text-sm font-bold text-slate-500">{reviewCard.subtitle}</p>
+                            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                              {reviewCard.description}
+                            </p>
+
+                            <div className="pt-2 flex flex-wrap gap-2 text-[11px] font-bold">
+                              {reviewCard.phase === 1 ? (
+                                <>
+                                  <span className="px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
+                                    {offersCount} / {totalStudents} Offer Letters
+                                  </span>
+                                  <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">
+                                    {r1GradedCount} / {totalStudents} Review 1 Graded
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <span className="px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
+                                    {r2GradedCount} / {totalStudents} Review 2 Graded
+                                  </span>
+                                  <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">
+                                    {reportsVerifiedCount} / {reportsSubmittedCount} Reports Verified
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="mt-6 pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm">
+                            <span>{reviewCard.cta}</span>
+                            <div className="w-9 h-9 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+                              <ChevronRight className="w-4 h-4" />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {/* Top Bar: Back to Review 1 / 2 Cards + Phase & Sem Switcher */}
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setInternshipReviewPhase(null)}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#FF5F38] hover:text-white text-[#111827] text-xs font-extrabold border border-[#EADBD0] hover:border-[#FF5F38] transition-all cursor-pointer group self-start shadow-2xs"
+                    >
+                      <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white transition-colors" />
+                      <span>Back to {internshipSem} Sem Reviews</span>
+                    </button>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-[#EADBD0] shadow-2xs">
+                        {[
+                          { phase: 1, label: '📝 Review 1 (50M)' },
+                          { phase: 2, label: '🎓 Review 2 (50M)' },
+                        ].map(tab => (
+                          <button
+                            key={tab.phase}
+                            type="button"
+                            onClick={() => setInternshipReviewPhase(tab.phase)}
+                            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                              internshipReviewPhase === tab.phase
+                                ? 'bg-[#FF5F38] text-white shadow-sm'
+                                : 'text-slate-600 hover:bg-[#FAF2EC]'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-[#EADBD0] shadow-2xs">
+                        {['7th', '8th'].map(sKey => (
+                          <button
+                            key={sKey}
+                            type="button"
+                            onClick={() => setInternshipSem(sKey)}
+                            className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                              internshipSem === sKey
+                                ? 'bg-[#0B2E26] text-white shadow-sm'
+                                : 'text-slate-600 hover:bg-[#FAF2EC]'
+                            }`}
+                          >
+                            {sKey} Sem
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Header + Filters */}
                   <div className="bg-white border border-[#EADBD0] rounded-3xl p-6 shadow-sm space-y-5">
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#EADBD0] pb-4">
                       <div>
                         <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#FF5F38]">
-                          {internshipSem} Semester • Individual Student Evaluations
+                          {internshipSem} Semester • Review {internshipReviewPhase} Evaluation ({internshipReviewPhase === 1 ? 'CIA · 50 Marks' : 'ESE · 50 Marks & Final Report'})
                         </span>
                         <h3 className="text-lg font-black text-[#111827] mt-0.5">
-                          Students From Your Assigned Teams ({mentorInternshipTeams.length} / {MAX_MENTOR_TEAMS} Teams)
+                          {internshipReviewPhase === 1
+                            ? `Review 1 — Offer Verification & Scope (${mentorInternshipStudents.length} Students)`
+                            : `Review 2 — Technical Viva & Final Report (${mentorInternshipStudents.length} Students)`}
                         </h3>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Every member across your mentored teams is evaluated individually for Review 1, Review 2, and Final Internship Report.
+                          {internshipReviewPhase === 1
+                            ? `Click any student across your ${mentorInternshipTeams.length} mentored teams to inspect their Offer Letter and enter Review 1 (CIA) marks.`
+                            : `Click any student across your ${mentorInternshipTeams.length} mentored teams to enter Review 2 (ESE) marks and verify their Final Internship Project Report.`}
                         </p>
                       </div>
 
@@ -2033,18 +2247,29 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       </div>
                     </div>
 
-                    {/* Individual Student Internship Table */}
+                    {/* Individual Student Internship Table (Focused by Review 1 or Review 2) */}
                     <div className="overflow-hidden rounded-2xl border border-[#EADBD0] bg-white shadow-2xs">
                       <table className="w-full table-fixed text-left text-xs text-[#111827] border-collapse">
                         <thead>
-                          <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
-                            <th className="py-3 px-4 w-[22%]">Student &amp; USN</th>
-                            <th className="py-3 px-3 w-[15%]">Team ID</th>
-                            <th className="py-3 px-3 w-[22%]">Company &amp; Offer Letter</th>
-                            <th className="py-3 px-3 w-[13%]">Review 1 (50M)</th>
-                            <th className="py-3 px-3 w-[13%]">Review 2 (50M)</th>
-                            <th className="py-3 px-4 w-[15%] text-right">Report &amp; Action</th>
-                          </tr>
+                          {internshipReviewPhase === 1 ? (
+                            <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
+                              <th className="py-3 px-4 w-[22%]">Student &amp; USN</th>
+                              <th className="py-3 px-3 w-[15%]">Team ID</th>
+                              <th className="py-3 px-3 w-[25%]">Company &amp; Offer Letter</th>
+                              <th className="py-3 px-3 w-[15%]">Student R1 Notes</th>
+                              <th className="py-3 px-3 w-[11%]">Review 1 (50M)</th>
+                              <th className="py-3 px-4 w-[12%] text-right">Action</th>
+                            </tr>
+                          ) : (
+                            <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
+                              <th className="py-3 px-4 w-[22%]">Student &amp; USN</th>
+                              <th className="py-3 px-3 w-[15%]">Team ID</th>
+                              <th className="py-3 px-3 w-[20%]">Company &amp; R1 Score</th>
+                              <th className="py-3 px-3 w-[19%]">Final Project Report</th>
+                              <th className="py-3 px-3 w-[12%]">Review 2 (50M)</th>
+                              <th className="py-3 px-4 w-[12%] text-right">Action</th>
+                            </tr>
+                          )}
                         </thead>
                         <tbody className="divide-y divide-[#EADBD0]/60">
                           {(() => {
@@ -2076,7 +2301,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                               return (
                                 <tr
                                   key={student.key}
-                                  onClick={() => openInternshipEvalModal(student, internshipSem)}
+                                  onClick={() => openInternshipEvalModal(student, internshipSem, internshipReviewPhase)}
                                   className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
                                 >
                                   <td className="py-3.5 px-4 align-top">
@@ -2100,79 +2325,124 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                     </div>
                                   </td>
 
-                                  <td className="py-3.5 px-3 align-top">
-                                    {semData?.companyName ? (
-                                      <div className="font-bold text-[#111827] text-xs truncate" title={semData.companyName}>
-                                        {semData.companyName}
-                                      </div>
-                                    ) : (
-                                      <div className="text-slate-400 italic text-xs">Company not submitted</div>
-                                    )}
-                                    {semData?.offerLetter ? (
-                                      <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-full truncate">
-                                        ✓ {semData.offerLetter.name}
-                                      </span>
-                                    ) : (
-                                      <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                        Offer Pending
-                                      </span>
-                                    )}
-                                  </td>
+                                  {internshipReviewPhase === 1 ? (
+                                    <>
+                                      <td className="py-3.5 px-3 align-top">
+                                        {semData?.companyName ? (
+                                          <div className="font-bold text-[#111827] text-xs truncate" title={semData.companyName}>
+                                            {semData.companyName}
+                                          </div>
+                                        ) : (
+                                          <div className="text-slate-400 italic text-xs">Company not submitted</div>
+                                        )}
+                                        {semData?.offerLetter ? (
+                                          <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-full truncate">
+                                            ✓ {semData.offerLetter.name}
+                                          </span>
+                                        ) : (
+                                          <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                            Offer Pending
+                                          </span>
+                                        )}
+                                      </td>
 
-                                  <td className="py-3.5 px-3 align-top">
-                                    {semData?.review1Total !== null && semData?.review1Total !== undefined ? (
-                                      <div>
-                                        <span className="font-mono font-black text-emerald-700 text-xs">
-                                          {semData.review1Total} / 50
-                                        </span>
-                                        <div className="text-[10px] font-bold text-emerald-600">✓ Graded</div>
-                                      </div>
-                                    ) : semData?.review1Completed ? (
-                                      <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                        Submitted • Grade
-                                      </span>
-                                    ) : (
-                                      <span className="text-[11px] text-slate-400 font-semibold">Pending</span>
-                                    )}
-                                  </td>
+                                      <td className="py-3.5 px-3 align-top">
+                                        {semData?.review1Notes ? (
+                                          <p className="text-[11px] text-slate-600 line-clamp-2" title={semData.review1Notes}>
+                                            {semData.review1Notes}
+                                          </p>
+                                        ) : (
+                                          <span className="text-[11px] text-slate-400 italic">No notes added</span>
+                                        )}
+                                      </td>
 
-                                  <td className="py-3.5 px-3 align-top">
-                                    {semData?.review2Total !== null && semData?.review2Total !== undefined ? (
-                                      <div>
-                                        <span className="font-mono font-black text-emerald-700 text-xs">
-                                          {semData.review2Total} / 50
-                                        </span>
-                                        <div className="text-[10px] font-bold text-emerald-600">✓ Graded</div>
-                                      </div>
-                                    ) : semData?.review2Completed ? (
-                                      <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                        Submitted • Grade
-                                      </span>
-                                    ) : (
-                                      <span className="text-[11px] text-slate-400 font-semibold">Pending</span>
-                                    )}
-                                  </td>
+                                      <td className="py-3.5 px-3 align-top">
+                                        {semData?.review1Total !== null && semData?.review1Total !== undefined ? (
+                                          <div>
+                                            <span className="font-mono font-black text-emerald-700 text-xs">
+                                              {semData.review1Total} / 50
+                                            </span>
+                                            <div className="text-[10px] font-bold text-emerald-600">✓ Graded</div>
+                                          </div>
+                                        ) : semData?.review1Completed ? (
+                                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                            Submitted • Grade
+                                          </span>
+                                        ) : (
+                                          <span className="text-[11px] text-slate-400 font-semibold">Pending</span>
+                                        )}
+                                      </td>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <td className="py-3.5 px-3 align-top">
+                                        <div className="font-bold text-[#111827] text-xs truncate">
+                                          {semData?.companyName || 'Company not submitted'}
+                                        </div>
+                                        <div className="mt-1">
+                                          {semData?.review1Total !== null && semData?.review1Total !== undefined ? (
+                                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                              R1: {semData.review1Total} / 50
+                                            </span>
+                                          ) : (
+                                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">
+                                              R1 Pending
+                                            </span>
+                                          )}
+                                        </div>
+                                      </td>
+
+                                      <td className="py-3.5 px-3 align-top">
+                                        {semData?.finalReportVerified ? (
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            ✓ Report Verified
+                                          </span>
+                                        ) : semData?.finalReportSubmitted ? (
+                                          <div>
+                                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                              Report Ready
+                                            </span>
+                                            {semData?.reportTitle && (
+                                              <div className="text-[10px] text-slate-500 truncate mt-0.5" title={semData.reportTitle}>
+                                                {semData.reportTitle}
+                                              </div>
+                                            )}
+                                          </div>
+                                        ) : (
+                                          <span className="text-[11px] text-slate-400 font-semibold">Report Pending</span>
+                                        )}
+                                      </td>
+
+                                      <td className="py-3.5 px-3 align-top">
+                                        {semData?.review2Total !== null && semData?.review2Total !== undefined ? (
+                                          <div>
+                                            <span className="font-mono font-black text-emerald-700 text-xs">
+                                              {semData.review2Total} / 50
+                                            </span>
+                                            <div className="text-[10px] font-bold text-emerald-600">✓ Graded</div>
+                                          </div>
+                                        ) : semData?.review2Completed ? (
+                                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                            Submitted • Grade
+                                          </span>
+                                        ) : (
+                                          <span className="text-[11px] text-slate-400 font-semibold">Pending</span>
+                                        )}
+                                      </td>
+                                    </>
+                                  )}
 
                                   <td className="py-3.5 px-4 align-top text-right">
-                                    <div className="flex flex-col items-end gap-1.5">
-                                      <button
-                                        type="button"
-                                        onClick={e => {
-                                          e.stopPropagation();
-                                          openInternshipEvalModal(student, internshipSem);
-                                        }}
-                                        className="px-3 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-[11px] font-bold rounded-xl shadow-2xs transition cursor-pointer whitespace-nowrap"
-                                      >
-                                        Evaluate →
-                                      </button>
-                                      <span className="text-[10px] font-bold text-slate-500">
-                                        {semData?.finalReportVerified
-                                          ? '✓ Report Verified'
-                                          : semData?.finalReportSubmitted
-                                          ? 'Report Ready'
-                                          : 'Report Pending'}
-                                      </span>
-                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={e => {
+                                        e.stopPropagation();
+                                        openInternshipEvalModal(student, internshipSem, internshipReviewPhase);
+                                      }}
+                                      className="px-3 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-[11px] font-bold rounded-xl shadow-2xs transition cursor-pointer whitespace-nowrap"
+                                    >
+                                      Review {internshipReviewPhase} →
+                                    </button>
                                   </td>
                                 </tr>
                               );
@@ -3261,7 +3531,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
       {/* MODAL: EVALUATE INDIVIDUAL STUDENT INTERNSHIP */}
       {evaluatingInternship && (() => {
-        const { student, sem } = evaluatingInternship;
+        const { student, sem, phase } = evaluatingInternship;
+        const activePhase = phase || null;
         const semData = student.store[sem];
         const r1Total =
           (Number(r1EvalForm.scope) || 0) +
@@ -3276,30 +3547,59 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
             <div className="bg-white rounded-[28px] shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-[#EADBD0] animate-fadeIn">
               {/* Modal Header */}
-              <div className="sticky top-0 z-10 bg-[#FAF2EC] px-6 py-5 flex items-center justify-between border-b border-[#EADBD0]">
+              <div className="sticky top-0 z-10 bg-[#FAF2EC] px-6 py-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#EADBD0]">
                 <div>
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#FF5F38]/15 text-[#FF5F38]">
                       {sem} Semester Internship
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white border border-[#EADBD0] text-[#111827]">
                       {student.formattedTeamId}
                     </span>
+                    {activePhase && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#0B2E26] text-white">
+                        Review {activePhase} ({activePhase === 1 ? 'CIA' : 'ESE'})
+                      </span>
+                    )}
                   </div>
                   <h3 className="text-lg font-black text-[#111827]">
-                    {semData?.studentName || student.name} — Internship Evaluation
+                    {semData?.studentName || student.name} — {activePhase === 1 ? 'Review 1 Evaluation' : activePhase === 2 ? 'Review 2 & Final Report' : 'Internship Evaluation'}
                   </h3>
                   <p className="text-xs text-slate-500 font-medium">
                     {semData?.registerNo || student.regNo} • {student.email}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setEvaluatingInternship(null)}
-                  className="bg-white hover:bg-slate-100 p-2 rounded-2xl border border-[#EADBD0] text-slate-500 transition cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <div className="hidden sm:flex items-center gap-1 bg-white p-1 rounded-xl border border-[#EADBD0]">
+                    {[
+                      { p: 1, label: 'Review 1' },
+                      { p: 2, label: 'Review 2' },
+                      { p: null, label: 'All' },
+                    ].map(opt => (
+                      <button
+                        key={String(opt.p)}
+                        type="button"
+                        onClick={() =>
+                          setEvaluatingInternship(prev => (prev ? { ...prev, phase: opt.p } : prev))
+                        }
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                          activePhase === opt.p
+                            ? 'bg-[#FF5F38] text-white'
+                            : 'text-slate-600 hover:bg-[#FAF2EC]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEvaluatingInternship(null)}
+                    className="bg-white hover:bg-slate-100 p-2 rounded-2xl border border-[#EADBD0] text-slate-500 transition cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
 
               <div className="p-6 space-y-6">
@@ -3352,8 +3652,9 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                 </div>
 
                 {/* Review 1 & Review 2 Evaluation Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className={`grid grid-cols-1 ${activePhase ? '' : 'md:grid-cols-2'} gap-6`}>
                   {/* Review 1 (CIA - 50 Marks) */}
+                  {(activePhase === null || activePhase === 1) && (
                   <div className="rounded-2xl border border-[#EADBD0] bg-white overflow-hidden flex flex-col">
                     <div className="px-5 py-4 bg-[#FFF8F4] border-b border-[#FADCC7] flex items-center justify-between">
                       <div>
@@ -3414,8 +3715,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       </button>
                     </div>
                   </div>
+                  )}
 
                   {/* Review 2 (ESE - 50 Marks) */}
+                  {(activePhase === null || activePhase === 2) && (
                   <div className="rounded-2xl border border-[#EADBD0] bg-white overflow-hidden flex flex-col">
                     <div className="px-5 py-4 bg-[#FFF8F4] border-b border-[#FADCC7] flex items-center justify-between">
                       <div>
@@ -3476,9 +3779,11 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       </button>
                     </div>
                   </div>
+                  )}
                 </div>
 
                 {/* Final Phase: Internship Project Report Verification */}
+                {(activePhase === null || activePhase === 2) && (
                 <div className="p-5 rounded-2xl border border-[#EADBD0] bg-[#FAF2EC]/60 space-y-3 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -3528,6 +3833,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     </p>
                   )}
                 </div>
+                )}
               </div>
             </div>
           </div>
