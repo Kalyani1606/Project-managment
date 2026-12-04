@@ -19,6 +19,7 @@ import {
   ClipboardCheck,
   Layers,
   Search,
+  Briefcase,
 } from "lucide-react";
 import { NotificationDrawer } from "@/components/common/NotificationDrawer";
 import { AppProvider } from "@/context/AppContext";
@@ -89,11 +90,12 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
   const navItems = [
     { key: "dashboard", label: "Dashboard", icon: Home, href: "/reviewer?tab=dashboard" },
     { key: "evaluate", label: "Evaluate Projects", icon: Star, href: "/reviewer?tab=evaluate" },
+    { key: "internships", label: "Evaluate Internships", icon: Briefcase, href: "/reviewer?tab=internships" },
     { key: "profile", label: "My Profile", icon: User, href: "/reviewer?tab=profile" },
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-sans selection:bg-[#FF5F38] selection:text-white flex">
+    <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-serif selection:bg-[#FF5F38] selection:text-white flex">
       {/* LEFT SIDEBAR (Desktop) */}
       <aside className="w-64 xl:w-72 bg-[#FAF2EC] border-r border-[#EADBD0] hidden lg:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30">
         <div className="p-6 lg:p-7">
@@ -115,7 +117,6 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.key}
                 href={item.href}
-                onClick={() => setActiveTab(item.key)}
                 className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
                   isActive
                     ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
@@ -204,7 +205,6 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
                    <Link
                      href="/reviewer?tab=profile"
                      onClick={() => {
-                       setActiveTab("profile");
                        setProfileDropdownOpen(false);
                      }}
                      className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#111827] hover:bg-[#FAF2EC] hover:text-[#FF5F38] transition cursor-pointer"
@@ -247,7 +247,6 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
                     key={item.key}
                     href={item.href}
                     onClick={() => {
-                      setActiveTab(item.key);
                       setMobileMenuOpen(false);
                     }}
                     className={`flex items-center gap-3 px-4 py-4 rounded-3xl text-base font-bold transition ${
