@@ -370,6 +370,53 @@ const INITIAL_INTERNSHIP_DOUBTS = [
   },
 ];
 
+/** Student-Portal-style selection card used across Internship Coordinator tabs. */
+function InternshipPortalCard({
+  badgeNumber,
+  numberBadgeClass,
+  glowClass,
+  emoji,
+  title,
+  subtitle,
+  description,
+  ctaLabel,
+  ctaClass = "",
+  onClick,
+}) {
+  return (
+    <div
+      onClick={onClick}
+      className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
+    >
+      <div className={`absolute top-7 left-7 px-3.5 py-1.5 font-black text-sm sm:text-base rounded-xl ${numberBadgeClass}`}>
+        {badgeNumber}
+      </div>
+
+      <div className="flex justify-center mt-10 mb-8 relative">
+        <div className={`absolute inset-0 ${glowClass} blur-xl rounded-full`} />
+        <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
+          {emoji}
+        </span>
+      </div>
+
+      <div className="flex-1 space-y-2.5">
+        <h3 className="text-xl sm:text-2xl font-black text-[#111827]">{title}</h3>
+        <p className="text-sm sm:text-base font-bold text-slate-500">{subtitle}</p>
+        <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[72px]">{description}</p>
+      </div>
+
+      <div
+        className={`mt-7 pt-5 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] ${ctaClass}`}
+      >
+        <span>{ctaLabel}</span>
+        <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+          <ChevronRight className="w-5 h-5" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * @param {{ initialTab?: string }} [props]
  */
@@ -471,10 +518,6 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
       return { ...merged, ...ov };
     });
   }, [internshipSyncTick, internOverrides]);
-
-  // Derived Cohort Statistics
-  const sem7Interns = useMemo(() => internshipRecords.filter((r) => r.semester === "7th"), [internshipRecords]);
-  const sem8Interns = useMemo(() => internshipRecords.filter((r) => r.semester === "8th"), [internshipRecords]);
 
   // Section 2: Interns Directory Search & Filters
   const [studentSearch, setStudentSearch] = useState("");
@@ -882,22 +925,24 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
       semKey: "7th",
       name: "7th Semester Internships",
       shortName: "7th Sem",
-      badge: "Pre-Final Industry Track",
       subtitle: "Offer Verification, Onboarding & 2 Reviews",
       focus: "Review 1 (CIA - 50M) & Review 2 (ESE - 50M) Internship Rubrics",
       icon: "💼",
-      badgeColor: "bg-blue-100 text-blue-800 border-blue-200",
+      numberBadgeClass: "bg-[#FF5F38]/10 text-[#FF5F38]",
+      glowClass: "bg-yellow-400/20",
+      ctaClass: "",
     },
     {
       id: "8th Semester",
       semKey: "8th",
       name: "8th Semester Internships",
       shortName: "8th Sem",
-      badge: "Final Semester Placement",
       subtitle: "Full-Time Corporate Internship & Report Defense",
       focus: "Industry Deliverables, Appraisal Feedback & Final Internship Report Viva",
       icon: "🏢",
-      badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
+      numberBadgeClass: "bg-slate-100 text-slate-600",
+      glowClass: "bg-slate-400/10",
+      ctaClass: "opacity-90 hover:opacity-100",
     },
   ];
 
@@ -1153,179 +1198,43 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
 
           {/* 2 Internship Management Cards (7th Sem & 8th Sem) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-            {/* Card 01: 7th Semester Internships */}
-            <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-lg rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden transition-all duration-300 hover:-translate-y-1 group">
-              <div className="absolute top-6 left-6 px-3 py-1 bg-[#FF5F38]/10 text-[#FF5F38] font-black text-sm rounded-lg">
-                01
-              </div>
-              <div className="absolute top-6 right-6">
-                <span className="px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-[11px] font-extrabold font-mono">
-                  Phase 1 Track
-                </span>
-              </div>
-
-              <div>
-                <div className="flex justify-center mt-8 mb-6 relative">
-                  <div className="absolute inset-0 bg-yellow-400/20 blur-xl rounded-full" />
-                  <span className="text-[80px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
-                    💼
-                  </span>
-                </div>
-
-                <div className="space-y-1">
-                  <h3 className="text-xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
-                    7th Semester Internships
-                  </h3>
-                  <p className="text-sm font-bold text-slate-500">
-                    Industry Onboarding &amp; Offer Verification
-                  </p>
-                  <p className="text-xs text-slate-500 leading-relaxed min-h-[40px]">
-                    Company details, offer letter verification, Review 1 (CIA - 50M) and Review 2 (ESE - 50M) tracking.
-                  </p>
-                </div>
-
-                <div className="p-3.5 bg-[#FAF2EC] border border-[#EADBD0]/60 rounded-2xl space-y-2 text-xs my-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">Interns Enrolled:</span>
-                    <span className="font-extrabold text-[#111827] font-mono">{sem7Interns.length} Students</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">Offer Letters Uploaded:</span>
-                    <span className="font-extrabold text-emerald-600">
-                      {sem7Interns.filter((s) => s.offerLetter).length} / {sem7Interns.length} Uploaded
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">Review 1 Completed:</span>
-                    <span className="font-extrabold text-indigo-600">
-                      {sem7Interns.filter((s) => s.review1Completed).length} / {sem7Interns.length} Evaluated
-                    </span>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-xs font-bold mb-1.5">
-                    <span className="text-slate-600">Cohort Progress</span>
-                    <span className="text-emerald-600 font-mono">
-                      {Math.round(
-                        (sem7Interns.filter((s) => s.review1Completed).length / Math.max(1, sem7Interns.length)) * 100
-                      )}
-                      % Completed
-                    </span>
-                  </div>
-                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                    <div
-                      className="bg-[#0D7A5F] h-full rounded-full transition-all"
-                      style={{
-                        width: `${Math.round(
-                          (sem7Interns.filter((s) => s.review1Completed).length / Math.max(1, sem7Interns.length)) * 100
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <button
+            {[
+              {
+                semKey: "7th",
+                badgeNumber: "01",
+                numberBadgeClass: "bg-[#FF5F38]/10 text-[#FF5F38]",
+                glowClass: "bg-yellow-400/20",
+                emoji: "💼",
+                title: "7th Semester Internships",
+                subtitle: "Industry Onboarding & Offer Verification",
+                description:
+                  "Company details, offer letter verification, Review 1 (CIA - 50M) and Review 2 (ESE - 50M) tracking.",
+                ctaLabel: "View 7th Sem Interns",
+                ctaClass: "",
+              },
+              {
+                semKey: "8th",
+                badgeNumber: "02",
+                numberBadgeClass: "bg-slate-100 text-slate-600",
+                glowClass: "bg-slate-400/10",
+                emoji: "🏢",
+                title: "8th Semester Internships",
+                subtitle: "Full-Time Corporate Track & Final Viva",
+                description:
+                  "Final semester industry placements, 2-phase viva evaluation, industry mentor appraisal & final report.",
+                ctaLabel: "View 8th Sem Interns",
+                ctaClass: "opacity-90 hover:opacity-100",
+              },
+            ].map((card) => (
+              <InternshipPortalCard
+                key={card.semKey}
+                {...card}
                 onClick={() => {
-                  setSelectedSemFilter("7th");
+                  setSelectedSemFilter(card.semKey);
                   handleTabChange("students");
                 }}
-                className="mt-6 flex items-center justify-between text-[#FF5F38] font-bold text-sm hover:text-[#E54D26] group/btn cursor-pointer"
-              >
-                <span>View 7th Sem Interns</span>
-                <div className="w-8 h-8 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover/btn:bg-[#FF5F38] group-hover/btn:text-white transition-colors">
-                  <ChevronRight className="w-4 h-4" />
-                </div>
-              </button>
-            </div>
-
-            {/* Card 02: 8th Semester Internships */}
-            <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-lg rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden transition-all duration-300 hover:-translate-y-1 group">
-              <div className="absolute top-6 left-6 px-3 py-1 bg-slate-100 text-slate-600 font-black text-sm rounded-lg">
-                02
-              </div>
-              <div className="absolute top-6 right-6">
-                <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[11px] font-extrabold font-mono">
-                  Final Phase
-                </span>
-              </div>
-
-              <div>
-                <div className="flex justify-center mt-8 mb-6 relative">
-                  <div className="absolute inset-0 bg-slate-400/10 blur-xl rounded-full" />
-                  <span className="text-[80px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
-                    🏢
-                  </span>
-                </div>
-
-                <div className="space-y-1">
-                  <h3 className="text-xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
-                    8th Semester Internships
-                  </h3>
-                  <p className="text-sm font-bold text-slate-500">
-                    Full-Time Corporate Track &amp; Final Viva
-                  </p>
-                  <p className="text-xs text-slate-500 leading-relaxed min-h-[40px]">
-                    Final semester industry placements, 2-phase viva evaluation, industry mentor appraisal &amp; final report.
-                  </p>
-                </div>
-
-                <div className="p-3.5 bg-[#FAF2EC] border border-[#EADBD0]/60 rounded-2xl space-y-2 text-xs my-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">Interns Enrolled:</span>
-                    <span className="font-extrabold text-[#111827] font-mono">{sem8Interns.length} Students</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">2 Reviews Completed:</span>
-                    <span className="font-extrabold text-emerald-600">
-                      {sem8Interns.filter((s) => s.review1Completed && s.review2Completed).length} / {sem8Interns.length} Done
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">Final Reports Submitted:</span>
-                    <span className="font-extrabold text-indigo-600">
-                      {sem8Interns.filter((s) => s.finalReportSubmitted).length} / {sem8Interns.length} Submitted
-                    </span>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-xs font-bold mb-1.5">
-                    <span className="text-slate-600">Cohort Progress</span>
-                    <span className="text-blue-600 font-mono">
-                      {Math.round(
-                        (sem8Interns.filter((s) => s.review2Completed).length / Math.max(1, sem8Interns.length)) * 100
-                      )}
-                      % Completed
-                    </span>
-                  </div>
-                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                    <div
-                      className="bg-blue-600 h-full rounded-full transition-all"
-                      style={{
-                        width: `${Math.round(
-                          (sem8Interns.filter((s) => s.review2Completed).length / Math.max(1, sem8Interns.length)) * 100
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <button
-                onClick={() => {
-                  setSelectedSemFilter("8th");
-                  handleTabChange("students");
-                }}
-                className="mt-6 flex items-center justify-between text-[#FF5F38] font-bold text-sm hover:text-[#E54D26] group/btn cursor-pointer opacity-85 hover:opacity-100"
-              >
-                <span>View 8th Sem Interns</span>
-                <div className="w-8 h-8 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover/btn:bg-[#FF5F38] group-hover/btn:text-white transition-colors">
-                  <ChevronRight className="w-4 h-4" />
-                </div>
-              </button>
-            </div>
+              />
+            ))}
           </div>
         </div>
       )}
@@ -1997,14 +1906,14 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
             </div>
 
             <div className="border border-[#EADBD0] rounded-2xl bg-white shadow-2xs overflow-x-auto">
-              <table className="w-full table-fixed text-left text-xs border-collapse min-w-[780px]">
+              <table className="w-full table-fixed text-left text-xs border-collapse min-w-[840px]">
                 <thead>
                   <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-mono font-extrabold text-[#111827] uppercase tracking-wider">
-                    <th className="py-3 px-4 w-[34%]">Notice &amp; Subject</th>
-                    <th className="py-3 px-3 w-[18%]">Target Audience</th>
-                    <th className="py-3 px-3 w-[18%]">Delivery Channels</th>
+                    <th className="py-3 px-4 w-[30%]">Notice &amp; Subject</th>
+                    <th className="py-3 px-3 w-[17%]">Target Audience</th>
+                    <th className="py-3 px-3 w-[17%]">Delivery Channels</th>
                     <th className="py-3 px-3 w-[16%]">Broadcast Date</th>
-                    <th className="py-3 px-4 w-[14%] text-right">Status &amp; Action</th>
+                    <th className="py-3 px-4 w-[20%] text-right">Status &amp; Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EADBD0]/60">
@@ -2013,7 +1922,7 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
                       <td className="py-3 px-4">
                         <div className="font-extrabold text-[#111827] text-xs flex items-center gap-1.5 truncate">
                           <Megaphone className="w-3.5 h-3.5 text-[#FF5F38] shrink-0" />
-                          <span className="truncate">{item.title.replace(/^[📢📅📋]\s*/, "")}</span>
+                          <span className="truncate">{item.title.replace(/^[📢📅📋]\s*/u, "")}</span>
                         </div>
                         <p className="text-[11px] text-slate-500 truncate mt-0.5">{item.message}</p>
                         {item.files && item.files.length > 0 && (
@@ -2048,18 +1957,26 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
                           </span>
                         </div>
                       </td>
-                      <td className="py-3 px-3 font-mono text-[11px] text-slate-600">{item.sentAt}</td>
-                      <td className="py-3 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">
-                            ✓ {item.status}
+                      <td className="py-3 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <Clock className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span>{item.sentAt}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
+                          <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                            <Check className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
+                            <span>{item.status || "Delivered"}</span>
                           </span>
                           <button
                             type="button"
                             onClick={() => setSelectedAnnouncementModal(item)}
-                            className="px-2.5 py-1 bg-white border border-[#EADBD0] hover:border-[#FF5F38] text-slate-700 hover:text-[#FF5F38] rounded-lg text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1"
+                            className="px-2.5 py-1 bg-white hover:bg-[#FAF2EC] border border-[#EADBD0] hover:border-[#FF5F38] text-slate-700 hover:text-[#FF5F38] rounded-lg text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0 shadow-2xs"
+                            title="View full notice details"
                           >
-                            <Eye className="w-3 h-3 text-[#FF5F38]" /> View
+                            <Eye className="w-3 h-3 text-[#FF5F38] shrink-0" />
+                            <span>View</span>
                           </button>
                         </div>
                       </td>
@@ -2280,56 +2197,21 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-              {INTERNSHIP_MARKS_SEMESTERS.map((sem, idx) => {
-                const count = internshipRecords.filter((r) => r.semester === sem.semKey).length;
-                return (
-                  <div
-                    key={sem.id}
-                    onClick={() => handleOpenMarksSem(sem.id)}
-                    className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
-                  >
-                    <div
-                      className={`absolute top-7 left-7 px-3.5 py-1.5 font-black text-sm sm:text-base rounded-xl ${
-                        idx === 0 ? "bg-[#FF5F38]/10 text-[#FF5F38]" : "bg-slate-100 text-slate-600"
-                      }`}
-                    >
-                      0{idx + 1}
-                    </div>
-                    <div className="absolute top-7 right-7">
-                      <span className={`text-[11px] font-extrabold px-3 py-1 rounded-full border ${sem.badgeColor}`}>
-                        {sem.badge}
-                      </span>
-                    </div>
-
-                    <div className="flex justify-center mt-10 mb-8 relative">
-                      <div className="absolute inset-0 bg-[#FF5F38]/10 blur-xl rounded-full" />
-                      <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
-                        {sem.icon}
-                      </span>
-                    </div>
-
-                    <div className="flex-1 space-y-2.5">
-                      <h3 className="text-xl sm:text-2xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
-                        {sem.name}
-                      </h3>
-                      <p className="text-sm sm:text-base font-bold text-slate-500">{sem.subtitle}</p>
-                      <p className="text-sm text-slate-600 leading-relaxed min-h-[44px]">{sem.focus}</p>
-                      <div className="flex items-center gap-2 pt-1 text-xs font-semibold text-slate-500">
-                        <span className="font-bold text-[#111827] font-mono">{count} Active Interns</span>
-                        <span>•</span>
-                        <span className="text-emerald-700 font-bold">Review 1 &amp; 2 (100M Total)</span>
-                      </div>
-                    </div>
-
-                    <div className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base">
-                      <span>Open {sem.shortName} Internship Marks</span>
-                      <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
-                        <ChevronRight className="w-5 h-5" />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+              {INTERNSHIP_MARKS_SEMESTERS.map((sem, idx) => (
+                <InternshipPortalCard
+                  key={sem.id}
+                  badgeNumber={`0${idx + 1}`}
+                  numberBadgeClass={sem.numberBadgeClass}
+                  glowClass={sem.glowClass}
+                  emoji={sem.icon}
+                  title={sem.name}
+                  subtitle={sem.subtitle}
+                  description={sem.focus}
+                  ctaLabel={`Open ${sem.shortName} Internship Marks`}
+                  ctaClass={sem.ctaClass}
+                  onClick={() => handleOpenMarksSem(sem.id)}
+                />
+              ))}
             </div>
           </div>
         ) : (
@@ -3165,27 +3047,105 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
       {/* MODAL: VIEW ANNOUNCEMENT */}
       {selectedAnnouncementModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#EADBD0] rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-white border border-[#EADBD0] rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
+            {/* Header */}
             <div className="flex items-start justify-between border-b border-[#EADBD0] pb-3">
-              <div>
-                <span className="text-[10px] font-mono text-[#FF5F38] font-bold">{selectedAnnouncementModal.id}</span>
-                <h3 className="text-base font-black text-[#111827]">
-                  {selectedAnnouncementModal.title.replace(/^[📢📅📋]\s*/, "")}
+              <div className="min-w-0 pr-3">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-extrabold uppercase bg-orange-100 text-[#FF5F38] border border-orange-200">
+                    Official Broadcast
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-400">{selectedAnnouncementModal.id}</span>
+                </div>
+                <h3 className="text-base font-black text-[#111827] mt-1 leading-snug">
+                  {selectedAnnouncementModal.title.replace(/^[📢📅📋]\s*/u, "")}
                 </h3>
               </div>
-              <button onClick={() => setSelectedAnnouncementModal(null)} className="text-slate-400 font-bold text-xs cursor-pointer">
+              <button
+                type="button"
+                onClick={() => setSelectedAnnouncementModal(null)}
+                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs transition cursor-pointer shrink-0"
+              >
                 ✕
               </button>
             </div>
-            <div className="p-4 rounded-2xl bg-[#FAF2EC]/60 border border-[#EADBD0] text-xs text-slate-800 whitespace-pre-wrap">
-              {selectedAnnouncementModal.message}
+
+            {/* Meta Chips */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div className="p-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0]">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Target Audience</div>
+                <div className="font-extrabold text-[#111827] mt-0.5">{selectedAnnouncementModal.recipients}</div>
+              </div>
+              <div className="p-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0]">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Broadcast Sent</div>
+                <div className="font-mono text-slate-700 mt-0.5 text-[11px]">{selectedAnnouncementModal.sentAt}</div>
+              </div>
             </div>
-            <div className="flex justify-end">
+
+            {/* Delivery Stats Strip */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold">
+                <BellRing className="w-3.5 h-3.5 text-emerald-600" />
+                In-App Notification: {selectedAnnouncementModal.inAppCount ?? 0} Delivered
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-800 border border-blue-200 rounded-xl text-xs font-bold">
+                <Mail className="w-3.5 h-3.5 text-blue-600" />
+                Gmail / Email: {selectedAnnouncementModal.emailCount ?? 0} Dispatched
+              </span>
+            </div>
+
+            {/* Message Content */}
+            <div>
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                Official Notice Text
+              </div>
+              <div className="p-4 rounded-2xl bg-[#FAF2EC]/50 border border-[#EADBD0] text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-normal">
+                {selectedAnnouncementModal.message}
+              </div>
+            </div>
+
+            {/* Attached Documents */}
+            {selectedAnnouncementModal.files && selectedAnnouncementModal.files.length > 0 && (
+              <div>
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                  <Paperclip className="w-3 h-3 text-[#FF5F38]" /> Attached Documents ({selectedAnnouncementModal.files.length})
+                </div>
+                <div className="space-y-1.5">
+                  {selectedAnnouncementModal.files.map((f, fIdx) => (
+                    <div
+                      key={fIdx}
+                      className="flex items-center justify-between p-2.5 rounded-xl border border-[#EADBD0] bg-white hover:border-[#FF5F38]/60 transition"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <FileText className="w-4 h-4 text-[#FF5F38] shrink-0" />
+                        <span className="font-bold text-[#111827] text-xs truncate max-w-[240px] sm:max-w-xs">
+                          {f.name}
+                        </span>
+                        {f.sizeFormatted && (
+                          <span className="text-[10px] text-slate-400 font-mono">({f.sizeFormatted})</span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => downloadFile(f)}
+                        className="px-3 py-1 bg-[#FAF2EC] hover:bg-[#FF5F38] text-slate-700 hover:text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs shrink-0"
+                      >
+                        <Download className="w-3 h-3" /> Download
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Footer */}
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EADBD0]">
               <button
+                type="button"
                 onClick={() => setSelectedAnnouncementModal(null)}
-                className="px-4 py-2 bg-slate-100 rounded-xl text-xs font-bold cursor-pointer"
+                className="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer"
               >
-                Close
+                Close Notice
               </button>
             </div>
           </div>

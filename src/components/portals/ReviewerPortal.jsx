@@ -127,6 +127,42 @@ function StatusBadge({ status }) {
   );
 }
 
+/** Student-Portal-style selection card used across Reviewer internship evaluation levels. */
+function InternshipEvaluationCard({ card, onSelect }) {
+  return (
+    <div
+      onClick={onSelect}
+      className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
+    >
+      <div className={`absolute top-7 left-7 px-3.5 py-1.5 font-black text-sm sm:text-base rounded-xl ${card.badgeStyle}`}>
+        {card.badgeNum}
+      </div>
+
+      <div className="flex justify-center mt-10 mb-8 relative">
+        <div className={`absolute inset-0 ${card.glowBg} blur-xl rounded-full`} />
+        <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
+          {card.emoji}
+        </span>
+      </div>
+
+      <div className="flex-1 space-y-2.5">
+        <h3 className="text-xl sm:text-2xl font-black text-[#111827]">{card.title}</h3>
+        <p className="text-sm sm:text-base font-bold text-slate-500">{card.subtitle}</p>
+        <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[72px]">{card.description}</p>
+      </div>
+
+      <div
+        className={`mt-7 pt-5 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] ${card.ctaClass || ""}`}
+      >
+        <span>{card.cta}</span>
+        <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+          <ChevronRight className="w-5 h-5" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function StatCard({ icon: Icon, label, value, subtext }) {
   return (
     <div className="bg-white rounded-2xl p-5 border border-[#EADBD0] shadow-xs hover:border-[#FF5F38]/50 transition-colors">
@@ -2426,73 +2462,32 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 subtitle: "Offer Verification, Review 1 & 2, Final Report",
                 description:
                   "Inspect student company details & offer letters, evaluate Review 1 (50M) & Review 2 (50M), and verify final internship project reports.",
+                cta: "Open 7th Sem Internship Evaluation",
+                ctaClass: "",
               },
               {
                 key: "8th",
                 badgeNum: "02",
                 badgeStyle: "bg-slate-100 text-slate-600",
-                glowBg: "bg-[#FF5F38]/10",
+                glowBg: "bg-slate-400/10",
                 emoji: "🏢",
                 title: "8th Semester Internships",
                 subtitle: "Final Semester Internship Assessment",
                 description:
                   "Evaluate individual 8th semester student internships across your assigned teams — 2 mandatory reviews (100 Marks) and final project report verification.",
+                cta: "Open 8th Sem Internship Evaluation",
+                ctaClass: "opacity-90 hover:opacity-100",
               },
-            ].map((card) => {
-              const offersCount = reviewerInternshipStudents.filter((s) => s.store[card.key]?.offerLetter).length;
-              const reportsCount = reviewerInternshipStudents.filter((s) => s.store[card.key]?.finalReportSubmitted).length;
-
-              return (
-                <div
-                  key={card.key}
-                  onClick={() => {
-                    setInternshipSem(card.key);
-                    setInternshipReviewPhase(null);
-                  }}
-                  className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
-                >
-                  <div className={`absolute top-7 left-7 px-3.5 py-1.5 ${card.badgeStyle} font-black text-sm sm:text-base rounded-xl`}>
-                    {card.badgeNum}
-                  </div>
-
-                  <div className="absolute top-7 right-7 px-3 py-1 rounded-full text-[11px] font-bold bg-[#FAF2EC] text-[#111827] border border-[#EADBD0]">
-                    {reviewerInternshipStudents.length} Students
-                  </div>
-
-                  <div className="flex justify-center mt-10 mb-6 relative">
-                    <div className={`absolute inset-0 ${card.glowBg} blur-xl rounded-full`} />
-                    <span className="text-[85px] filter drop-shadow-lg relative z-10 transition-transform duration-300 group-hover:scale-110">
-                      {card.emoji}
-                    </span>
-                  </div>
-
-                  <div className="flex-1 space-y-2">
-                    <h3 className="text-xl sm:text-2xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
-                      {card.title}
-                    </h3>
-                    <p className="text-sm font-bold text-slate-500">{card.subtitle}</p>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                      {card.description}
-                    </p>
-                    <div className="pt-2 flex flex-wrap gap-2 text-[11px] font-bold">
-                      <span className="px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
-                        {offersCount} Offer Letters Uploaded
-                      </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">
-                        {reportsCount} Final Reports Submitted
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm">
-                    <span>Open {card.key} Sem Internship Evaluation</span>
-                    <div className="w-9 h-9 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
-                      <ChevronRight className="w-4 h-4" />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            ].map((card) => (
+              <InternshipEvaluationCard
+                key={card.key}
+                card={card}
+                onSelect={() => {
+                  setInternshipSem(card.key);
+                  setInternshipReviewPhase(null);
+                }}
+              />
+            ))}
           </div>
         </>
       ) : !internshipReviewPhase ? (
@@ -2546,106 +2541,35 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 phase: 1,
                 badgeNum: "01",
                 badgeStyle: "bg-[#FF5F38]/10 text-[#FF5F38]",
-                glowBg: "bg-amber-400/20",
+                glowBg: "bg-yellow-400/20",
                 emoji: "📝",
                 title: "Review 1 (CIA)",
-                marksLabel: "50 Marks",
                 subtitle: "Offer Verification, Onboarding & Scope",
                 description:
                   "Verify student company details & uploaded Offer Letters, review initial internship scope, and grade Review 1 (Scope 15M, Onboarding 15M, Presentation 20M).",
                 cta: "Start Evaluating Review 1",
+                ctaClass: "",
               },
               {
                 phase: 2,
                 badgeNum: "02",
-                badgeStyle: "bg-[#0B2E26]/10 text-[#0B2E26]",
-                glowBg: "bg-emerald-400/20",
+                badgeStyle: "bg-slate-100 text-slate-600",
+                glowBg: "bg-slate-400/10",
                 emoji: "🎓",
                 title: "Review 2 (ESE) & Final Report",
-                marksLabel: "50 Marks",
                 subtitle: "Technical Demo, Viva & Report Verification",
                 description:
                   "Assess technical implementation, industry supervisor feedback & viva (50 Marks total) and verify the student’s submitted Final Internship Project Report.",
                 cta: "Start Evaluating Review 2",
+                ctaClass: "opacity-90 hover:opacity-100",
               },
-            ].map((reviewCard) => {
-              const totalStudents = reviewerInternshipStudents.length;
-              const offersCount = reviewerInternshipStudents.filter((s) => s.store[internshipSem]?.offerLetter).length;
-              const r1GradedCount = reviewerInternshipStudents.filter(
-                (s) => s.store[internshipSem]?.review1Total !== null && s.store[internshipSem]?.review1Total !== undefined
-              ).length;
-              const r2GradedCount = reviewerInternshipStudents.filter(
-                (s) => s.store[internshipSem]?.review2Total !== null && s.store[internshipSem]?.review2Total !== undefined
-              ).length;
-              const reportsSubmittedCount = reviewerInternshipStudents.filter(
-                (s) => s.store[internshipSem]?.finalReportSubmitted
-              ).length;
-              const reportsVerifiedCount = reviewerInternshipStudents.filter(
-                (s) => s.store[internshipSem]?.finalReportVerified
-              ).length;
-
-              return (
-                <div
-                  key={reviewCard.phase}
-                  onClick={() => setInternshipReviewPhase(reviewCard.phase)}
-                  className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[370px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
-                >
-                  <div className={`absolute top-7 left-7 px-3.5 py-1.5 ${reviewCard.badgeStyle} font-black text-sm sm:text-base rounded-xl`}>
-                    {reviewCard.badgeNum}
-                  </div>
-
-                  <div className="absolute top-7 right-7 px-3 py-1 rounded-full text-[11px] font-bold bg-[#FAF2EC] text-[#111827] border border-[#EADBD0]">
-                    {reviewCard.marksLabel} • {totalStudents} Students
-                  </div>
-
-                  <div className="flex justify-center mt-10 mb-6 relative">
-                    <div className={`absolute inset-0 ${reviewCard.glowBg} blur-xl rounded-full`} />
-                    <span className="text-[82px] filter drop-shadow-lg relative z-10 transition-transform duration-300 group-hover:scale-110">
-                      {reviewCard.emoji}
-                    </span>
-                  </div>
-
-                  <div className="flex-1 space-y-2">
-                    <h3 className="text-xl sm:text-2xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
-                      {reviewCard.title}
-                    </h3>
-                    <p className="text-sm font-bold text-slate-500">{reviewCard.subtitle}</p>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                      {reviewCard.description}
-                    </p>
-
-                    <div className="pt-2 flex flex-wrap gap-2 text-[11px] font-bold">
-                      {reviewCard.phase === 1 ? (
-                        <>
-                          <span className="px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
-                            {offersCount} / {totalStudents} Offer Letters
-                          </span>
-                          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">
-                            {r1GradedCount} / {totalStudents} Review 1 Graded
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
-                            {r2GradedCount} / {totalStudents} Review 2 Graded
-                          </span>
-                          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">
-                            {reportsVerifiedCount} / {reportsSubmittedCount} Reports Verified
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="mt-6 pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm">
-                    <span>{reviewCard.cta}</span>
-                    <div className="w-9 h-9 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
-                      <ChevronRight className="w-4 h-4" />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            ].map((reviewCard) => (
+              <InternshipEvaluationCard
+                key={reviewCard.phase}
+                card={reviewCard}
+                onSelect={() => setInternshipReviewPhase(reviewCard.phase)}
+              />
+            ))}
           </div>
         </div>
       ) : (
