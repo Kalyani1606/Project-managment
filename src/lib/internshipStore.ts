@@ -59,6 +59,8 @@ export interface SemesterInternshipData {
   review1MentorRemarks: string;
   review1EvaluatedBy: string | null;
   review1EvaluatedAt: string | null;
+  review1InterimReportFile?: UploadedFileMeta | null;
+  review1PptFile?: UploadedFileMeta | null;
   review2Notes: string;
   review2Completed: boolean;
   review2CompletedAt: string | null;
@@ -67,6 +69,9 @@ export interface SemesterInternshipData {
   review2MentorRemarks: string;
   review2EvaluatedBy: string | null;
   review2EvaluatedAt: string | null;
+  review2EvalSheetFile?: UploadedFileMeta | null;
+  review2ReportFile?: UploadedFileMeta | null;
+  review2PptFile?: UploadedFileMeta | null;
   reportTitle: string;
   reportSummary: string;
   finalReportFile: UploadedFileMeta | null;
@@ -125,6 +130,8 @@ export function createEmptySemesterInternship(
     review1MentorRemarks: "",
     review1EvaluatedBy: null,
     review1EvaluatedAt: null,
+    review1InterimReportFile: null,
+    review1PptFile: null,
     review2Notes: "",
     review2Completed: false,
     review2CompletedAt: null,
@@ -133,6 +140,9 @@ export function createEmptySemesterInternship(
     review2MentorRemarks: "",
     review2EvaluatedBy: null,
     review2EvaluatedAt: null,
+    review2EvalSheetFile: null,
+    review2ReportFile: null,
+    review2PptFile: null,
     reportTitle: "",
     reportSummary: "",
     finalReportFile: null,
@@ -190,19 +200,21 @@ export function saveStudentInternshipStore(
   } catch (err) {
     // Fallback if file dataUrl exceeded localStorage quota: save metadata without large dataUrl payloads
     try {
-      const stripDataUrl = (f: UploadedFileMeta | null) =>
+      const stripDataUrl = (f?: UploadedFileMeta | null) =>
         f ? { name: f.name, size: f.size, uploadedAt: f.uploadedAt, mimeType: f.mimeType } : null;
+      const compactSem = (s: SemesterInternshipData): SemesterInternshipData => ({
+        ...s,
+        offerLetter: stripDataUrl(s.offerLetter),
+        review1InterimReportFile: stripDataUrl(s.review1InterimReportFile),
+        review1PptFile: stripDataUrl(s.review1PptFile),
+        review2EvalSheetFile: stripDataUrl(s.review2EvalSheetFile),
+        review2ReportFile: stripDataUrl(s.review2ReportFile),
+        review2PptFile: stripDataUrl(s.review2PptFile),
+        finalReportFile: stripDataUrl(s.finalReportFile),
+      });
       const compact: InternshipsStore = {
-        "7th": {
-          ...store["7th"],
-          offerLetter: stripDataUrl(store["7th"].offerLetter),
-          finalReportFile: stripDataUrl(store["7th"].finalReportFile),
-        },
-        "8th": {
-          ...store["8th"],
-          offerLetter: stripDataUrl(store["8th"].offerLetter),
-          finalReportFile: stripDataUrl(store["8th"].finalReportFile),
-        },
+        "7th": compactSem(store["7th"]),
+        "8th": compactSem(store["8th"]),
       };
       localStorage.setItem(normalizedKey, JSON.stringify(compact));
       window.dispatchEvent(new CustomEvent("nexus-internship-updated", { detail: { email } }));

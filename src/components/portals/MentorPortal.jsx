@@ -2637,6 +2637,35 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                               ))}
                             </div>
 
+                            <div className="p-2.5 rounded-xl bg-[#FAF2EC]/80 border border-[#EADBD0] space-y-1.5">
+                              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                                Submitted Documents
+                              </div>
+                              {[
+                                { label: 'Interim Report', file: selectedSemData.review1InterimReportFile },
+                                { label: 'PPT', file: selectedSemData.review1PptFile },
+                              ].map(doc => (
+                                <div key={doc.label} className="flex items-center justify-between gap-2 text-[11px]">
+                                  <span className="truncate text-slate-700">
+                                    <strong className="text-[#111827]">{doc.label}:</strong>{' '}
+                                    {doc.file ? doc.file.name : <span className="italic text-slate-400">Pending</span>}
+                                  </span>
+                                  {doc.file?.dataUrl && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const url = dataUrlToBlobUrl(doc.file.dataUrl);
+                                        if (url) window.open(url, '_blank', 'noopener,noreferrer');
+                                      }}
+                                      className="px-2 py-0.5 rounded-lg bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[10px] font-bold shrink-0 cursor-pointer transition"
+                                    >
+                                      Open
+                                    </button>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+
                             {selectedSemData.review1MentorRemarks && (
                               <div className="p-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-xs text-slate-700">
                                 <span className="font-bold text-[#111827]">Remarks: </span>
@@ -2686,6 +2715,36 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                       ? `${selectedSemData.review2Scores?.[c.key] ?? 0}/${c.maxMarks}`
                                       : `Max ${c.maxMarks}M`}
                                   </span>
+                                </div>
+                              ))}
+                            </div>
+
+                            <div className="p-2.5 rounded-xl bg-[#FAF2EC]/80 border border-[#EADBD0] space-y-1.5">
+                              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                                Submitted Documents
+                              </div>
+                              {[
+                                { label: 'Company Evaluation Sheet', file: selectedSemData.review2EvalSheetFile },
+                                { label: 'Report', file: selectedSemData.review2ReportFile },
+                                { label: 'PPT', file: selectedSemData.review2PptFile },
+                              ].map(doc => (
+                                <div key={doc.label} className="flex items-center justify-between gap-2 text-[11px]">
+                                  <span className="truncate text-slate-700">
+                                    <strong className="text-[#111827]">{doc.label}:</strong>{' '}
+                                    {doc.file ? doc.file.name : <span className="italic text-slate-400">Pending</span>}
+                                  </span>
+                                  {doc.file?.dataUrl && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const url = dataUrlToBlobUrl(doc.file.dataUrl);
+                                        if (url) window.open(url, '_blank', 'noopener,noreferrer');
+                                      }}
+                                      className="px-2 py-0.5 rounded-lg bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[10px] font-bold shrink-0 cursor-pointer transition"
+                                    >
+                                      Open
+                                    </button>
+                                  )}
                                 </div>
                               ))}
                             </div>

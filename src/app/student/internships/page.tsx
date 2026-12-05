@@ -72,9 +72,23 @@ const SEMESTER_CARDS: {
   },
 ];
 
-const REVIEW_PHASES = [
+type ReviewDocumentFieldKey =
+  | "review1InterimReportFile"
+  | "review1PptFile"
+  | "review2EvalSheetFile"
+  | "review2ReportFile"
+  | "review2PptFile";
+
+const REVIEW_PHASES: {
+  key: "review1" | "review2";
+  title: string;
+  badge: string;
+  subtitle: string;
+  items: { id: number; title: string; marks: number; icon: React.ComponentType<{ className?: string }> }[];
+  documents: { fieldKey: ReviewDocumentFieldKey; label: string; accept: string; hint: string }[];
+}[] = [
   {
-    key: "review1" as const,
+    key: "review1",
     title: "Review 1 (CIA)",
     badge: "50 Marks",
     subtitle: "Offer Verification, Onboarding & Initial Progress",
@@ -83,9 +97,13 @@ const REVIEW_PHASES = [
       { id: 2, title: "Company Onboarding & System Study", marks: 15, icon: Building2 },
       { id: 3, title: "Weekly Log & Review 1 Presentation", marks: 20, icon: Presentation },
     ],
+    documents: [
+      { fieldKey: "review1InterimReportFile", label: "Interim Report", accept: ".pdf,.doc,.docx", hint: "PDF / DOCX" },
+      { fieldKey: "review1PptFile", label: "PPT", accept: ".ppt,.pptx,.pdf", hint: "PPT / PPTX / PDF" },
+    ],
   },
   {
-    key: "review2" as const,
+    key: "review2",
     title: "Review 2 (ESE)",
     badge: "50 Marks",
     subtitle: "Implementation Demo, Industry Feedback & Viva",
@@ -93,6 +111,16 @@ const REVIEW_PHASES = [
       { id: 1, title: "Technical Implementation & Deliverables", marks: 20, icon: Target },
       { id: 2, title: "Industry Mentor Feedback & Performance", marks: 15, icon: User },
       { id: 3, title: "Final Viva Presentation & Demo", marks: 15, icon: BarChart },
+    ],
+    documents: [
+      {
+        fieldKey: "review2EvalSheetFile",
+        label: "Company Evaluation Sheet",
+        accept: ".pdf,.doc,.docx,.png,.jpg,.jpeg",
+        hint: "PDF / DOCX / Image",
+      },
+      { fieldKey: "review2ReportFile", label: "Report", accept: ".pdf,.doc,.docx", hint: "PDF / DOCX" },
+      { fieldKey: "review2PptFile", label: "PPT", accept: ".ppt,.pptx,.pdf", hint: "PPT / PPTX / PDF" },
     ],
   },
 ];
@@ -301,6 +329,29 @@ export default function StudentInternshipsPage() {
       finalReportFile: meta,
     }));
     showToast(`Internship project report "${file.name}" attached!`, "success");
+    e.target.value = "";
+  };
+
+  const handleReviewDocUpload = async (
+    fieldKey: ReviewDocumentFieldKey,
+    label: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const dataUrl = await readFileAsDataUrl(file);
+    const meta: UploadedFileMeta = {
+      name: file.name,
+      size: formatFileSize(file.size),
+      uploadedAt: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+      mimeType: file.type,
+      ...(dataUrl ? { dataUrl } : {}),
+    };
+    updateCurrentSem((prev) => ({
+      ...prev,
+      [fieldKey]: meta,
+    }));
+    showToast(`${label} "${file.name}" uploaded successfully!`, "success");
     e.target.value = "";
   };
 
@@ -852,6 +903,97 @@ export default function StudentInternshipsPage() {
                         </div>
                       );
                     })}
+
+                    {/* Submit Documents Section */}
+                    <div className="pt-2 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                          Submit Documents
+                        </span>
+                        <span className="text-[11px] font-bold text-slate-500">
+                          {phase.documents.filter((doc) => Boolean(currentData[doc.fieldKey])).length} / {phase.documents.length} Uploaded
+                        </span>
+                      </div>
+
+                      <div className="space-y-2">
+                        {phase.documents.map((doc) => {
+                          const uploaded = currentData[doc.fieldKey] || null;
+                          return (
+                            <div
+                              key={doc.fieldKey}
+                              className={`p-3 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition ${
+                                uploaded
+                                  ? "bg-emerald-50/70 border-emerald-200"
+                                  : "bg-[#FAF2EC]/60 border-[#EADBD0]"
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="text-xs font-extrabold text-[#111827] flex items-center gap-1.5">
+                                  <FileText className={`w-3.5 h-3.5 shrink-0 ${uploaded ? "text-emerald-700" : "text-[#FF5F38]"}`} />
+                                  <span>{doc.label}</span>
+                                </div>
+                                {uploaded ? (
+                                  <div className="text-[11px] text-emerald-700 font-medium truncate mt-0.5" title={uploaded.name}>
+                                    {uploaded.name} • {uploaded.size}
+                                  </div>
+                                ) : (
+                                  <div className="text-[11px] text-slate-500 mt-0.5">
+                                    Accepted: {doc.hint}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {uploaded ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenUploadedFile(uploaded)}
+                                      className="px-2.5 py-1.5 bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[11px] font-bold rounded-xl cursor-pointer transition"
+                                    >
+                                      Open
+                                    </button>
+                                    <label className="px-2.5 py-1.5 bg-white hover:bg-[#FAF2EC] text-[#111827] text-[11px] font-bold rounded-xl border border-[#EADBD0] cursor-pointer transition">
+                                      Replace
+                                      <input
+                                        type="file"
+                                        accept={doc.accept}
+                                        onChange={(e) => handleReviewDocUpload(doc.fieldKey, doc.label, e)}
+                                        className="hidden"
+                                      />
+                                    </label>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateCurrentSem((prev) => ({
+                                          ...prev,
+                                          [doc.fieldKey]: null,
+                                        }))
+                                      }
+                                      className="p-1.5 bg-white hover:bg-rose-50 text-rose-600 rounded-xl border border-[#EADBD0] cursor-pointer transition"
+                                      title={`Remove ${doc.label}`}
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </>
+                                ) : (
+                                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-[11px] font-bold rounded-xl shadow-2xs cursor-pointer transition">
+                                    <Upload className="w-3.5 h-3.5" />
+                                    <span>Upload {doc.label}</span>
+                                    <input
+                                      type="file"
+                                      accept={doc.accept}
+                                      onChange={(e) => handleReviewDocUpload(doc.fieldKey, doc.label, e)}
+                                      className="hidden"
+                                    />
+                                  </label>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
 
                   <div className="pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between gap-3">

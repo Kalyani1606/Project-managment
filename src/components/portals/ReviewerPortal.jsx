@@ -3115,6 +3115,43 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                       </div>
                     )}
 
+                    {/* Submitted Review 1 Documents (Interim Report & PPT) */}
+                    <div className="p-3 rounded-xl bg-[#FAF2EC]/70 border border-[#EADBD0] space-y-2">
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                        Submitted Documents
+                      </div>
+                      <div className="space-y-1.5">
+                        {[
+                          { label: "Interim Report", file: semData?.review1InterimReportFile },
+                          { label: "PPT", file: semData?.review1PptFile },
+                        ].map((doc) => (
+                          <div
+                            key={doc.label}
+                            className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-[#EADBD0] text-[11px]"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-bold text-[#111827]">{doc.label}: </span>
+                              {doc.file ? (
+                                <span className="text-emerald-700 font-semibold truncate">{doc.file.name}</span>
+                              ) : (
+                                <span className="text-slate-400 italic">Not uploaded</span>
+                              )}
+                            </div>
+                            {doc.file && (
+                              <button
+                                type="button"
+                                onClick={() => openInternshipDocument(`Review 1 — ${doc.label}`, doc.file, student, semData)}
+                                className="px-2.5 py-1 rounded-lg bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[10px] font-bold inline-flex items-center gap-1 shrink-0 transition cursor-pointer"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>Open</span>
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
                     {INTERNSHIP_REVIEW1_CRITERIA.map((c) => (
                       <div key={c.key} className="flex items-center justify-between gap-3 text-xs">
                         <label className="font-bold text-slate-700 flex-1">
@@ -3189,6 +3226,44 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                         {semData.review2Notes}
                       </div>
                     )}
+
+                    {/* Submitted Review 2 Documents (Company Evaluation Sheet, Report & PPT) */}
+                    <div className="p-3 rounded-xl bg-[#FAF2EC]/70 border border-[#EADBD0] space-y-2">
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                        Submitted Documents
+                      </div>
+                      <div className="space-y-1.5">
+                        {[
+                          { label: "Company Evaluation Sheet", file: semData?.review2EvalSheetFile },
+                          { label: "Report", file: semData?.review2ReportFile },
+                          { label: "PPT", file: semData?.review2PptFile },
+                        ].map((doc) => (
+                          <div
+                            key={doc.label}
+                            className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-[#EADBD0] text-[11px]"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-bold text-[#111827]">{doc.label}: </span>
+                              {doc.file ? (
+                                <span className="text-emerald-700 font-semibold truncate">{doc.file.name}</span>
+                              ) : (
+                                <span className="text-slate-400 italic">Not uploaded</span>
+                              )}
+                            </div>
+                            {doc.file && (
+                              <button
+                                type="button"
+                                onClick={() => openInternshipDocument(`Review 2 — ${doc.label}`, doc.file, student, semData)}
+                                className="px-2.5 py-1 rounded-lg bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[10px] font-bold inline-flex items-center gap-1 shrink-0 transition cursor-pointer"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>Open</span>
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
 
                     {INTERNSHIP_REVIEW2_CRITERIA.map((c) => (
                       <div key={c.key} className="flex items-center justify-between gap-3 text-xs">
