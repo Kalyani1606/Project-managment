@@ -7,6 +7,7 @@ import { useApp } from "../../context/AppContext";
 import { useNotification } from "@/context/NotificationContext";
 import { formatAssignedTeamId } from "@/lib/teamCode";
 import {
+  INTERNSHIP_STORAGE_KEY_PREFIX,
   INTERNSHIP_REVIEW1_CRITERIA,
   INTERNSHIP_REVIEW2_CRITERIA,
   loadStudentInternshipStore,
@@ -273,10 +274,14 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
   };
 
   const closeInternshipDocument = useCallback(() => {
-    if (previewingInternshipDoc?.blobUrl) {
-      URL.revokeObjectURL(previewingInternshipDoc.blobUrl);
-    }
     setPreviewingInternshipDoc(null);
+  }, []);
+
+  useEffect(() => {
+    const url = previewingInternshipDoc?.blobUrl;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
   }, [previewingInternshipDoc]);
 
   useEffect(() => {
@@ -379,6 +384,51 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
         });
       });
     });
+
+    // Also include any student internship uploaded locally on Student Portal not yet mapped via a team
+    if (typeof window !== "undefined") {
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const storageKey = localStorage.key(i);
+          if (!storageKey || !storageKey.startsWith(`${INTERNSHIP_STORAGE_KEY_PREFIX}_`)) continue;
+          const rawEmail = storageKey.slice(INTERNSHIP_STORAGE_KEY_PREFIX.length + 1);
+          if (!rawEmail) continue;
+          const emailKey = rawEmail.trim().toLowerCase();
+          if (seenEmails.has(emailKey)) continue;
+
+          const store = loadStudentInternshipStore(rawEmail);
+          const hasUploadedData = ["7th", "8th"].some((sk) => {
+            const d = store[sk];
+            return Boolean(
+              d &&
+                (d.detailsSaved ||
+                  (d.companyName && d.companyName.trim()) ||
+                  d.offerLetter ||
+                  d.finalReportSubmitted ||
+                  d.finalReportFile)
+            );
+          });
+          if (!hasUploadedData) continue;
+
+          seenEmails.add(emailKey);
+          const activeSem = store["7th"]?.companyName || store["7th"]?.offerLetter ? store["7th"] : store["8th"];
+          list.push({
+            key: `local_${emailKey}`,
+            name: activeSem?.studentName || (rawEmail === "default" ? "Student Intern" : rawEmail.split("@")[0]),
+            email: rawEmail,
+            regNo: activeSem?.registerNo || "N/A",
+            phone: activeSem?.mobileNumber || "",
+            role: "Individual",
+            team: { id: "INDIVIDUAL", name: "Individual Student Submission" },
+            formattedTeamId: "INDIVIDUAL",
+            store,
+          });
+        }
+      } catch {
+        // ignore storage access issues
+      }
+    }
+
     return list;
   }, [reviewerInternshipTeams, internshipSyncTick]);
 
@@ -2660,19 +2710,27 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 <tbody className="divide-y divide-[#EADBD0]/60">
                   {(() => {
                     const q = internshipSearch.trim().toLowerCase();
-                    const filtered = reviewerInternshipStudents.filter((s) => {
-                      const matchesTeam = internshipTeamFilter === "ALL" || s.team.id === internshipTeamFilter;
-                      const semInfo = s.store[internshipSem];
-                      const studentPhone = (semInfo?.mobileNumber || s.phone || "").toLowerCase();
-                      const matchesSearch =
-                        !q ||
-                        s.name.toLowerCase().includes(q) ||
-                        s.regNo.toLowerCase().includes(q) ||
-                        studentPhone.includes(q) ||
-                        s.formattedTeamId.toLowerCase().includes(q) ||
-                        (semInfo?.companyName || "").toLowerCase().includes(q);
-                      return matchesTeam && matchesSearch;
-                    });
+                    const filtered = reviewerInternshipStudents
+                      .filter((s) => {
+                        const matchesTeam = internshipTeamFilter === "ALL" || s.team.id === internshipTeamFilter;
+                        const semInfo = s.store[internshipSem];
+                        const studentPhone = (semInfo?.mobileNumber || s.phone || "").toLowerCase();
+                        const matchesSearch =
+                          !q ||
+                          s.name.toLowerCase().includes(q) ||
+                          s.regNo.toLowerCase().includes(q) ||
+                          studentPhone.includes(q) ||
+                          s.formattedTeamId.toLowerCase().includes(q) ||
+                          (semInfo?.companyName || "").toLowerCase().includes(q);
+                        return matchesTeam && matchesSearch;
+                      })
+                      .sort((a, b) => {
+                        const aInfo = a.store[internshipSem];
+                        const bInfo = b.store[internshipSem];
+                        const aHas = aInfo?.offerLetter || aInfo?.companyName?.trim() ? 1 : 0;
+                        const bHas = bInfo?.offerLetter || bInfo?.companyName?.trim() ? 1 : 0;
+                        return bHas - aHas;
+                      });
 
                     if (filtered.length === 0) {
                       return (
@@ -2740,22 +2798,32 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                                 ) : (
                                   <div className="text-slate-400 italic text-xs">Company not submitted</div>
                                 )}
+                                {semData?.roleTitle && (
+                                  <div className="text-[10px] text-slate-500 truncate mt-0.5" title={semData.roleTitle}>
+                                    {semData.roleTitle}
+                                  </div>
+                                )}
                                 {semData?.offerLetter ? (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      openInternshipDocument("Offer Letter", semData.offerLetter, student, semData);
-                                    }}
-                                    className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 max-w-full truncate transition cursor-pointer"
-                                    title={`Open Offer Letter: ${semData.offerLetter.name}`}
-                                  >
-                                    <span className="truncate">Open: {semData.offerLetter.name}</span>
-                                    <ExternalLink className="w-2.5 h-2.5 shrink-0" />
-                                  </button>
+                                  <div className="mt-1.5 space-y-1">
+                                    <div className="text-[10px] text-emerald-700 font-semibold truncate" title={semData.offerLetter.name}>
+                                      {semData.offerLetter.name} ({semData.offerLetter.size})
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        openInternshipDocument("Offer Letter", semData.offerLetter, student, semData);
+                                      }}
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#0B2E26] hover:bg-[#FF5F38] text-white shadow-2xs transition cursor-pointer"
+                                      title={`View Offer Letter: ${semData.offerLetter.name}`}
+                                    >
+                                      <Eye className="w-3 h-3 shrink-0" />
+                                      <span>View Offer Letter</span>
+                                    </button>
+                                  </div>
                                 ) : (
-                                  <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                    Offer Pending
+                                  <span className="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                    Offer Letter Pending
                                   </span>
                                 )}
                               </td>
@@ -2783,7 +2851,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                                 <div className="font-bold text-[#111827] text-xs truncate">
                                   {semData?.companyName || "Company not submitted"}
                                 </div>
-                                <div className="mt-1 flex flex-wrap items-center gap-1">
+                                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                                   {semData?.offerLetter ? (
                                     <button
                                       type="button"
@@ -2791,11 +2859,11 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                                         e.stopPropagation();
                                         openInternshipDocument("Offer Letter", semData.offerLetter, student, semData);
                                       }}
-                                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 max-w-[165px] truncate transition cursor-pointer"
-                                      title={`Open Offer Letter: ${semData.offerLetter.name}`}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-bold bg-[#0B2E26] hover:bg-[#FF5F38] text-white shadow-2xs transition cursor-pointer"
+                                      title={`View Offer Letter: ${semData.offerLetter.name}`}
                                     >
-                                      <span className="truncate">Open: {semData.offerLetter.name}</span>
-                                      <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                                      <Eye className="w-3 h-3 shrink-0" />
+                                      <span>View Offer Letter</span>
                                     </button>
                                   ) : (
                                     <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
@@ -2813,22 +2881,55 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                                     </span>
                                   )}
                                 </div>
+                                {semData?.offerLetter && (
+                                  <div className="text-[10px] text-slate-500 truncate mt-1" title={semData.offerLetter.name}>
+                                    {semData.offerLetter.name}
+                                  </div>
+                                )}
                               </td>
 
                               <td className="py-3.5 px-3 align-top">
                                 {semData?.finalReportVerified ? (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    ✓ Report Verified
-                                  </span>
+                                  <div className="space-y-1">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                      ✓ Report Verified
+                                    </span>
+                                    {semData?.finalReportFile && (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          openInternshipDocument("Final Internship Project Report", semData.finalReportFile, student, semData);
+                                        }}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] text-[#111827] hover:text-white border border-[#EADBD0] transition cursor-pointer"
+                                      >
+                                        <Eye className="w-2.5 h-2.5" />
+                                        <span>View Report</span>
+                                      </button>
+                                    )}
+                                  </div>
                                 ) : semData?.finalReportSubmitted ? (
-                                  <div>
+                                  <div className="space-y-1">
                                     <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                                       Report Ready
                                     </span>
                                     {semData?.reportTitle && (
-                                      <div className="text-[10px] text-slate-500 truncate mt-0.5" title={semData.reportTitle}>
+                                      <div className="text-[10px] text-slate-500 truncate" title={semData.reportTitle}>
                                         {semData.reportTitle}
                                       </div>
+                                    )}
+                                    {semData?.finalReportFile && (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          openInternshipDocument("Final Internship Project Report", semData.finalReportFile, student, semData);
+                                        }}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] text-[#111827] hover:text-white border border-[#EADBD0] transition cursor-pointer"
+                                      >
+                                        <Eye className="w-2.5 h-2.5" />
+                                        <span>View Report</span>
+                                      </button>
                                     )}
                                   </div>
                                 ) : (
@@ -2977,10 +3078,10 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                     <button
                       type="button"
                       onClick={() => openInternshipDocument("Offer Letter", semData.offerLetter, student, semData)}
-                      className="px-3 py-1.5 rounded-xl bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 transition cursor-pointer"
                     >
-                      <span>Open</span>
-                      <ExternalLink className="w-3 h-3" />
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>View Offer Letter</span>
                     </button>
                   </div>
                 ) : (
