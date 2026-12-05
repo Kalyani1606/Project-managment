@@ -10,7 +10,6 @@ import {
   INTERNSHIP_REVIEW2_CRITERIA,
   loadStudentInternshipStore,
   dataUrlToBlobUrl,
-  getSubmittedInternshipDocuments,
   hasAnyInternshipUploads,
 } from '@/lib/internshipStore';
 import {
@@ -392,59 +391,6 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
     return Array.from(studentMap.values());
   }, [apiMentorTeams, assignedTeams, internshipSyncTick]);
-
-  // Merge project documents on the team with any student-uploaded internship/review documents for that team's members
-  const getTeamCombinedDocuments = (team) => {
-    if (!team) return [];
-    const baseDocs = (team.documents || []).map((doc, idx) => ({
-      ...doc,
-      _key: doc.id || `proj_${idx}`,
-      _source: 'team',
-    }));
-    if (typeof window === 'undefined') return baseDocs;
-
-    const studentDocs = [];
-    const seenKeys = new Set();
-    const candidateEmails = [];
-    (team.members || []).forEach((m) => {
-      const em = (m.email || '').trim().toLowerCase();
-      if (em && !candidateEmails.some((c) => c.email === em)) {
-        candidateEmails.push({ email: em, name: m.name || 'Student' });
-      }
-    });
-    // Also check fallback 'default' key if student uploaded while unauthenticated
-    if (!candidateEmails.some((c) => c.email === 'default')) {
-      candidateEmails.push({ email: 'default', name: 'Student Submission' });
-    }
-
-    candidateEmails.forEach(({ email, name }) => {
-      const store = loadStudentInternshipStore(email, name);
-      ['7th', '8th'].forEach((semKey) => {
-        const semData = store[semKey];
-        if (!semData) return;
-        const submitter = semData.studentName || name;
-        getSubmittedInternshipDocuments(semData).forEach((item) => {
-          const dedupeKey = `${email}_${semKey}_${item.key}_${item.file.name}`;
-          if (seenKeys.has(dedupeKey)) return;
-          seenKeys.add(dedupeKey);
-          studentDocs.push({
-            _key: dedupeKey,
-            id: `${semKey.toUpperCase()}-${item.key}`,
-            title: `${item.label} — ${item.file.name}`,
-            type: `${semKey} Sem`,
-            reviewId: `${item.reviewStage} (${submitter})`,
-            date: item.file.uploadedAt || 'Uploaded',
-            size: item.file.size || '—',
-            dataUrl: item.file.dataUrl || null,
-            url: '#',
-            _source: 'internship',
-          });
-        });
-      });
-    });
-
-    return [...baseDocs, ...studentDocs];
-  };
 
   // Student Doubts & Queries directed to Mentor
   const mentorQueries = (data.studentQueries || []).filter(
@@ -1396,9 +1342,9 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         >
                           <FileText className="w-4 h-4 shrink-0" />
                           <span>Documents</span>
-                          {getTeamCombinedDocuments(currentTeam).length > 0 && (
+                          {(currentTeam.documents || []).length > 0 && (
                             <span className="bg-white/20 text-white text-[11px] font-mono px-2 py-0.5 rounded-full font-bold">
-                              {getTeamCombinedDocuments(currentTeam).length}
+                              {(currentTeam.documents || []).length}
                             </span>
                           )}
                         </button>
@@ -3498,110 +3444,85 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
             {/* Modal Body */}
             <div className="p-6 sm:p-8 overflow-y-auto space-y-4">
-              {(() => {
-                const combinedDocs = getTeamCombinedDocuments(currentTeam);
-                if (combinedDocs.length === 0) {
-                  return (
-                    <div className="flex flex-col items-center justify-center text-slate-400 opacity-80 py-16 bg-[#FAF2EC]/50 rounded-2xl border-2 border-dashed border-[#EADBD0] p-8">
-                      <FileText className="w-12 h-12 mb-3 text-slate-300" />
-                      <h3 className="text-base font-black text-slate-600 mb-1">No Documents Uploaded Yet</h3>
-                      <p className="text-xs font-medium text-slate-400 text-center max-w-sm">
-                        Project documents submitted by students or uploaded by mentors will appear here.
-                      </p>
-                    </div>
-                  );
-                }
-                return (
-                  <div className="overflow-x-auto border border-[#EADBD0] rounded-2xl shadow-xs">
-                    <table className="w-full text-left text-sm border-collapse bg-white">
-                      <thead>
-                        <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-black text-[#111827] uppercase tracking-wider">
-                          <th className="py-3.5 px-5">Document Title &amp; Details</th>
-                          <th className="py-3.5 px-4">Type</th>
-                          <th className="py-3.5 px-4">Stage / Linked</th>
-                          <th className="py-3.5 px-4">Uploaded Date</th>
-                          <th className="py-3.5 px-4">File Size</th>
-                          <th className="py-3.5 px-5 text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#EADBD0]">
-                        {combinedDocs.map((doc, idx) => (
-                          <tr key={doc._key || doc.id || idx} className="hover:bg-[#FAF2EC]/40 transition-colors">
-                            <td className="py-4.5 px-5">
-                              <div className="flex items-center gap-3.5">
-                                <div className="w-10 h-10 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-center text-[#FF5F38] shrink-0 font-bold">
-                                  <FileText className="w-5 h-5" />
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="font-extrabold text-sm text-[#111827] leading-tight">{doc.title}</p>
-                                  <p className="text-[11px] text-slate-400 font-mono mt-1">ID: {doc.id || `DOC-0${idx + 1}`}</p>
-                                </div>
+              {(currentTeam.documents || []).length === 0 ? (
+                <div className="flex flex-col items-center justify-center text-slate-400 opacity-80 py-16 bg-[#FAF2EC]/50 rounded-2xl border-2 border-dashed border-[#EADBD0] p-8">
+                  <FileText className="w-12 h-12 mb-3 text-slate-300" />
+                  <h3 className="text-base font-black text-slate-600 mb-1">No Documents Uploaded Yet</h3>
+                  <p className="text-xs font-medium text-slate-400 text-center max-w-sm">
+                    Project documents submitted by students or uploaded by mentors will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto border border-[#EADBD0] rounded-2xl shadow-xs">
+                  <table className="w-full text-left text-sm border-collapse bg-white">
+                    <thead>
+                      <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-black text-[#111827] uppercase tracking-wider">
+                        <th className="py-3.5 px-5">Document Title &amp; Details</th>
+                        <th className="py-3.5 px-4">Type</th>
+                        <th className="py-3.5 px-4">Stage / Linked</th>
+                        <th className="py-3.5 px-4">Uploaded Date</th>
+                        <th className="py-3.5 px-4">File Size</th>
+                        <th className="py-3.5 px-5 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EADBD0]">
+                      {(currentTeam.documents || []).map((doc, idx) => (
+                        <tr key={doc.id || idx} className="hover:bg-[#FAF2EC]/40 transition-colors">
+                          <td className="py-4.5 px-5">
+                            <div className="flex items-center gap-3.5">
+                              <div className="w-10 h-10 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-center text-[#FF5F38] shrink-0 font-bold">
+                                <FileText className="w-5 h-5" />
                               </div>
-                            </td>
-                            <td className="py-4.5 px-4 whitespace-nowrap">
-                              <span className="text-[11px] font-bold bg-[#0B2E26] text-white px-2.5 py-1 rounded-lg">
-                                {doc.type}
-                              </span>
-                            </td>
-                            <td className="py-4.5 px-4 whitespace-nowrap text-xs font-semibold text-slate-700">
-                              <span className="bg-[#FAF2EC] border border-[#EADBD0] px-2.5 py-1 rounded-lg">
-                                {doc.reviewId || 'General Submission'}
-                              </span>
-                            </td>
-                            <td className="py-4.5 px-4 whitespace-nowrap text-xs font-mono font-bold text-slate-600">
-                              {doc.date}
-                            </td>
-                            <td className="py-4.5 px-4 whitespace-nowrap text-xs font-mono text-slate-500">
-                              {doc.size || '2.4 MB'}
-                            </td>
-                            <td className="py-4.5 px-5 whitespace-nowrap text-right">
-                              {doc.dataUrl ? (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const url = dataUrlToBlobUrl(doc.dataUrl);
-                                    if (url) window.open(url, '_blank', 'noopener,noreferrer');
-                                  }}
-                                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl transition-all cursor-pointer shadow-sm shadow-[#FF5F38]/20"
-                                >
-                                  <span>Open / View</span>
-                                  <ExternalLink className="w-3.5 h-3.5" />
-                                </button>
-                              ) : (
-                                <a
-                                  href={doc.url || '#'}
-                                  onClick={(e) => {
-                                    if (!doc.url || doc.url === '#') {
-                                      e.preventDefault();
-                                      alert(`File preview cached for ${doc.title}. Re-upload to open full pages.`);
-                                    }
-                                  }}
-                                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl transition-all cursor-pointer shadow-sm shadow-[#FF5F38]/20"
-                                >
-                                  <span>View / Download</span>
-                                  <ExternalLink className="w-3.5 h-3.5" />
-                                </a>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                );
-              })()}
+                              <div className="min-w-0">
+                                <p className="font-extrabold text-sm text-[#111827] leading-tight">{doc.title}</p>
+                                <p className="text-[11px] text-slate-400 font-mono mt-1">ID: {doc.id || `DOC-0${idx + 1}`}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-4.5 px-4 whitespace-nowrap">
+                            <span className="text-[11px] font-bold bg-[#0B2E26] text-white px-2.5 py-1 rounded-lg">
+                              {doc.type}
+                            </span>
+                          </td>
+                          <td className="py-4.5 px-4 whitespace-nowrap text-xs font-semibold text-slate-700">
+                            <span className="bg-[#FAF2EC] border border-[#EADBD0] px-2.5 py-1 rounded-lg">
+                              {doc.reviewId || 'General Submission'}
+                            </span>
+                          </td>
+                          <td className="py-4.5 px-4 whitespace-nowrap text-xs font-mono font-bold text-slate-600">
+                            {doc.date}
+                          </td>
+                          <td className="py-4.5 px-4 whitespace-nowrap text-xs font-mono text-slate-500">
+                            {doc.size || '2.4 MB'}
+                          </td>
+                          <td className="py-4.5 px-5 whitespace-nowrap text-right">
+                            <a
+                              href={doc.url || '#'}
+                              onClick={(e) => {
+                                if (!doc.url || doc.url === '#') {
+                                  e.preventDefault();
+                                  alert(`Opening preview for ${doc.title}`);
+                                }
+                              }}
+                              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl transition-all cursor-pointer shadow-sm shadow-[#FF5F38]/20"
+                            >
+                              <span>View / Download</span>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
             {/* Modal Footer */}
             <div className="p-4 bg-[#FAF2EC] border-t border-[#EADBD0] flex items-center justify-between">
-              {(() => {
-                const docsCount = getTeamCombinedDocuments(currentTeam).length;
-                return (
-                  <span className="text-xs font-mono text-slate-600 font-semibold">
-                    {docsCount} Document{docsCount === 1 ? '' : 's'} Total
-                  </span>
-                );
-              })()}
+              <span className="text-xs font-mono text-slate-600 font-semibold">
+                {(currentTeam.documents || []).length} Document{(currentTeam.documents || []).length === 1 ? '' : 's'} Total
+              </span>
               <button
                 type="button"
                 onClick={() => setShowTeamDocsModal(false)}
