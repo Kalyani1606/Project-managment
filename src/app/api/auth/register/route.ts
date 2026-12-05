@@ -3,18 +3,125 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword, generateSecureStudentPassword } from "@/lib/auth";
 import { validateCollegeEmail } from "@/lib/collegeEmailValidator";
 import { sendAcademicEmail } from "@/lib/email";
+import { normalizePhoneNumber, verifyOtpHash } from "@/lib/otp";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { name, rollNumber, semester, collegeEmail, department, designation, password, role, mobileNumber, phoneNumber, phone } = body;
-    const userPhone = (mobileNumber || phoneNumber || phone || "").trim();
-    const isCoordinator = role === "COORDINATOR";
-    const isInternshipCoordinator = role === "INTERNSHIP_COORDINATOR";
-    const isMentor = role === "MENTOR" || role === "TEACHER";
-    const isReviewer = role === "REVIEWER";
+    const {
+      name,
+      rollNumber,
+      semester,
+      collegeEmail,
+      department,
+      designation,
+      password,
+      role,
+      mobileNumber,
+      phoneNumber,
+      phone,
+      otp,
+      mobileOtp,
+      emailOtp,
+      otpSessionId,
+    } = body;
+    const rawPhone = (mobileNumber || phoneNumber || phone || "").trim();
+    const normalizedRole = (role || "STUDENT").toString().trim().toUpperCase();
+    const isCoordinator = normalizedRole === "COORDINATOR";
+    const isInternshipCoordinator = normalizedRole === "INTERNSHIP_COORDINATOR";
+    const isMentor = normalizedRole === "MENTOR" || normalizedRole === "TEACHER";
+    const isReviewer = normalizedRole === "REVIEWER";
 
     const trimmedEmail = (collegeEmail || "").trim().toLowerCase();
+    const phoneCheck = normalizePhoneNumber(rawPhone);
+
+    if (!phoneCheck.isValid) {
+      return NextResponse.json(
+        { error: phoneCheck.error || "Please provide a valid mobile number." },
+        { status: 400 }
+      );
+    }
+
+    const userPhone = phoneCheck.normalized;
+
+    // Require and verify 6-digit Mobile OTP and 6-digit Email OTP
+    const cleanMobileOtp = (mobileOtp || otp || "").toString().trim();
+    const cleanEmailOtp = (emailOtp || otp || "").toString().trim();
+    if (!/^\d{6}$/.test(cleanMobileOtp) || !/^\d{6}$/.test(cleanEmailOtp)) {
+      return NextResponse.json(
+        { error: "Please enter both 6-digit OTPs sent to your Mobile Number and Email address." },
+        { status: 400 }
+      );
+    }
+
+    const otpRecord = otpSessionId
+      ? await prisma.registrationOtp.findUnique({ where: { id: String(otpSessionId) } })
+      : await prisma.registrationOtp.findFirst({
+          where: { email: trimmedEmail, phoneNumber: userPhone, role: normalizedRole, verifiedAt: null },
+          orderBy: { createdAt: "desc" },
+        });
+
+    if (
+      !otpRecord ||
+      otpRecord.email !== trimmedEmail ||
+      otpRecord.phoneNumber !== userPhone ||
+      otpRecord.role !== normalizedRole
+    ) {
+      return NextResponse.json(
+        { error: "OTP session not found or does not match your email/mobile number. Please request new OTPs." },
+        { status: 400 }
+      );
+    }
+
+    if (otpRecord.verifiedAt) {
+      return NextResponse.json(
+        { error: "These OTPs have already been used. Please request new OTPs if needed." },
+        { status: 400 }
+      );
+    }
+
+    if (otpRecord.expiresAt <= new Date()) {
+      return NextResponse.json(
+        { error: "Verification OTPs have expired. Please click Resend OTPs." },
+        { status: 400 }
+      );
+    }
+
+    if (otpRecord.attempts >= 5) {
+      return NextResponse.json(
+        { error: "Too many incorrect OTP attempts. Please request new OTPs." },
+        { status: 429 }
+      );
+    }
+
+    let mobileHash = otpRecord.otpHash;
+    let emailHash = otpRecord.otpHash;
+    try {
+      const parsed = JSON.parse(otpRecord.otpHash);
+      if (parsed && typeof parsed.mobile === "string" && typeof parsed.email === "string") {
+        mobileHash = parsed.mobile;
+        emailHash = parsed.email;
+      }
+    } catch {
+      // Legacy single-hash format fallback
+    }
+
+    const mobileValid = verifyOtpHash(cleanMobileOtp, trimmedEmail, userPhone, mobileHash);
+    const emailValid = verifyOtpHash(cleanEmailOtp, trimmedEmail, userPhone, emailHash);
+
+    if (!mobileValid || !emailValid) {
+      await prisma.registrationOtp.update({
+        where: { id: otpRecord.id },
+        data: { attempts: { increment: 1 } },
+      });
+      const mismatchMsg =
+        !mobileValid && !emailValid
+          ? "Both Mobile OTP and Email OTP are invalid. Please check your SMS and Gmail inbox."
+          : !mobileValid
+            ? "Invalid Mobile OTP. Please check the 6-digit code sent to your phone number."
+            : "Invalid Email OTP. Please check the 6-digit code sent to your Gmail / email.";
+      return NextResponse.json({ error: mismatchMsg }, { status: 400 });
+    }
 
     // 0a. Reviewer Registration Flow
     if (isReviewer) {
@@ -48,17 +155,24 @@ export async function POST(request: Request) {
         data: {
           name: name.trim(),
           email: trimmedEmail,
+          phoneNumber: userPhone,
           passwordHash,
           role: "REVIEWER",
           reviewerProfile: {
             create: {
               department: department?.trim() || "Computer Science & Engineering",
               designation: designation?.trim() || "External Reviewer",
+              contactNumber: userPhone,
               areasOfExpertise: JSON.stringify(["Project Evaluation", "Software Engineering"]),
             },
           },
         },
         include: { reviewerProfile: true },
+      });
+
+      await prisma.registrationOtp.update({
+        where: { id: otpRecord.id },
+        data: { verifiedAt: new Date() },
       });
 
       await prisma.notification.create({
@@ -115,6 +229,7 @@ export async function POST(request: Request) {
         data: {
           name: name.trim(),
           email: trimmedEmail,
+          phoneNumber: userPhone,
           passwordHash,
           role: assignedRole,
           teacherProfile: {
@@ -137,6 +252,11 @@ export async function POST(request: Request) {
         include: {
           teacherProfile: true,
         },
+      });
+
+      await prisma.registrationOtp.update({
+        where: { id: otpRecord.id },
+        data: { verifiedAt: new Date() },
       });
 
       await prisma.notification.create({
@@ -194,6 +314,7 @@ export async function POST(request: Request) {
         data: {
           name: name.trim(),
           email: trimmedEmail,
+          phoneNumber: userPhone,
           passwordHash,
           role: "TEACHER",
           teacherProfile: {
@@ -208,6 +329,11 @@ export async function POST(request: Request) {
         include: {
           teacherProfile: true,
         },
+      });
+
+      await prisma.registrationOtp.update({
+        where: { id: otpRecord.id },
+        data: { verifiedAt: new Date() },
       });
 
       await prisma.notification.create({
@@ -303,6 +429,11 @@ export async function POST(request: Request) {
       include: {
         studentProfile: true,
       },
+    });
+
+    await prisma.registrationOtp.update({
+      where: { id: otpRecord.id },
+      data: { verifiedAt: new Date() },
     });
 
     // 6. Dispatch official credentials email via backend email service

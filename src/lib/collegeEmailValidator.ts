@@ -1,5 +1,5 @@
 /**
- * Validates whether an email belongs to a recognized academic / college domain.
+ * Validates whether an email belongs to Gmail or a recognized academic / college domain.
  */
 export function validateCollegeEmail(email: string): { isValid: boolean; error?: string } {
   if (!email || typeof email !== "string") {
@@ -15,9 +15,11 @@ export function validateCollegeEmail(email: string): { isValid: boolean; error?:
 
   const [, domain] = trimmed.split("@");
 
-  // Block generic consumer domains
+  // Allow Gmail addresses and recognized academic domains
+  const isGmail = domain === "gmail.com" || domain === "googlemail.com";
+
+  // Block other generic consumer domains unless academic
   const blockedPublicDomains = [
-    "gmail.com",
     "yahoo.com",
     "hotmail.com",
     "outlook.com",
@@ -29,15 +31,16 @@ export function validateCollegeEmail(email: string): { isValid: boolean; error?:
     "yandex.com",
   ];
 
-  if (blockedPublicDomains.includes(domain)) {
+  if (!isGmail && blockedPublicDomains.includes(domain)) {
     return {
       isValid: false,
-      error: `Institutional email required. Personal accounts like @${domain} are not permitted for academic project registration. Use your college email (e.g. @rvce.edu.in, @campus.edu, @college.ac.in, or any .edu/.ac domain).`,
+      error: `Please enter your Gmail (@gmail.com) or institutional college email (e.g. @rvce.edu.in, @campus.edu, @college.ac.in). Accounts like @${domain} are not supported.`,
     };
   }
 
   // Check for academic domain suffixes or keywords
   const isAcademic =
+    isGmail ||
     domain.endsWith(".edu") ||
     domain.endsWith(".ac.in") ||
     domain.endsWith(".edu.in") ||
@@ -56,7 +59,7 @@ export function validateCollegeEmail(email: string): { isValid: boolean; error?:
   if (!isAcademic) {
     return {
       isValid: false,
-      error: "Please use an authorized college email address (must end with .edu, .ac.in, .edu.in, or your institution's academic domain).",
+      error: "Please use your Gmail (@gmail.com) or authorized college email address (e.g. .edu, .ac.in, .edu.in).",
     };
   }
 

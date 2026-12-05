@@ -1,4 +1,7 @@
+import nodemailer from "nodemailer";
 import { prisma } from "./prisma";
+
+export const PROJECT_HUB_SENDER_EMAIL = "Projecthub84@gmail.com";
 
 export interface SendEmailOptions {
   recipientId?: string;
@@ -7,18 +10,83 @@ export interface SendEmailOptions {
   studentName: string;
   rollNumber?: string;
   password?: string;
+  otp?: string;
+  roleLabel?: string;
   teamName?: string;
   inviterName?: string;
   semester?: number;
   projectTitle?: string;
-  emailType: "REGISTRATION_CREDENTIALS" | "TEAM_INVITATION" | "INVITATION_ACCEPTED" | "GUIDE_REQUEST_SUBMITTED";
+  emailType:
+    | "REGISTRATION_CREDENTIALS"
+    | "REGISTRATION_OTP"
+    | "TEAM_INVITATION"
+    | "INVITATION_ACCEPTED"
+    | "GUIDE_REQUEST_SUBMITTED";
+}
+
+function getSmtpTransporter() {
+  const user = (process.env.SMTP_USER || PROJECT_HUB_SENDER_EMAIL).trim();
+  const pass = (process.env.SMTP_PASS || "").trim();
+  const host = process.env.SMTP_HOST;
+  const port = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 587;
+  const service = process.env.SMTP_SERVICE || (!host && user.toLowerCase().endsWith("@gmail.com") ? "gmail" : undefined);
+
+  if (!user || !pass) return null;
+
+  if (service) {
+    return nodemailer.createTransport({
+      service,
+      auth: { user, pass },
+    });
+  }
+
+  if (!host) return null;
+
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+  });
 }
 
 export async function sendAcademicEmail(options: SendEmailOptions) {
   let htmlBody = "";
   let textBody = "";
 
-  if (options.emailType === "REGISTRATION_CREDENTIALS") {
+  if (options.emailType === "REGISTRATION_OTP") {
+    const roleLabel = options.roleLabel || "Portal User";
+    textBody = `Dear ${options.studentName},
+
+Your 6-digit OTP for first-time ${roleLabel} registration on Project Hub is: ${options.otp}
+
+This verification code expires in 10 minutes. Do not share this code with anyone.
+
+Project Hub Institutional Portal`;
+
+    htmlBody = `
+      <div style="font-family: 'Merriweather', Georgia, serif; max-width: 600px; margin: 0 auto; background-color: #FAF2EC; color: #111827; border-radius: 16px; overflow: hidden; border: 1px solid #EADBD0;">
+        <div style="background: #0B2E26; padding: 24px; text-align: center;">
+          <h1 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 800;">PROJECT HUB<span style="color: #FF5F38;">.</span></h1>
+          <p style="margin: 6px 0 0 0; color: #EADBD0; font-size: 12px;">First-Time Registration OTP Verification</p>
+        </div>
+        <div style="padding: 28px; background: #ffffff;">
+          <p style="font-size: 15px; margin-top: 0;">Hello <strong>${options.studentName}</strong>,</p>
+          <p style="font-size: 13px; color: #475569; line-height: 1.6;">
+            Please use the 6-digit One-Time Password (OTP) below to verify your email and mobile registration as a <strong>${roleLabel}</strong>:
+          </p>
+          <div style="margin: 24px 0; padding: 18px; text-align: center; background: #FAF2EC; border: 2px dashed #FF5F38; border-radius: 14px;">
+            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #FF5F38; font-weight: 700;">Verification OTP</div>
+            <div style="font-size: 32px; font-weight: 900; letter-spacing: 8px; color: #0B2E26; margin-top: 6px;">${options.otp}</div>
+            <div style="font-size: 11px; color: #64748b; margin-top: 6px;">Valid for 10 minutes</div>
+          </div>
+          <p style="font-size: 12px; color: #64748b; margin-bottom: 0;">
+            Dispatched by Project Hub (${process.env.SMTP_USER || PROJECT_HUB_SENDER_EMAIL}). If you did not initiate this registration, you can safely ignore this message.
+          </p>
+        </div>
+      </div>
+    `;
+  } else if (options.emailType === "REGISTRATION_CREDENTIALS") {
     textBody = `Dear ${options.studentName},
 
 Welcome to the Academic Project Management Platform (NexusAcademic).
@@ -117,7 +185,25 @@ NexusAcademic Platform`;
     `;
   }
 
-  // Persist email to EmailLog table
+  let deliveredVia: "SMTP" | "DEV_MAILBOX" = "DEV_MAILBOX";
+  const transporter = getSmtpTransporter();
+  const senderAddress = process.env.SMTP_USER || PROJECT_HUB_SENDER_EMAIL;
+  if (transporter) {
+    try {
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM || `Project Hub <${senderAddress}>`,
+        to: options.toEmail,
+        subject: options.subject,
+        text: textBody,
+        html: htmlBody,
+      });
+      deliveredVia = "SMTP";
+    } catch (smtpError) {
+      console.error("SMTP dispatch failed, falling back to EmailLog:", smtpError);
+    }
+  }
+
+  // Persist email to EmailLog table (visible in DevMailboxModal as audit/fallback)
   const log = await prisma.emailLog.create({
     data: {
       recipientId: options.recipientId,
@@ -128,5 +214,5 @@ NexusAcademic Platform`;
     },
   });
 
-  return log;
+  return Object.assign(log, { deliveredVia });
 }

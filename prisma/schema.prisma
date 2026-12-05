@@ -218,3 +218,19 @@ model EmailLog {
   textBody    String
   sentAt      DateTime @default(now())
 }
+
+model RegistrationOtp {
+  id                String    @id @default(uuid())
+  email             String
+  phoneNumber       String
+  role              String
+  otpHash           String
+  attempts          Int       @default(0)
+  emailChannel      String    @default("DEV_MAILBOX")
+  smsChannel        String    @default("DEV_SMS")
+  expiresAt         DateTime
+  verifiedAt        DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([email, role, createdAt])
+}

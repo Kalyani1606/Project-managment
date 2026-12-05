@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
@@ -13,13 +13,125 @@ import {
   EyeOff,
   AlertCircle,
   ArrowRight,
+  ArrowLeft,
   ShieldCheck,
+  CheckCircle2,
   IdCard,
   GraduationCap,
   Award,
   Briefcase,
-  Phone
+  Phone,
+  RefreshCw
 } from "lucide-react";
+
+function OtpDigitBoxes({
+  value,
+  onChange,
+  autoFocus = false,
+  ariaLabelPrefix,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  autoFocus?: boolean;
+  ariaLabelPrefix: string;
+}) {
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const digits = Array.from({ length: 6 }, (_, i) => value[i] || "");
+  const isComplete = value.length === 6;
+
+  const focusIndex = (idx: number) => {
+    const target = inputRefs.current[Math.max(0, Math.min(5, idx))];
+    if (target) {
+      target.focus();
+      target.select();
+    }
+  };
+
+  const handleDigitChange = (idx: number, raw: string) => {
+    const clean = raw.replace(/\D/g, "");
+    if (!clean) {
+      const next = digits.map((d, i) => (i === idx ? "" : d)).join("");
+      onChange(next);
+      return;
+    }
+
+    // Handle multi-digit paste or fast typing
+    if (clean.length > 1) {
+      const merged = digits.slice();
+      for (let k = 0; k < clean.length && idx + k < 6; k++) {
+        merged[idx + k] = clean[k];
+      }
+      const nextVal = merged.join("").slice(0, 6);
+      onChange(nextVal);
+      focusIndex(Math.min(5, idx + clean.length));
+      return;
+    }
+
+    const nextDigits = digits.slice();
+    nextDigits[idx] = clean;
+    onChange(nextDigits.join("").slice(0, 6));
+    if (idx < 5) focusIndex(idx + 1);
+  };
+
+  const handleKeyDown = (idx: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace") {
+      if (digits[idx]) {
+        const next = digits.map((d, i) => (i === idx ? "" : d)).join("");
+        onChange(next);
+      } else if (idx > 0) {
+        const next = digits.map((d, i) => (i === idx - 1 ? "" : d)).join("");
+        onChange(next);
+        focusIndex(idx - 1);
+      }
+      e.preventDefault();
+    } else if (e.key === "ArrowLeft" && idx > 0) {
+      focusIndex(idx - 1);
+      e.preventDefault();
+    } else if (e.key === "ArrowRight" && idx < 5) {
+      focusIndex(idx + 1);
+      e.preventDefault();
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!pasted) return;
+    e.preventDefault();
+    onChange(pasted);
+    focusIndex(Math.min(5, pasted.length));
+  };
+
+  return (
+    <div className="grid grid-cols-6 gap-2 sm:gap-2.5">
+      {digits.map((digit, idx) => (
+        <input
+          key={idx}
+          ref={(el) => {
+            inputRefs.current[idx] = el;
+          }}
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          autoFocus={autoFocus && idx === 0}
+          aria-label={`${ariaLabelPrefix} digit ${idx + 1}`}
+          placeholder="–"
+          value={digit}
+          onChange={(e) => handleDigitChange(idx, e.target.value)}
+          onKeyDown={(e) => handleKeyDown(idx, e)}
+          onPaste={handlePaste}
+          className={`h-11 sm:h-12 w-full rounded-xl border text-center text-lg sm:text-xl font-black transition-all focus:outline-none ${
+            isComplete
+              ? "border-emerald-400 bg-emerald-50/40 text-[#0B2E26] focus:border-[#FF5F38] focus:ring-2 focus:ring-[#FF5F38]/20"
+              : digit
+                ? "border-[#FF5F38]/60 bg-white text-[#111827] focus:border-[#FF5F38] focus:ring-2 focus:ring-[#FF5F38]/20"
+                : "border-[#EADBD0] bg-[#FAF2EC]/70 text-[#111827] placeholder:text-slate-300 focus:bg-white focus:border-[#FF5F38] focus:ring-2 focus:ring-[#FF5F38]/20"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
 
 type AuthRole = "STUDENT" | "MENTOR" | "COORDINATOR" | "INTERNSHIP_COORDINATOR" | "REVIEWER";
 
@@ -42,7 +154,7 @@ export function AnimatedAuthCard({
 }: AnimatedAuthCardProps) {
   const router = useRouter();
   const { login } = useAuth();
-  const { showToast } = useNotification();
+  const { showToast, openDevMailbox } = useNotification();
 
   const [tab, setTab] = useState<"login" | "register" | "forgot">(initialTab);
   const [role, setRole] = useState<AuthRole>(
@@ -65,6 +177,27 @@ export function AnimatedAuthCard({
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // First-time Registration Dual-OTP Verification State (Mobile OTP + Email OTP)
+  const [regOtpStep, setRegOtpStep] = useState(false);
+  const [regMobileOtp, setRegMobileOtp] = useState("");
+  const [regEmailOtp, setRegEmailOtp] = useState("");
+  const [regOtpSessionId, setRegOtpSessionId] = useState<string | null>(null);
+  const [regOtpMeta, setRegOtpMeta] = useState<{
+    email: string;
+    phoneNumber: string;
+    emailChannel: string;
+    smsChannel: string;
+    devMobileOtpPreview?: string;
+    devEmailOtpPreview?: string;
+  } | null>(null);
+  const [otpResendTimer, setOtpResendTimer] = useState(0);
+
+  useEffect(() => {
+    if (otpResendTimer <= 0) return;
+    const timer = setTimeout(() => setOtpResendTimer((prev) => prev - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [otpResendTimer]);
 
   useEffect(() => {
     setTab(initialTab);
@@ -115,58 +248,134 @@ export function AnimatedAuthCard({
     }
   };
 
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const resetRegOtpState = () => {
+    setRegOtpStep(false);
+    setRegMobileOtp("");
+    setRegEmailOtp("");
+    setRegOtpSessionId(null);
+    setRegOtpMeta(null);
+    setOtpResendTimer(0);
+  };
+
+  const buildRegisterPayload = () =>
+    role === "STUDENT"
+      ? {
+          role: "STUDENT",
+          name: regName.trim(),
+          rollNumber: regRoll.trim(),
+          semester: 6,
+          department: "Computer Science & Engineering",
+          collegeEmail: regEmail.trim(),
+          mobileNumber: regPhone.trim(),
+          phoneNumber: regPhone.trim(),
+          password: regPassword || undefined,
+        }
+      : role === "MENTOR"
+        ? {
+            role: "MENTOR",
+            name: regName.trim(),
+            department: regDept || "Computer Science & Engineering",
+            designation: regDesignation || "Assistant Professor",
+            collegeEmail: regEmail.trim(),
+            mobileNumber: regPhone.trim(),
+            phoneNumber: regPhone.trim(),
+            password: regPassword || undefined,
+          }
+        : role === "REVIEWER"
+          ? {
+              role: "REVIEWER",
+              name: regName.trim(),
+              department: regDept || "Computer Science & Engineering",
+              designation: regDesignation || "External Reviewer",
+              collegeEmail: regEmail.trim(),
+              mobileNumber: regPhone.trim(),
+              phoneNumber: regPhone.trim(),
+              password: regPassword || undefined,
+            }
+          : role === "INTERNSHIP_COORDINATOR"
+            ? {
+                role: "INTERNSHIP_COORDINATOR",
+                name: regName.trim(),
+                department: regDept || "Computer Science & Engineering",
+                designation: "Internship Coordinator & Industry Relations Lead",
+                collegeEmail: regEmail.trim(),
+                mobileNumber: regPhone.trim(),
+                phoneNumber: regPhone.trim(),
+                password: regPassword || undefined,
+              }
+            : {
+                role: "COORDINATOR",
+                name: regName.trim(),
+                department: regDept || "Computer Science & Engineering",
+                designation: "Head of Department & Project Coordinator",
+                collegeEmail: regEmail.trim(),
+                mobileNumber: regPhone.trim(),
+                phoneNumber: regPhone.trim(),
+                password: regPassword || undefined,
+              };
+
+  const handleSendRegistrationOtp = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setError(null);
     setIsLoading(true);
 
     try {
-      const payload = role === "STUDENT" ? {
-        role: "STUDENT",
-        name: regName || "Student User",
-        rollNumber: regRoll || `USN-${Math.floor(1000 + Math.random() * 9000)}`,
-        semester: 6,
-        department: "Computer Science & Engineering",
-        collegeEmail: regEmail,
-        mobileNumber: regPhone,
-        phoneNumber: regPhone,
-        password: regPassword || undefined,
-      } : role === "MENTOR" ? {
-        role: "MENTOR",
-        name: regName || "Faculty Mentor",
-        department: regDept || "Computer Science & Engineering",
-        designation: regDesignation || "Assistant Professor",
-        collegeEmail: regEmail,
-        mobileNumber: regPhone,
-        phoneNumber: regPhone,
-        password: regPassword || undefined,
-      } : role === "REVIEWER" ? {
-        role: "REVIEWER",
-        name: regName || "External Reviewer",
-        department: regDept || "Computer Science & Engineering",
-        designation: regDesignation || "External Reviewer",
-        collegeEmail: regEmail,
-        mobileNumber: regPhone,
-        phoneNumber: regPhone,
-        password: regPassword || undefined,
-      } : role === "INTERNSHIP_COORDINATOR" ? {
-        role: "INTERNSHIP_COORDINATOR",
-        name: regName || "Internship Coordinator",
-        department: regDept || "Computer Science & Engineering",
-        designation: "Internship Coordinator & Industry Relations Lead",
-        collegeEmail: regEmail,
-        mobileNumber: regPhone,
-        phoneNumber: regPhone,
-        password: regPassword || undefined,
-      } : {
-        role: "COORDINATOR",
-        name: regName || "Academic Coordinator",
-        department: regDept || "Computer Science & Engineering",
-        designation: "Head of Department & Project Coordinator",
-        collegeEmail: regEmail,
-        mobileNumber: regPhone,
-        phoneNumber: regPhone,
-        password: regPassword || undefined,
+      const payload = buildRegisterPayload();
+      const res = await fetch("/api/auth/register/send-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to send verification OTP.");
+
+      setRegOtpSessionId(data.otpSessionId);
+      setRegOtpMeta({
+        email: data.email,
+        phoneNumber: data.phoneNumber,
+        emailChannel: data.emailChannel,
+        smsChannel: data.smsChannel,
+        devMobileOtpPreview: data.devMobileOtpPreview,
+        devEmailOtpPreview: data.devEmailOtpPreview,
+      });
+      setRegMobileOtp("");
+      setRegEmailOtp("");
+      setRegOtpStep(true);
+      setOtpResendTimer(25);
+      showToast(`OTPs sent to ${data.phoneNumber} and ${data.email}!`, "success");
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!regOtpStep) {
+      await handleSendRegistrationOtp();
+      return;
+    }
+
+    if (!/^\d{6}$/.test(regMobileOtp.trim())) {
+      setError("Please enter the complete 6-digit Mobile Number OTP.");
+      return;
+    }
+
+    if (!/^\d{6}$/.test(regEmailOtp.trim())) {
+      setError("Please enter the complete 6-digit Email / Gmail OTP.");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const payload = {
+        ...buildRegisterPayload(),
+        mobileOtp: regMobileOtp.trim(),
+        emailOtp: regEmailOtp.trim(),
+        otpSessionId: regOtpSessionId,
       };
 
       const res = await fetch("/api/auth/register", {
@@ -175,15 +384,16 @@ export function AnimatedAuthCard({
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Registration failed. Please check details.");
+      if (!res.ok) throw new Error(data.error || "OTP verification or registration failed.");
 
-      showToast("Account created successfully! Switching to sign in...", "success");
+      showToast("OTP verified & account created! Switching to sign in...", "success");
       if (data.generatedPassword && !regPassword) {
         setLoginPassword(data.generatedPassword);
       } else {
         setLoginPassword(regPassword);
       }
-      setLoginEmail(regEmail);
+      setLoginEmail(regEmail.trim().toLowerCase());
+      resetRegOtpState();
       setTab("login");
     } catch (err: any) {
       setError(err.message);
@@ -279,57 +489,57 @@ export function AnimatedAuthCard({
                     <div className="flex flex-wrap gap-1 p-1.5 bg-[#EADBD0]/60 rounded-2xl mb-4 border border-[#EADBD0]">
                       <button
                         type="button"
-                        onClick={() => { setRole("STUDENT"); setError(null); }}
-                        className={`flex-1 min-w-[90px] py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "STUDENT"
+                        onClick={() => { setRole("STUDENT"); setError(null); resetRegOtpState(); }}
+                        className={`flex-1 py-2 px-2.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all duration-200 cursor-pointer ${role === "STUDENT"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <GraduationCap className={`w-3.5 h-3.5 ${role === "STUDENT" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <GraduationCap className={`w-3.5 h-3.5 shrink-0 ${role === "STUDENT" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Student</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => { setRole("MENTOR"); setError(null); }}
-                        className={`flex-1 min-w-[90px] py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "MENTOR"
+                        onClick={() => { setRole("MENTOR"); setError(null); resetRegOtpState(); }}
+                        className={`flex-1 py-2 px-2.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all duration-200 cursor-pointer ${role === "MENTOR"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <Award className={`w-3.5 h-3.5 ${role === "MENTOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <Award className={`w-3.5 h-3.5 shrink-0 ${role === "MENTOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Mentor</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => { setRole("REVIEWER"); setError(null); }}
-                        className={`flex-1 min-w-[90px] py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "REVIEWER"
+                        onClick={() => { setRole("REVIEWER"); setError(null); resetRegOtpState(); }}
+                        className={`flex-1 py-2 px-2.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all duration-200 cursor-pointer ${role === "REVIEWER"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <Briefcase className={`w-3.5 h-3.5 ${role === "REVIEWER" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <Briefcase className={`w-3.5 h-3.5 shrink-0 ${role === "REVIEWER" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Reviewer</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => { setRole("COORDINATOR"); setError(null); }}
-                        className={`flex-1 min-w-[96px] py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "COORDINATOR"
+                        onClick={() => { setRole("COORDINATOR"); setError(null); resetRegOtpState(); }}
+                        className={`flex-1 py-2 px-2.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all duration-200 cursor-pointer ${role === "COORDINATOR"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <ShieldCheck className={`w-3.5 h-3.5 ${role === "COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${role === "COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Coordinator</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => { setRole("INTERNSHIP_COORDINATOR"); setError(null); }}
-                        className={`flex-1 min-w-[115px] py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${role === "INTERNSHIP_COORDINATOR"
+                        onClick={() => { setRole("INTERNSHIP_COORDINATOR"); setError(null); resetRegOtpState(); }}
+                        className={`flex-1 py-2 px-2.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all duration-200 cursor-pointer ${role === "INTERNSHIP_COORDINATOR"
                             ? "bg-white text-[#111827] shadow-sm border border-black/5"
                             : "text-slate-600 hover:text-[#111827]"
                           }`}
                       >
-                        <Briefcase className={`w-3.5 h-3.5 ${role === "INTERNSHIP_COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
+                        <Briefcase className={`w-3.5 h-3.5 shrink-0 ${role === "INTERNSHIP_COORDINATOR" ? "text-[#FF5F38]" : "text-slate-400"}`} />
                         <span>Intern Coord.</span>
                       </button>
                     </div>
@@ -342,168 +552,328 @@ export function AnimatedAuthCard({
                     )}
 
                     <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-                      <div>
-                        <label className="block text-sm font-semibold text-[#111827] mb-1.5">
-                          Full name
-                        </label>
-                        <div className="relative">
-                          <input
-                            type="text"
-                            required
-                            placeholder={
-                              role === "STUDENT"
-                                ? "Alex Morgan"
-                                : role === "MENTOR"
-                                  ? "Dr. Aris Thorne"
-                                  : "Dr. Marcus Sterling"
-                            }
-                            value={regName}
-                            onChange={(e) => setRegName(e.target.value)}
-                            className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
-                          />
-                          <User className="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-semibold text-[#111827] mb-1.5">
-                          {role === "STUDENT"
-                            ? "College email address"
-                            : role === "MENTOR"
-                              ? "Faculty email address"
-                              : "Coordinator email address"}
-                        </label>
-                        <div className="relative">
-                          <input
-                            type="email"
-                            required
-                            placeholder={
-                              role === "STUDENT"
-                                ? "student@college.edu"
-                                : role === "MENTOR"
-                                  ? "dr.aris@engg.college.edu"
-                                  : "coordinator@college.edu"
-                            }
-                            value={regEmail}
-                            onChange={(e) => setRegEmail(e.target.value)}
-                            className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
-                          />
-                          <Mail className="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        </div>
-                      </div>
-
-                      {role === "STUDENT" ? (
+                      {!regOtpStep ? (
                         <>
                           <div>
                             <label className="block text-sm font-semibold text-[#111827] mb-1.5">
-                              USN / Roll Number
+                              Full name
                             </label>
                             <div className="relative">
                               <input
                                 type="text"
                                 required
-                                placeholder="1MS21CS045"
-                                value={regRoll}
-                                onChange={(e) => setRegRoll(e.target.value.toUpperCase())}
-                                className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base uppercase placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
+                                placeholder={
+                                  role === "STUDENT"
+                                    ? "Alex Morgan"
+                                    : role === "MENTOR"
+                                      ? "Dr. Aris Thorne"
+                                      : "Dr. Marcus Sterling"
+                                }
+                                value={regName}
+                                onChange={(e) => setRegName(e.target.value)}
+                                className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
                               />
-                              <IdCard className="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              <User className="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                             </div>
                           </div>
 
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-sm font-semibold text-[#111827] mb-1.5">
+                                Gmail / Email address <span className="text-[#FF5F38]">*</span>
+                              </label>
+                              <div className="relative">
+                                <input
+                                  type="email"
+                                  required
+                                  placeholder="yourname@gmail.com"
+                                  value={regEmail}
+                                  onChange={(e) => setRegEmail(e.target.value)}
+                                  className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm pr-10"
+                                />
+                                <Mail className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-sm font-semibold text-[#111827] mb-1.5">
+                                Mobile Number <span className="text-[#FF5F38]">*</span>
+                              </label>
+                              <div className="relative">
+                                <input
+                                  type="tel"
+                                  required
+                                  placeholder="+91 98765 43210"
+                                  value={regPhone}
+                                  onChange={(e) => setRegPhone(e.target.value)}
+                                  className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm pr-10"
+                                />
+                                <Phone className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              </div>
+                            </div>
+                          </div>
+
+                          {role === "STUDENT" ? (
+                            <div>
+                              <label className="block text-sm font-semibold text-[#111827] mb-1.5">
+                                USN / Roll Number
+                              </label>
+                              <div className="relative">
+                                <input
+                                  type="text"
+                                  required
+                                  placeholder="1MS21CS045"
+                                  value={regRoll}
+                                  onChange={(e) => setRegRoll(e.target.value.toUpperCase())}
+                                  className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base uppercase placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
+                                />
+                                <IdCard className="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-sm font-semibold text-[#111827] mb-1.5">
+                                  Department
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  placeholder="Computer Science"
+                                  value={regDept}
+                                  onChange={(e) => setRegDept(e.target.value)}
+                                  className="w-full px-3.5 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-sm font-semibold text-[#111827] mb-1.5">
+                                  Designation
+                                </label>
+                                <select
+                                  value={regDesignation}
+                                  onChange={(e) => setRegDesignation(e.target.value)}
+                                  className="w-full px-3.5 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm cursor-pointer"
+                                >
+                                  <option value="Professor">Professor</option>
+                                  <option value="Associate Professor">Associate Professor</option>
+                                  <option value="Assistant Professor">Assistant Professor</option>
+                                  <option value="Head of Dept (HOD)">Head of Dept (HOD)</option>
+                                </select>
+                              </div>
+                            </div>
+                          )}
+
                           <div>
                             <label className="block text-sm font-semibold text-[#111827] mb-1.5">
-                              Mobile Number <span className="text-[#FF5F38]">*</span>
+                              Password
                             </label>
                             <div className="relative">
                               <input
-                                type="tel"
+                                type={showPassword ? "text" : "password"}
                                 required
-                                placeholder="+91 98765 43210"
-                                value={regPhone}
-                                onChange={(e) => setRegPhone(e.target.value)}
+                                placeholder="Use 8 characters or more."
+                                value={regPassword}
+                                onChange={(e) => setRegPassword(e.target.value)}
                                 className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
                               />
-                              <Phone className="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#FF5F38] p-1 transition-colors"
+                              >
+                                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                              </button>
                             </div>
                           </div>
+
+                          <button
+                            type="submit"
+                            disabled={isLoading}
+                            className="w-full py-4 mt-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold rounded-2xl text-sm sm:text-base shadow-md hover:shadow-lg shadow-[#FF5F38]/25 transition duration-200 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                          >
+                            <span>
+                              {isLoading ? "Sending OTP to Gmail & Mobile..." : "Send Verification OTP"}
+                            </span>
+                            {!isLoading && <ArrowRight className="w-5 h-5 text-white" />}
+                          </button>
                         </>
                       ) : (
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-sm font-semibold text-[#111827] mb-1.5">
-                              Department
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              placeholder="Computer Science"
-                              value={regDept}
-                              onChange={(e) => setRegDept(e.target.value)}
-                              className="w-full px-3.5 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
+                        <div className="bg-white border border-[#EADBD0] rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+                          {/* Clean Verification Header */}
+                          <div className="flex items-start justify-between gap-3 border-b border-[#EADBD0] pb-4">
+                            <div className="flex items-start gap-3">
+                              <div className="w-10 h-10 rounded-2xl bg-[#FF5F38]/10 border border-[#FF5F38]/20 text-[#FF5F38] flex items-center justify-center shrink-0">
+                                <ShieldCheck className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                                  First-Time Verification
+                                </span>
+                                <h3 className="text-lg font-black text-[#111827] leading-tight">
+                                  Enter Your OTP Codes
+                                </h3>
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                  Verify both your mobile number and Gmail / email to activate your account.
+                                </p>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                resetRegOtpState();
+                                setError(null);
+                              }}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FAF2EC] hover:bg-[#FF5F38] text-[#111827] hover:text-white text-xs font-bold border border-[#EADBD0] transition shrink-0 cursor-pointer"
+                            >
+                              <ArrowLeft className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
+                          </div>
+
+                          {/* 1. MOBILE NUMBER OTP CARD */}
+                          <div className="p-4 rounded-2xl bg-[#FAF2EC]/65 border border-[#EADBD0] space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-8 h-8 rounded-xl bg-white border border-[#EADBD0] text-[#FF5F38] flex items-center justify-center shrink-0 shadow-2xs">
+                                  <Phone className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="text-xs font-black text-[#111827] flex items-center gap-1.5">
+                                    <span>Mobile Number OTP</span>
+                                    {regMobileOtp.length === 6 && (
+                                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] font-semibold text-slate-500 truncate">
+                                    {regOtpMeta?.phoneNumber}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {regOtpMeta?.smsChannel !== "DEV_SMS" ? (
+                                  <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    ✓ SMS Sent
+                                  </span>
+                                ) : regOtpMeta?.devMobileOtpPreview ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setRegMobileOtp(regOtpMeta.devMobileOtpPreview || "")}
+                                    title="Click to autofill demo SMS OTP"
+                                    className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white hover:bg-[#FF5F38] text-[#111827] hover:text-white border border-[#EADBD0] transition cursor-pointer"
+                                  >
+                                    Demo SMS: {regOtpMeta.devMobileOtpPreview}
+                                  </button>
+                                ) : (
+                                  <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white text-slate-600 border border-[#EADBD0]">
+                                    SMS Dispatched
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <OtpDigitBoxes
+                              value={regMobileOtp}
+                              onChange={setRegMobileOtp}
+                              autoFocus
+                              ariaLabelPrefix="Mobile OTP"
                             />
                           </div>
-                          <div>
-                            <label className="block text-sm font-semibold text-[#111827] mb-1.5">
-                              Designation
-                            </label>
-                            <select
-                              value={regDesignation}
-                              onChange={(e) => setRegDesignation(e.target.value)}
-                              className="w-full px-3.5 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm cursor-pointer"
-                            >
-                              <option value="Professor">Professor</option>
-                              <option value="Associate Professor">Associate Professor</option>
-                              <option value="Assistant Professor">Assistant Professor</option>
-                              <option value="Head of Dept (HOD)">Head of Dept (HOD)</option>
-                            </select>
-                          </div>
-                        </div>
-                      )}
 
-                      <div>
-                        <label className="block text-sm font-semibold text-[#111827] mb-1.5">
-                          Password
-                        </label>
-                        <div className="relative">
-                          <input
-                            type={showPassword ? "text" : "password"}
-                            required
-                            placeholder="Use 8 characters or more."
-                            value={regPassword}
-                            onChange={(e) => setRegPassword(e.target.value)}
-                            className="w-full px-4 py-3 bg-white border border-[#EADBD0] rounded-2xl text-[#111827] text-sm sm:text-base placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition shadow-sm"
-                          />
+                          {/* 2. EMAIL / GMAIL OTP CARD */}
+                          <div className="p-4 rounded-2xl bg-[#FAF2EC]/65 border border-[#EADBD0] space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-8 h-8 rounded-xl bg-white border border-[#EADBD0] text-[#0B2E26] flex items-center justify-center shrink-0 shadow-2xs">
+                                  <Mail className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="text-xs font-black text-[#111827] flex items-center gap-1.5">
+                                    <span>Email / Gmail OTP</span>
+                                    {regEmailOtp.length === 6 && (
+                                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] font-semibold text-slate-500 truncate">
+                                    {regOtpMeta?.email}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {regOtpMeta?.emailChannel === "SMTP" ? (
+                                  <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    ✓ Sent via Projecthub84@gmail.com
+                                  </span>
+                                ) : (
+                                  <>
+                                    {regOtpMeta?.devEmailOtpPreview && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setRegEmailOtp(regOtpMeta.devEmailOtpPreview || "")}
+                                        title="Click to autofill demo Email OTP"
+                                        className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white hover:bg-[#FF5F38] text-[#111827] hover:text-white border border-[#EADBD0] transition cursor-pointer"
+                                      >
+                                        Demo Mail: {regOtpMeta.devEmailOtpPreview}
+                                      </button>
+                                    )}
+                                    {openDevMailbox && (
+                                      <button
+                                        type="button"
+                                        onClick={openDevMailbox}
+                                        className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white hover:bg-[#0B2E26] text-[#0B2E26] hover:text-white border border-[#EADBD0] transition cursor-pointer"
+                                      >
+                                        Inbox
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </div>
+
+                            <OtpDigitBoxes
+                              value={regEmailOtp}
+                              onChange={setRegEmailOtp}
+                              ariaLabelPrefix="Email OTP"
+                            />
+                          </div>
+
+                          {/* Expiry & Resend Row */}
+                          <div className="flex items-center justify-between text-xs px-1">
+                            <span className="text-slate-500 font-medium">
+                              Codes expire in 10 minutes
+                            </span>
+                            <button
+                              type="button"
+                              disabled={otpResendTimer > 0 || isLoading}
+                              onClick={() => handleSendRegistrationOtp()}
+                              className="inline-flex items-center gap-1.5 font-bold text-[#FF5F38] hover:text-[#E54D26] disabled:text-slate-400 cursor-pointer transition"
+                            >
+                              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+                              <span>
+                                {otpResendTimer > 0 ? `Resend in ${otpResendTimer}s` : "Resend Both OTPs"}
+                              </span>
+                            </button>
+                          </div>
+
+                          {/* Final Verify & Create Account CTA */}
                           <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#FF5F38] p-1 transition-colors"
+                            type="submit"
+                            disabled={
+                              isLoading ||
+                              regMobileOtp.trim().length !== 6 ||
+                              regEmailOtp.trim().length !== 6
+                            }
+                            className="w-full py-4 bg-[#0B2E26] hover:bg-[#FF5F38] text-white font-bold rounded-2xl text-sm sm:text-base shadow-md transition duration-200 flex items-center justify-center gap-2 disabled:opacity-45 disabled:hover:bg-[#0B2E26] cursor-pointer"
                           >
-                            {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                            <span>
+                              {isLoading ? "Verifying OTPs..." : "Verify & Create Account"}
+                            </span>
+                            {!isLoading && <ShieldCheck className="w-5 h-5 text-white" />}
                           </button>
                         </div>
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={isLoading}
-                        className="w-full py-4 mt-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold rounded-2xl text-sm sm:text-base shadow-md hover:shadow-lg shadow-[#FF5F38]/25 transition duration-200 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-                      >
-                        <span>
-                          {isLoading
-                            ? "Creating account..."
-                            : role === "STUDENT"
-                              ? "Create student account"
-                              : role === "MENTOR"
-                                ? "Create mentor account"
-                                : role === "REVIEWER"
-                                  ? "Create reviewer account"
-                                  : role === "INTERNSHIP_COORDINATOR"
-                                    ? "Create internship coordinator account"
-                                    : "Create coordinator account"}
-                        </span>
-                        {!isLoading && <ArrowRight className="w-5 h-5 text-white" />}
-                      </button>
+                      )}
                     </form>
                   </motion.div>
                 ) : (
@@ -846,7 +1216,7 @@ export function AnimatedAuthCard({
                   <span>Already have an account?</span>
                   <button
                     type="button"
-                    onClick={() => { setError(null); setTab("login"); }}
+                    onClick={() => { setError(null); resetRegOtpState(); setTab("login"); }}
                     className="font-bold text-[#FF5F38] hover:text-[#E54D26] underline underline-offset-2 transition cursor-pointer"
                   >
                     Sign in
@@ -857,7 +1227,7 @@ export function AnimatedAuthCard({
                   <span>New to Project Hub?</span>
                   <button
                     type="button"
-                    onClick={() => { setError(null); setTab("register"); }}
+                    onClick={() => { setError(null); resetRegOtpState(); setTab("register"); }}
                     className="font-bold text-[#FF5F38] hover:text-[#E54D26] underline underline-offset-2 transition cursor-pointer"
                   >
                     Create an account
