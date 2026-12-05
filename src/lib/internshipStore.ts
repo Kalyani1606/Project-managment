@@ -223,3 +223,42 @@ export function saveStudentInternshipStore(
     }
   }
 }
+
+export interface SubmittedInternshipDocItem {
+  key: string;
+  label: string;
+  reviewStage: string;
+  file: UploadedFileMeta;
+}
+
+export function getSubmittedInternshipDocuments(
+  semData?: Partial<SemesterInternshipData> | null
+): SubmittedInternshipDocItem[] {
+  if (!semData) return [];
+  const slots: { key: string; label: string; reviewStage: string; file?: UploadedFileMeta | null }[] = [
+    { key: "offerLetter", label: "Offer Letter", reviewStage: "Onboarding", file: semData.offerLetter },
+    { key: "review1InterimReportFile", label: "Interim Report", reviewStage: "Review 1 (CIA)", file: semData.review1InterimReportFile },
+    { key: "review1PptFile", label: "PPT", reviewStage: "Review 1 (CIA)", file: semData.review1PptFile },
+    { key: "review2EvalSheetFile", label: "Company Evaluation Sheet", reviewStage: "Review 2 (ESE)", file: semData.review2EvalSheetFile },
+    { key: "review2ReportFile", label: "Report", reviewStage: "Review 2 (ESE)", file: semData.review2ReportFile },
+    { key: "review2PptFile", label: "PPT", reviewStage: "Review 2 (ESE)", file: semData.review2PptFile },
+    { key: "finalReportFile", label: "Final Internship Project Report", reviewStage: "Final Phase", file: semData.finalReportFile },
+  ];
+  return slots.filter((s): s is SubmittedInternshipDocItem => Boolean(s.file));
+}
+
+export function hasAnyInternshipUploads(store?: Partial<InternshipsStore> | null): boolean {
+  if (!store) return false;
+  return (["7th", "8th"] as InternshipSemKey[]).some((sk) => {
+    const d = store[sk];
+    if (!d) return false;
+    return Boolean(
+      d.detailsSaved ||
+        (d.companyName && d.companyName.trim()) ||
+        d.finalReportSubmitted ||
+        d.review1Completed ||
+        d.review2Completed ||
+        getSubmittedInternshipDocuments(d).length > 0
+    );
+  });
+}

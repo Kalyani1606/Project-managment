@@ -13,6 +13,7 @@ import {
   loadStudentInternshipStore,
   saveStudentInternshipStore,
   dataUrlToBlobUrl,
+  hasAnyInternshipUploads,
 } from "@/lib/internshipStore";
 import {
   Home, ClipboardList, Star, History, Bell, User,
@@ -397,18 +398,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
           if (seenEmails.has(emailKey)) continue;
 
           const store = loadStudentInternshipStore(rawEmail);
-          const hasUploadedData = ["7th", "8th"].some((sk) => {
-            const d = store[sk];
-            return Boolean(
-              d &&
-                (d.detailsSaved ||
-                  (d.companyName && d.companyName.trim()) ||
-                  d.offerLetter ||
-                  d.finalReportSubmitted ||
-                  d.finalReportFile)
-            );
-          });
-          if (!hasUploadedData) continue;
+          if (!hasAnyInternshipUploads(store)) continue;
 
           seenEmails.add(emailKey);
           const activeSem = store["7th"]?.companyName || store["7th"]?.offerLetter ? store["7th"] : store["8th"];
@@ -2826,6 +2816,30 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                                     Offer Letter Pending
                                   </span>
                                 )}
+                                {(semData?.review1InterimReportFile || semData?.review1PptFile) && (
+                                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                    {[
+                                      { label: "Interim Report", file: semData?.review1InterimReportFile },
+                                      { label: "PPT", file: semData?.review1PptFile },
+                                    ]
+                                      .filter((d) => d.file)
+                                      .map((d) => (
+                                        <button
+                                          key={d.label}
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            openInternshipDocument(`Review 1 — ${d.label}`, d.file, student, semData);
+                                          }}
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] text-[#111827] hover:text-white border border-[#EADBD0] transition cursor-pointer"
+                                          title={`Open ${d.label}: ${d.file.name}`}
+                                        >
+                                          <Eye className="w-2.5 h-2.5 shrink-0" />
+                                          <span>{d.label}</span>
+                                        </button>
+                                      ))}
+                                  </div>
+                                )}
                               </td>
 
                               <td className="py-3.5 px-3 align-top">
@@ -2934,6 +2948,31 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                                   </div>
                                 ) : (
                                   <span className="text-[11px] text-slate-400 font-semibold">Report Pending</span>
+                                )}
+                                {(semData?.review2EvalSheetFile || semData?.review2ReportFile || semData?.review2PptFile) && (
+                                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                    {[
+                                      { label: "Eval Sheet", fullTitle: "Company Evaluation Sheet", file: semData?.review2EvalSheetFile },
+                                      { label: "Report", fullTitle: "Report", file: semData?.review2ReportFile },
+                                      { label: "PPT", fullTitle: "PPT", file: semData?.review2PptFile },
+                                    ]
+                                      .filter((d) => d.file)
+                                      .map((d) => (
+                                        <button
+                                          key={d.label}
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            openInternshipDocument(`Review 2 — ${d.fullTitle}`, d.file, student, semData);
+                                          }}
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] text-[#111827] hover:text-white border border-[#EADBD0] transition cursor-pointer"
+                                          title={`Open ${d.fullTitle}: ${d.file.name}`}
+                                        >
+                                          <Eye className="w-2.5 h-2.5 shrink-0" />
+                                          <span>{d.label}</span>
+                                        </button>
+                                      ))}
+                                  </div>
                                 )}
                               </td>
 
