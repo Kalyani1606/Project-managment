@@ -172,7 +172,6 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
   const [activeTab, setActiveTab] = useState(initialTab || 'dashboard');
   const [highlightedRequestId, setHighlightedRequestId] = useState(null);
-  const [mentorDeepLinkDecision, setMentorDeepLinkDecision] = useState(null);
 
   // Check URL parameters for active tab / invitation deep link
   useEffect(() => {
@@ -180,13 +179,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       const params = new URLSearchParams(window.location.search);
       const tab = params.get("tab");
       const reqId = params.get("requestId");
-      const decision = params.get("decision");
       if (tab) {
         setActiveTab(tab === "requests" ? "dashboard" : tab);
       }
-      if (reqId) {
-        setHighlightedRequestId(reqId);
-        setMentorDeepLinkDecision(decision || null);
+      if (tab === "requests" || reqId) {
+        if (reqId) setHighlightedRequestId(reqId);
+        setNotifTab('requests');
+        setShowNotificationDropdown(true);
       }
     }
   }, []);
@@ -1007,8 +1006,12 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       ) : (
                         (showAllNotifRequests ? pendingRequests : pendingRequests.slice(0, 3)).map(team => (
                           <div
-                            key={team.id}
-                            className="p-3.5 rounded-2xl bg-[#FAF2EC]/70 border border-amber-200 hover:border-amber-300 transition space-y-2.5"
+                            key={team.requestId || team.id}
+                            className={`p-3.5 rounded-2xl border transition space-y-2.5 ${
+                              highlightedRequestId && highlightedRequestId === team.requestId
+                                ? 'bg-orange-50/70 border-[#FF5F38] ring-2 ring-[#FF5F38]/25'
+                                : 'bg-[#FAF2EC]/70 border-amber-200 hover:border-amber-300'
+                            }`}
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
@@ -1256,7 +1259,14 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                   </div>
                 </div>
 
-                <div className="bg-white p-5 rounded-3xl border border-[#EADBD0] shadow-sm flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifTab('requests');
+                    setShowNotificationDropdown(true);
+                  }}
+                  className="bg-white p-5 rounded-3xl border border-[#EADBD0] hover:border-[#FF5F38]/50 shadow-sm flex items-center justify-between text-left cursor-pointer transition-colors"
+                >
                   <div>
                     <div className="text-xs text-slate-500 font-semibold mb-1">Pending Mentor Invites</div>
                     <div className="text-2xl font-black text-[#111827] font-mono">{pendingRequests.length}</div>
@@ -1264,134 +1274,29 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                   <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
                     <Bell className="w-6 h-6" />
                   </div>
-                </div>
+                </button>
               </div>
 
-              {/* Incoming Pending Supervision Requests Card (Immediate Reflection + Accept/Reject) */}
-              <div className="bg-white p-6 rounded-3xl border border-[#EADBD0] shadow-sm space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EADBD0] pb-4">
-                  <div>
-                    <h2 className="text-base font-extrabold text-[#111827] flex items-center gap-2">
-                      <Users className="w-5 h-5 text-[#FF5F38]" /> Pending Supervision Requests ({pendingRequests.length})
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Accept or reject incoming student team mentor invitations. Maximum capacity: <strong>{MAX_MENTOR_TEAMS} teams</strong> ({assignedTeams.length}/{MAX_MENTOR_TEAMS} currently assigned).
-                    </p>
-                  </div>
+              {mentorActionStatus && (
+                <div
+                  className={`p-3.5 rounded-2xl text-xs font-semibold flex items-center justify-between gap-3 border ${
+                    mentorActionStatus.type === 'success'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : mentorActionStatus.type === 'error'
+                      ? 'bg-rose-50 border-rose-200 text-rose-800'
+                      : 'bg-amber-50 border-amber-200 text-amber-800'
+                  }`}
+                >
+                  <span>{mentorActionStatus.message}</span>
                   <button
                     type="button"
-                    onClick={fetchMentorApiTeams}
-                    className="px-3.5 py-2 rounded-xl bg-[#FAF2EC] hover:bg-orange-100/60 border border-[#EADBD0] text-xs font-bold text-[#111827] cursor-pointer self-start sm:self-auto"
+                    onClick={() => setMentorActionStatus(null)}
+                    className="p-1 rounded hover:bg-black/5 cursor-pointer"
                   >
-                    Refresh Requests
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
-
-                {mentorActionStatus && (
-                  <div
-                    className={`p-3.5 rounded-2xl text-xs font-semibold flex items-center justify-between gap-3 border ${
-                      mentorActionStatus.type === 'success'
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                        : mentorActionStatus.type === 'error'
-                        ? 'bg-rose-50 border-rose-200 text-rose-800'
-                        : 'bg-amber-50 border-amber-200 text-amber-800'
-                    }`}
-                  >
-                    <span>{mentorActionStatus.message}</span>
-                    <button
-                      type="button"
-                      onClick={() => setMentorActionStatus(null)}
-                      className="p-1 rounded hover:bg-black/5 cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
-
-                {pendingRequests.length === 0 ? (
-                  <div className="py-6 text-center text-slate-400 text-xs">
-                    No pending mentor supervision requests right now. New student requests appear here automatically.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {pendingRequests.map((team) => {
-                      const isHighlighted = highlightedRequestId && highlightedRequestId === team.requestId;
-                      const isAtCapacity = assignedTeams.length >= MAX_MENTOR_TEAMS;
-                      return (
-                        <div
-                          key={team.requestId || team.id}
-                          className={`p-4 rounded-2xl border space-y-3 transition-all ${
-                            isHighlighted
-                              ? 'bg-orange-50/70 border-[#FF5F38] ring-2 ring-[#FF5F38]/25 shadow-sm'
-                              : 'bg-[#FAF2EC]/60 border-amber-200'
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              {isHighlighted && (
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF5F38] block mb-1">
-                                  {mentorDeepLinkDecision === 'reject'
-                                    ? 'Confirm Rejection from Email Link'
-                                    : 'Opened from Email Invitation Link'}
-                                </span>
-                              )}
-                              <div className="text-sm font-black text-[#111827] font-mono">
-                                {team.assignedTeamId || formatMentorTeamId(team)}
-                              </div>
-                              <div className="text-xs font-bold text-slate-700 mt-0.5">
-                                {team.projectTitle || team.domain || 'Academic Project Supervision'}
-                              </div>
-                              {team.leaderEmail && (
-                                <div className="text-[11px] text-slate-500 mt-0.5">
-                                  Leader: {team.creatorName || team.leaderEmail}
-                                </div>
-                              )}
-                            </div>
-                            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
-                              {team.currentSemester || '6th Semester'}
-                            </span>
-                          </div>
-
-                          <div className="flex flex-wrap gap-1.5">
-                            {(team.members || []).map((m, mIdx) => (
-                              <span
-                                key={mIdx}
-                                className="bg-white border border-[#EADBD0] px-2 py-0.5 rounded-lg text-[11px] font-medium text-slate-700"
-                              >
-                                {m.name}
-                              </span>
-                            ))}
-                          </div>
-
-                          <div className="pt-2 border-t border-[#EADBD0]/70 flex items-center gap-2">
-                            <button
-                              type="button"
-                              disabled={isAtCapacity || respondingRequestId === team.requestId}
-                              onClick={() => handleRespondMentorRequest(team, true)}
-                              className="flex-1 py-2 px-3 rounded-xl bg-[#0B2E26] hover:bg-[#071f1a] disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                              {isAtCapacity
-                                ? `Limit Reached (${MAX_MENTOR_TEAMS}/${MAX_MENTOR_TEAMS})`
-                                : respondingRequestId === team.requestId
-                                ? 'Accepting...'
-                                : 'Accept Request'}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={respondingRequestId === team.requestId}
-                              onClick={() => handleRespondMentorRequest(team, false)}
-                              className="py-2 px-3.5 rounded-xl bg-white hover:bg-rose-50 disabled:opacity-60 text-rose-600 border border-rose-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
-                            >
-                              <X className="w-3.5 h-3.5" /> Reject
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              )}
 
               {/* Recent Activity & Quick Reminders Section */}
               <div className="bg-white p-6 rounded-3xl border border-[#EADBD0] shadow-sm space-y-6">
