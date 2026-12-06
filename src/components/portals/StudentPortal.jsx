@@ -35,7 +35,8 @@ import {
   Building2,
   KeyRound,
   Copy,
-  RefreshCw
+  RefreshCw,
+  Trash2
 } from 'lucide-react';
 import Roadmap3D from '../Roadmap3D';
 import EReportView from '../common/EReportView';
@@ -48,6 +49,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     data,
     updateStudentProfile,
     createTeam,
+    deleteTeam,
     upsertTeamFromServer,
     syncServerTeams,
     regenerateTeamJoinCode,
@@ -79,6 +81,14 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   const userTeam = data.teams.find(t =>
     (t.leaderEmail && profile.email && t.leaderEmail.toLowerCase() === profile.email.toLowerCase()) ||
     (t.members && profile.email && t.members.some(m => m.email && m.email.toLowerCase() === profile.email.toLowerCase()))
+  );
+
+  const isTeamLeader = Boolean(
+    userTeam && (
+      !userTeam.leaderEmail ||
+      (profile.email && userTeam.leaderEmail.toLowerCase() === profile.email.toLowerCase()) ||
+      (user?.id && userTeam.creatorId && userTeam.creatorId === user.id)
+    )
   );
 
   const pendingInvitations = (data.teams || []).filter(t =>
@@ -167,6 +177,8 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   const [isJoiningByCode, setIsJoiningByCode] = useState(false);
   const [isGeneratingCode, setIsGeneratingCode] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [confirmDeleteTeam, setConfirmDeleteTeam] = useState(false);
+  const [isDeletingTeam, setIsDeletingTeam] = useState(false);
 
   const refreshServerTeamState = async () => {
     if (!user?.id) return;
@@ -515,6 +527,56 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
         type: 'error',
         message: 'Network error responding to invitation.',
       });
+    }
+  };
+
+  const handleDeleteTeam = async () => {
+    if (!userTeam || isDeletingTeam) return;
+    setIsDeletingTeam(true);
+    setTeamActionStatus(null);
+    const removedLabel = displayTeamId(userTeam);
+
+    try {
+      const teamKey = userTeam.dbId || userTeam.id || userTeam.teamName || userTeam.name;
+      const res = await fetch(`/api/teams/${encodeURIComponent(teamKey)}`, {
+        method: 'DELETE',
+      });
+      const payload = await res.json().catch(() => ({}));
+
+      if (res.ok && payload.success) {
+        deleteTeam(userTeam.id);
+        setConfirmDeleteTeam(false);
+        await refreshServerTeamState();
+        setTeamActionStatus({
+          type: 'success',
+          message: payload.message || `Team "${removedLabel}" has been deleted.`,
+        });
+        return;
+      }
+
+      if (res.status === 401 || (!user?.id && res.status === 404)) {
+        deleteTeam(userTeam.id);
+        setConfirmDeleteTeam(false);
+        setTeamActionStatus({
+          type: 'success',
+          message: `Team "${removedLabel}" has been deleted.`,
+        });
+        return;
+      }
+
+      setTeamActionStatus({
+        type: 'error',
+        message: payload.error || 'Failed to delete team.',
+      });
+    } catch (err) {
+      deleteTeam(userTeam.id);
+      setConfirmDeleteTeam(false);
+      setTeamActionStatus({
+        type: 'success',
+        message: `Team "${removedLabel}" deleted.`,
+      });
+    } finally {
+      setIsDeletingTeam(false);
     }
   };
 
@@ -1284,13 +1346,47 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                               </div>
                               <div className="text-sm text-slate-500">Leader: {userTeam.leaderEmail}</div>
                             </div>
-                            {userTeam.joinCode && (
-                              <div className="flex items-center gap-2 bg-white border border-[#EADBD0] px-3.5 py-2 rounded-xl shadow-xs">
-                                <KeyRound className="w-4 h-4 text-[#FF5F38]" />
-                                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Code:</span>
-                                <span className="text-sm font-black tracking-widest text-[#0B2E26] font-mono">{userTeam.joinCode}</span>
-                              </div>
-                            )}
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              {userTeam.joinCode && (
+                                <div className="flex items-center gap-2 bg-white border border-[#EADBD0] px-3.5 py-2 rounded-xl shadow-xs">
+                                  <KeyRound className="w-4 h-4 text-[#FF5F38]" />
+                                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Code:</span>
+                                  <span className="text-sm font-black tracking-widest text-[#0B2E26] font-mono">{userTeam.joinCode}</span>
+                                </div>
+                              )}
+                              {isTeamLeader && (
+                                !confirmDeleteTeam ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteTeam(true)}
+                                    className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                                    title="Delete this team"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" /> Delete Team
+                                  </button>
+                                ) : (
+                                  <div className="flex items-center gap-1.5 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl">
+                                    <span className="text-[11px] font-bold text-rose-800 px-1">Delete {displayTeamId(userTeam)}?</span>
+                                    <button
+                                      type="button"
+                                      onClick={handleDeleteTeam}
+                                      disabled={isDeletingTeam}
+                                      className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold text-[11px] rounded-lg transition-colors cursor-pointer"
+                                    >
+                                      {isDeletingTeam ? 'Deleting...' : 'Confirm'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteTeam(false)}
+                                      disabled={isDeletingTeam}
+                                      className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg border border-slate-200 transition-colors cursor-pointer"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                )
+                              )}
+                            </div>
                           </div>
 
                           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">

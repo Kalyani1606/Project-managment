@@ -956,9 +956,10 @@ export const AppProvider = ({ children }) => {
   };
 
   const syncServerTeams = (serverTeams = []) => {
-    if (!Array.isArray(serverTeams) || serverTeams.length === 0) return;
+    if (!Array.isArray(serverTeams)) return;
     setData(prev => {
-      let nextTeams = [...(prev.teams || [])];
+      const serverIds = new Set(serverTeams.map(st => st.id));
+      let nextTeams = (prev.teams || []).filter(t => !t.dbId || serverIds.has(t.dbId));
       for (const st of serverTeams) {
         const idx = nextTeams.findIndex(
           t =>
@@ -1041,6 +1042,23 @@ export const AppProvider = ({ children }) => {
       };
     });
     return newTeam;
+  };
+
+  const deleteTeam = (teamId) => {
+    const target = (data.teams || []).find(t => t.id === teamId || t.dbId === teamId);
+    const label = target?.name || target?.teamName || teamId;
+    setData(prev => ({
+      ...prev,
+      teams: (prev.teams || []).filter(t => t.id !== teamId && t.dbId !== teamId),
+      studentProfile:
+        prev.studentProfile?.teamId === teamId || prev.studentProfile?.teamId === target?.id
+          ? { ...prev.studentProfile, teamId: null }
+          : prev.studentProfile,
+      notifications: [
+        { id: `N-${Date.now()}`, text: `🗑️ Team "${label}" has been deleted.`, time: 'Just now', read: false, role: 'student' },
+        ...prev.notifications
+      ]
+    }));
   };
 
   const regenerateTeamJoinCode = (teamId, explicitCode = null) => {
@@ -1886,6 +1904,7 @@ export const AppProvider = ({ children }) => {
       setRole,
       updateStudentProfile,
       createTeam,
+      deleteTeam,
       upsertTeamFromServer,
       syncServerTeams,
       regenerateTeamJoinCode,
