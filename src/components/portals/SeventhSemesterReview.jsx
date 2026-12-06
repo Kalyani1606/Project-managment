@@ -1,31 +1,8 @@
 import React from 'react';
-import { ChevronRight, Calendar, User, FileText, Presentation, CheckCircle, BarChart, Info, Target, Users } from 'lucide-react';
+import { Calendar, User, FileText, CheckCircle, BarChart, Info, Users } from 'lucide-react';
+import ProjectEvaluationCards from '../common/ProjectEvaluationCards';
 
 const evaluationData = {
-  summary: {
-    r1: 50,
-    r2: 50,
-    total: 100
-  },
-  review1: {
-    title: "CIA (Review 1)",
-    totalMarks: 50,
-    items: [
-      { id: 1, title: "Project Planning & Proposal", marks: 20, icon: Target },
-      { id: 2, title: "Literature Survey", marks: 10, icon: Book },
-      { id: 3, title: "Presentation & Report", marks: 20, icon: Presentation }
-    ]
-  },
-  review2: {
-    title: "ESE (Review 2)",
-    totalMarks: 50,
-    items: [
-      { id: 1, title: "Literature Survey", type: "Paper", marks: 15, icon: FileText },
-      { id: 2, title: "Review 2 Report", marks: 15, icon: FileText },
-      { id: 3, title: "Progress Monitoring", marks: 10, icon: BarChart },
-      { id: 4, title: "Presentation", marks: 10, icon: Presentation }
-    ]
-  },
   schedule: {
     dates: "To be announced",
     conductedOn: "To be announced",
@@ -59,45 +36,12 @@ export default function SeventhSemesterReview({ userTeam }) {
         </div>
       </div>
 
-      {/* Visual Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <div className="bg-white p-5 rounded-[24px] border border-[#EADBD0] shadow-sm flex items-center justify-between hover:border-[#FF5F38]/50 transition-all">
-          <div className="flex items-center gap-3">
-             <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] text-[#FF5F38] flex items-center justify-center border border-[#FADCC7]">
-               <Target className="w-5 h-5" />
-             </div>
-             <div>
-               <p className="text-xs font-bold text-slate-500 uppercase">CIA</p>
-               <p className="text-xl font-bold text-[#111827]">{evaluationData.summary.r1} <span className="text-sm font-medium text-slate-500">Marks</span></p>
-             </div>
-          </div>
-        </div>
-        <div className="bg-white p-5 rounded-[24px] border border-[#EADBD0] shadow-sm flex items-center justify-between hover:border-[#FF5F38]/50 transition-all">
-          <div className="flex items-center gap-3">
-             <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] text-[#FF5F38] flex items-center justify-center border border-[#FADCC7]">
-               <Target className="w-5 h-5" />
-             </div>
-             <div>
-               <p className="text-xs font-bold text-slate-500 uppercase">ESE</p>
-               <p className="text-xl font-bold text-[#111827]">{evaluationData.summary.r2} <span className="text-sm font-medium text-slate-500">Marks</span></p>
-             </div>
-          </div>
-        </div>
-        <div className="bg-[#FF5F38] p-5 rounded-[24px] shadow-md flex items-center justify-between relative overflow-hidden">
-          <div className="absolute -right-4 -bottom-4 opacity-10">
-             <CheckCircle className="w-24 h-24 text-white" />
-          </div>
-          <div className="flex items-center gap-3 relative z-10">
-             <div className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center">
-               <AwardIcon />
-             </div>
-             <div>
-               <p className="text-xs font-bold text-white/90 uppercase">Total Evaluation</p>
-               <p className="text-2xl font-bold text-white">{evaluationData.summary.total} <span className="text-sm font-medium text-white/80">Marks</span></p>
-             </div>
-          </div>
-        </div>
-      </div>
+      {/* Review Cards & 250-Mark Criteria */}
+      <ProjectEvaluationCards
+        phaseKey="phase2"
+        showHeader={false}
+        userTeam={userTeam}
+      />
 
       {/* Selected Base Paper */}
       {userTeam?.basePaper && (
@@ -130,77 +74,6 @@ export default function SeventhSemesterReview({ userTeam }) {
           </div>
         </div>
       )}
-
-      {/* Main Review Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        
-        {/* Review 1 Card */}
-        <div className="bg-white rounded-[24px] border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 group flex flex-col">
-          <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between">
-            <h2 className="text-base font-bold text-[#111827]">{evaluationData.review1.title}</h2>
-            <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">Total: {evaluationData.review1.totalMarks}</span>
-          </div>
-          <div className="p-6 space-y-4 flex-1">
-            {evaluationData.review1.items.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.id} className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-[#111827]">{item.title}</h4>
-                      {item.type && <p className="text-xs font-semibold text-slate-500">{item.type}</p>}
-                    </div>
-                  </div>
-                  <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
-                    {item.marks} M
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-          <div className="p-5 bg-[#0B2E26] text-white flex justify-between items-center">
-            <span className="font-bold text-xs tracking-wide text-emerald-100/70 uppercase">Total Marks</span>
-            <span className="text-lg font-bold">{evaluationData.review1.totalMarks}</span>
-          </div>
-        </div>
-
-        {/* Review 2 Card */}
-        <div className="bg-white rounded-[24px] border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 group flex flex-col">
-          <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between">
-            <h2 className="text-base font-bold text-[#111827]">{evaluationData.review2.title}</h2>
-            <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">Total: {evaluationData.review2.totalMarks}</span>
-          </div>
-          <div className="p-6 space-y-4 flex-1">
-            {evaluationData.review2.items.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.id} className="flex items-center justify-between p-4 rounded-[16px] bg-white border border-[#EADBD0] shadow-sm group-hover:border-[#FF5F38]/30 transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-[#111827]">{item.title}</h4>
-                      {item.type && <span className="inline-block mt-1 px-2 py-0.5 bg-[#FFDAC5]/50 text-[#D94625] text-[10px] uppercase font-bold rounded-md">{item.type}</span>}
-                    </div>
-                  </div>
-                  <div className="px-3 py-1.5 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
-                    {item.marks} M
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-          <div className="p-5 bg-[#0B2E26] text-white flex justify-between items-center">
-            <span className="font-bold text-xs tracking-wide text-emerald-100/70 uppercase">Total Marks</span>
-            <span className="text-lg font-bold">{evaluationData.review2.totalMarks}</span>
-          </div>
-        </div>
-
-      </div>
 
       {/* Review Schedule / Additional Info */}
       <div className="mt-10">
@@ -251,9 +124,4 @@ export default function SeventhSemesterReview({ userTeam }) {
 
     </div>
   );
-}
-
-// Icon for Award
-function AwardIcon() {
-  return <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
 }
