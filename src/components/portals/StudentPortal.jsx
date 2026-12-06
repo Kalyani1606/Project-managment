@@ -32,7 +32,10 @@ import {
   Mail,
   GraduationCap,
   Hash,
-  Building2
+  Building2,
+  KeyRound,
+  Copy,
+  RefreshCw
 } from 'lucide-react';
 import Roadmap3D from '../Roadmap3D';
 import EReportView from '../common/EReportView';
@@ -45,6 +48,10 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     data,
     updateStudentProfile,
     createTeam,
+    upsertTeamFromServer,
+    syncServerTeams,
+    regenerateTeamJoinCode,
+    joinTeamByCode,
     sendInvitation,
     respondToInvitation,
     selectMentor,
@@ -153,6 +160,45 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
 
   const [newTeamName, setNewTeamName] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
+  const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [dbIncomingInvitations, setDbIncomingInvitations] = useState([]);
+  const [teamActionStatus, setTeamActionStatus] = useState(null);
+  const [isInviting, setIsInviting] = useState(false);
+  const [isJoiningByCode, setIsJoiningByCode] = useState(false);
+  const [isGeneratingCode, setIsGeneratingCode] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  const refreshServerTeamState = async () => {
+    if (!user?.id) return;
+    try {
+      const [teamsRes, invitesRes] = await Promise.all([
+        fetch('/api/teams', { cache: 'no-store' }),
+        fetch('/api/teams/invitations', { cache: 'no-store' }),
+      ]);
+      if (teamsRes.ok) {
+        const teamsPayload = await teamsRes.json();
+        if (Array.isArray(teamsPayload?.teams)) {
+          syncServerTeams(teamsPayload.teams);
+        }
+      }
+      if (invitesRes.ok) {
+        const invitesPayload = await invitesRes.json();
+        if (Array.isArray(invitesPayload?.incoming)) {
+          setDbIncomingInvitations(
+            invitesPayload.incoming.filter((inv) => inv.status === 'PENDING')
+          );
+        }
+      }
+    } catch (err) {
+      console.warn('Unable to refresh server team state:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (user?.id) {
+      refreshServerTeamState();
+    }
+  }, [user?.id]);
 
   const [domain, setDomain] = useState(() => {
     if (!userTeam?.domain) return 'Artificial Intelligence';
@@ -226,15 +272,15 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   const handleCreateTeamSubmit = async (e) => {
     e.preventDefault();
     if (!newTeamName.trim()) return;
+    setTeamActionStatus(null);
     let inputVal = newTeamName.trim().toUpperCase();
     if (!inputVal.startsWith('TEAM-')) {
       inputVal = `TEAM-${inputVal}`;
     }
-    createTeam(inputVal, profile);
-    setNewTeamName('');
 
+    let createdServerTeam = null;
     try {
-      await fetch('/api/teams', {
+      const res = await fetch('/api/teams', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -242,16 +288,238 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
           semester: 6
         })
       });
+      if (res.ok) {
+        const payload = await res.json();
+        if (payload?.team) {
+          createdServerTeam = payload.team;
+        }
+      }
     } catch (err) {
       console.warn('Backend team sync deferred:', err);
     }
+
+    const created = createTeam(inputVal, profile, createdServerTeam);
+    setNewTeamName('');
+    setTeamActionStatus({
+      type: 'success',
+      message: `Team "${inputVal}" created! Share your unique join code ${created?.joinCode || ''} or invite teammates via email below.`,
+    });
   };
 
-  const handleInviteSubmit = (e) => {
+  const handleInviteSubmit = async (e) => {
     e.preventDefault();
-    if (!inviteEmail.trim() || !userTeam) return;
-    sendInvitation(userTeam.id, inviteEmail.trim());
-    setInviteEmail('');
+    const cleanEmail = inviteEmail.trim();
+    if (!cleanEmail || !userTeam || isInviting) return;
+
+    setIsInviting(true);
+    setTeamActionStatus(null);
+
+    try {
+      const teamKey = userTeam.dbId || userTeam.id || userTeam.teamName || userTeam.name;
+      const res = await fetch(`/api/teams/${encodeURIComponent(teamKey)}/invite`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+
+      const payload = await res.json().catch(() => ({}));
+
+      if (res.ok && payload.success) {
+        sendInvitation(userTeam.id, cleanEmail);
+        setInviteEmail('');
+        await refreshServerTeamState();
+        setTeamActionStatus({
+          type: 'success',
+          message:
+            payload.message ||
+            `Invitation sent to ${cleanEmail}! Check Dev Mailbox or share code ${userTeam.joinCode}.`,
+        });
+        return;
+      }
+
+      // Unauthenticated Demo Mode fallback
+      if (res.status === 401 || (!user?.id && res.status === 404)) {
+        sendInvitation(userTeam.id, cleanEmail);
+        setInviteEmail('');
+        setTeamActionStatus({
+          type: 'success',
+          message: `Invitation queued for ${cleanEmail} (Demo Mode). You can also share code ${userTeam.joinCode || ''}.`,
+        });
+        return;
+      }
+
+      setTeamActionStatus({
+        type: 'error',
+        message: payload.error || 'Failed to send invitation. Please verify the email or share your team join code instead.',
+      });
+    } catch (err) {
+      sendInvitation(userTeam.id, cleanEmail);
+      setInviteEmail('');
+      setTeamActionStatus({
+        type: 'info',
+        message: `Invitation saved locally for ${cleanEmail}. Share join code ${userTeam.joinCode || ''} so they can join immediately.`,
+      });
+    } finally {
+      setIsInviting(false);
+    }
+  };
+
+  const handleRegenerateJoinCode = async () => {
+    if (!userTeam || isGeneratingCode) return;
+    setIsGeneratingCode(true);
+    setTeamActionStatus(null);
+
+    try {
+      const teamKey = userTeam.dbId || userTeam.id || userTeam.teamName || userTeam.name;
+      const res = await fetch(`/api/teams/${encodeURIComponent(teamKey)}/code`, {
+        method: 'POST',
+      });
+      const payload = await res.json().catch(() => ({}));
+
+      if (res.ok && payload.joinCode) {
+        regenerateTeamJoinCode(userTeam.id, payload.joinCode);
+        setTeamActionStatus({
+          type: 'success',
+          message: payload.message || `Unique join code ${payload.joinCode} generated!`,
+        });
+        return;
+      }
+
+      if (res.status === 401 || (!user?.id && res.status === 404)) {
+        const localCode = regenerateTeamJoinCode(userTeam.id);
+        setTeamActionStatus({
+          type: 'success',
+          message: `Unique join code ${localCode} generated! Share it with your teammates.`,
+        });
+        return;
+      }
+
+      setTeamActionStatus({
+        type: 'error',
+        message: payload.error || 'Could not generate a new team join code.',
+      });
+    } catch (err) {
+      const localCode = regenerateTeamJoinCode(userTeam.id);
+      setTeamActionStatus({
+        type: 'success',
+        message: `Join code ${localCode} generated locally.`,
+      });
+    } finally {
+      setIsGeneratingCode(false);
+    }
+  };
+
+  const handleCopyJoinCode = async () => {
+    const code = userTeam?.joinCode;
+    if (!code) return;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+      }
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      setTeamActionStatus({
+        type: 'info',
+        message: `Team join code: ${code}`,
+      });
+    }
+  };
+
+  const handleJoinByCodeSubmit = async (e) => {
+    e.preventDefault();
+    const cleanCode = joinCodeInput.trim().toUpperCase();
+    if (!cleanCode || isJoiningByCode) return;
+
+    setIsJoiningByCode(true);
+    setTeamActionStatus(null);
+
+    try {
+      const res = await fetch('/api/teams/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ joinCode: cleanCode }),
+      });
+      const payload = await res.json().catch(() => ({}));
+
+      if (res.ok && payload.team) {
+        joinTeamByCode(cleanCode, profile, payload.team);
+        setJoinCodeInput('');
+        await refreshServerTeamState();
+        setTeamActionStatus({
+          type: 'success',
+          message: payload.message || `Successfully joined "${payload.team.teamName}"!`,
+        });
+        return;
+      }
+
+      if (res.status === 401 || !user?.id) {
+        const localResult = joinTeamByCode(cleanCode, profile);
+        if (localResult.success) {
+          setJoinCodeInput('');
+          setTeamActionStatus({
+            type: 'success',
+            message: `Successfully joined "${localResult.team.name || localResult.team.id}"!`,
+          });
+        } else {
+          setTeamActionStatus({
+            type: 'error',
+            message: localResult.error,
+          });
+        }
+        return;
+      }
+
+      setTeamActionStatus({
+        type: 'error',
+        message: payload.error || 'Invalid team join code. Please check with your team leader.',
+      });
+    } catch (err) {
+      const localResult = joinTeamByCode(cleanCode, profile);
+      if (localResult.success) {
+        setJoinCodeInput('');
+        setTeamActionStatus({
+          type: 'success',
+          message: `Joined "${localResult.team.name || localResult.team.id}"!`,
+        });
+      } else {
+        setTeamActionStatus({
+          type: 'error',
+          message: localResult.error || 'Failed to join team using code.',
+        });
+      }
+    } finally {
+      setIsJoiningByCode(false);
+    }
+  };
+
+  const handleRespondDbInvitation = async (inviteId, decision) => {
+    setTeamActionStatus(null);
+    try {
+      const res = await fetch(`/api/teams/invitations/${encodeURIComponent(inviteId)}/respond`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: decision === 'Accepted' ? 'ACCEPT' : 'REJECT' }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (res.ok && payload.success) {
+        await refreshServerTeamState();
+        setTeamActionStatus({
+          type: 'success',
+          message: payload.message || `Invitation ${decision.toLowerCase()}.`,
+        });
+      } else {
+        setTeamActionStatus({
+          type: 'error',
+          message: payload.error || 'Failed to respond to invitation.',
+        });
+      }
+    } catch (err) {
+      setTeamActionStatus({
+        type: 'error',
+        message: 'Network error responding to invitation.',
+      });
+    }
   };
 
   const handleDomainTopicSubmit = (e) => {
@@ -857,22 +1125,68 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                   </div>
 
 
+                  {teamActionStatus && (
+                    <div
+                      className={`p-3.5 rounded-2xl text-xs font-semibold flex items-center justify-between gap-3 border ${
+                        teamActionStatus.type === 'success'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : teamActionStatus.type === 'error'
+                          ? 'bg-rose-50 border-rose-200 text-rose-800'
+                          : 'bg-amber-50 border-amber-200 text-amber-800'
+                      }`}
+                    >
+                      <span>{teamActionStatus.message}</span>
+                      <button
+                        type="button"
+                        onClick={() => setTeamActionStatus(null)}
+                        className="p-1 rounded-lg hover:bg-black/5 cursor-pointer shrink-0"
+                        aria-label="Dismiss status message"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+
                     {!userTeam ? (
                       <div className="space-y-4 pt-2">
-                        {pendingInvitations.length > 0 && (
+                        {(dbIncomingInvitations.length > 0 || pendingInvitations.length > 0) && (
                           <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
                             <div className="flex items-center gap-2 text-amber-800 font-bold text-xs uppercase tracking-wider">
                               <Mail className="w-4 h-4 text-amber-600" />
-                              Pending Team Invitations ({pendingInvitations.length})
+                              Pending Team Invitations ({dbIncomingInvitations.length + pendingInvitations.length})
                             </div>
                             <p className="text-xs text-slate-600">
-                              You have been invited to join the following team(s). You can accept an invitation to join, or create your own team below.
+                              You have been invited to join the following team(s). Accept an invitation below, enter a join code, or create your own team.
                             </p>
                             <div className="space-y-2">
+                              {dbIncomingInvitations.map((inv) => (
+                                <div key={`db-${inv.id}`} className="bg-white p-3 rounded-xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                                  <div>
+                                    <div className="text-sm font-bold text-[#111827] font-serif">{inv.teamName}</div>
+                                    <div className="text-xs text-slate-500">Invited by: {inv.senderName} ({inv.senderEmail})</div>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRespondDbInvitation(inv.id, 'Accepted')}
+                                      className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <Check className="w-3.5 h-3.5" /> Accept
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRespondDbInvitation(inv.id, 'Rejected')}
+                                      className="px-3 py-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                                    >
+                                      Decline
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
                               {pendingInvitations.map(invTeam => (
                                 <div key={invTeam.id} className="bg-white p-3 rounded-xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                                   <div>
-                                    <div className="text-xs font-serif font-bold text-[#FF5F38]">{invTeam.id}</div>
+                                    <div className="text-xs font-serif font-bold text-[#FF5F38]">{invTeam.name || invTeam.id}</div>
                                     <div className="text-sm font-bold text-[#111827] font-serif">{invTeam.id}</div>
                                     <div className="text-xs text-slate-500">Leader: {invTeam.leaderEmail}</div>
                                   </div>
@@ -898,52 +1212,145 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                           </div>
                         )}
 
-                        <div className="p-5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-3">
-                          <div>
-                            <h4 className="text-sm font-bold text-[#111827]">Register Project Team</h4>
-                            <p className="text-xs text-slate-500 mt-0.5">
-                              You are not currently part of any team. Enter your Team ID below to register your team as Team Leader, or ask your team leader to invite your email (<span className="font-serif text-[#FF5F38]">{profile.email}</span>).
-                            </p>
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                          {/* Join existing team with unique code */}
+                          <div className="p-5 rounded-2xl bg-[#F4FBF8] border border-emerald-200 space-y-3">
+                            <div className="flex items-start gap-2.5">
+                              <div className="p-2 rounded-xl bg-emerald-100 text-[#0B2E26] shrink-0">
+                                <KeyRound className="w-4 h-4" />
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-bold text-[#111827]">Join Team with Unique Code</h4>
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                  Have a join code from your team leader? Enter it below to join their project team immediately.
+                                </p>
+                              </div>
+                            </div>
+                            <form onSubmit={handleJoinByCodeSubmit} className="flex flex-col sm:flex-row gap-2.5">
+                              <input
+                                type="text"
+                                placeholder="Enter Team Code (e.g. PH-7K9M2Q)"
+                                className="flex-1 px-4 py-2.5 bg-white border border-emerald-200 rounded-xl text-sm font-bold tracking-wider uppercase focus:outline-none focus:border-[#0B2E26] focus:ring-1 focus:ring-[#0B2E26] transition-colors placeholder:font-normal placeholder:tracking-normal placeholder:normal-case"
+                                value={joinCodeInput}
+                                onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
+                                required
+                              />
+                              <button
+                                type="submit"
+                                disabled={isJoiningByCode}
+                                className="px-5 py-2.5 bg-[#0B2E26] hover:bg-[#071f1a] disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap"
+                              >
+                                {isJoiningByCode ? 'Joining...' : 'Join Team'}
+                              </button>
+                            </form>
                           </div>
-                          <form onSubmit={handleCreateTeamSubmit} className="flex flex-col sm:flex-row gap-3 max-w-lg">
-                            <input
-                              type="text"
-                              placeholder="Enter Team ID (e.g. TEAM-605)"
-                              className="flex-1 px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
-                              value={newTeamName}
-                              onChange={(e) => setNewTeamName(e.target.value)}
-                              required
-                            />
-                            <button type="submit" className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap">
-                              Create Team
-                            </button>
-                          </form>
+
+                          {/* Create new team as leader */}
+                          <div className="p-5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-3">
+                            <div>
+                              <h4 className="text-sm font-bold text-[#111827]">Register Project Team (Create as Leader)</h4>
+                              <p className="text-xs text-slate-500 mt-0.5">
+                                Starting a new team? Enter a Team ID below to create it as Team Leader and get a unique shareable join code (<span className="font-serif text-[#FF5F38]">{profile.email}</span>).
+                              </p>
+                            </div>
+                            <form onSubmit={handleCreateTeamSubmit} className="flex flex-col sm:flex-row gap-2.5">
+                              <input
+                                type="text"
+                                placeholder="Enter Team ID (e.g. TEAM-605)"
+                                className="flex-1 px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
+                                value={newTeamName}
+                                onChange={(e) => setNewTeamName(e.target.value)}
+                                required
+                              />
+                              <button type="submit" className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap">
+                                Create Team
+                              </button>
+                            </form>
+                          </div>
                         </div>
                       </div>
                     ) : (
                       <div className="space-y-4">
-                        <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                          <div>
+                        <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-4">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
-                            <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Project Team</div>
-                            <div className="text-lg font-black text-[#111827] font-serif">{displayTeamId(userTeam)}</div>
-                            <div className="text-xs text-slate-500">Leader: {userTeam.leaderEmail}</div>
-                          </div>
+                              <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Project Team</div>
+                              <div className="text-lg font-black text-[#111827] font-serif">{displayTeamId(userTeam)}</div>
+                              <div className="text-xs text-slate-500">Leader: {userTeam.leaderEmail}</div>
+                            </div>
+                            {userTeam.joinCode && (
+                              <div className="flex items-center gap-2 bg-white border border-[#EADBD0] px-3 py-2 rounded-xl shadow-xs">
+                                <KeyRound className="w-4 h-4 text-[#FF5F38]" />
+                                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Code:</span>
+                                <span className="text-sm font-black tracking-widest text-[#0B2E26] font-mono">{userTeam.joinCode}</span>
+                              </div>
+                            )}
                           </div>
 
-                          <form onSubmit={handleInviteSubmit} className="flex items-center gap-2">
-                            <input
-                              type="email"
-                              placeholder="teammate@university.edu"
-                              className="px-3 py-2 bg-white border border-[#EADBD0] rounded-xl text-xs text-[#111827] focus:outline-none focus:border-[#FF5F38] placeholder-slate-400 w-52 sm:w-60 shadow-xs"
-                              value={inviteEmail}
-                              onChange={(e) => setInviteEmail(e.target.value)}
-                              required
-                            />
-                            <button type="submit" className="px-4 py-2 bg-[#0B2E26] hover:bg-[#071f1a] text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5">
-                              <Send className="w-3.5 h-3.5" /> Send Invite
-                            </button>
-                          </form>
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
+                            {/* Option 1: Send Invite via Email */}
+                            <div className="p-3.5 rounded-xl bg-white border border-[#EADBD0] space-y-2">
+                              <div className="flex items-center gap-1.5 text-xs font-bold text-[#111827]">
+                                <Mail className="w-3.5 h-3.5 text-[#FF5F38]" />
+                                Option 1: Send Invite via Email
+                              </div>
+                              <p className="text-[11px] text-slate-500">
+                                Sends an in-app notification & email invitation to your teammate&apos;s university email.
+                              </p>
+                              <form onSubmit={handleInviteSubmit} className="flex items-center gap-2">
+                                <input
+                                  type="email"
+                                  placeholder="teammate@university.edu"
+                                  className="flex-1 min-w-0 px-3 py-2 bg-[#FAF2EC]/60 border border-[#EADBD0] rounded-xl text-xs text-[#111827] focus:outline-none focus:border-[#FF5F38] placeholder-slate-400"
+                                  value={inviteEmail}
+                                  onChange={(e) => setInviteEmail(e.target.value)}
+                                  required
+                                />
+                                <button
+                                  type="submit"
+                                  disabled={isInviting}
+                                  className="px-4 py-2 bg-[#0B2E26] hover:bg-[#071f1a] disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5"
+                                >
+                                  <Send className="w-3.5 h-3.5" /> {isInviting ? 'Sending...' : 'Send Invite'}
+                                </button>
+                              </form>
+                            </div>
+
+                            {/* Option 2: Share Unique Team Join Code */}
+                            <div className="p-3.5 rounded-xl bg-white border border-[#EADBD0] space-y-2">
+                              <div className="flex items-center gap-1.5 text-xs font-bold text-[#111827]">
+                                <KeyRound className="w-3.5 h-3.5 text-[#0B2E26]" />
+                                Option 2: Share Unique Team Code
+                              </div>
+                              <p className="text-[11px] text-slate-500">
+                                Share this code directly with teammates — they can enter it in their Student Portal to join instantly.
+                              </p>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <div className="flex-1 min-w-[130px] px-3 py-2 rounded-xl bg-[#F4FBF8] border border-emerald-200 font-mono text-sm font-black tracking-widest text-[#0B2E26] text-center">
+                                  {userTeam.joinCode || 'NO-CODE'}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={handleCopyJoinCode}
+                                  disabled={!userTeam.joinCode}
+                                  className="px-3 py-2 bg-[#FF5F38] hover:bg-[#E54D26] disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                                >
+                                  {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                                  {copiedCode ? 'Copied!' : 'Copy Code'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleRegenerateJoinCode}
+                                  disabled={isGeneratingCode}
+                                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-[#111827] font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                                  title="Generate a fresh unique join code"
+                                >
+                                  <RefreshCw className={`w-3.5 h-3.5 ${isGeneratingCode ? 'animate-spin' : ''}`} />
+                                  {userTeam.joinCode ? 'Regenerate' : 'Generate Code'}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
                         </div>
 
                         <div className="overflow-x-auto">
@@ -979,21 +1386,24 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
 
                         {userTeam.invitations?.map((inv, idx) => (
                           <tr key={idx} className="bg-amber-50/50">
-                            <td className="py-2.5 px-3 text-slate-500">Invited Member</td>
-                            <td className="py-2.5 px-3 text-amber-800 font-serif">{inv.email}</td>
-                            <td className="py-2.5 px-3 text-slate-400">Pending</td>
+                            <td className="py-2.5 px-3 text-slate-500">{inv.receiverName || 'Invited Member'}</td>
+                            <td className="py-2.5 px-3 text-amber-800 font-serif">{inv.email || inv.receiverEmail}</td>
+                            <td className="py-2.5 px-3 text-slate-400">—</td>
+                            <td className="py-2.5 px-3 text-slate-400">{inv.receiverRoll || 'Pending'}</td>
                             <td className="py-2.5 px-3 text-slate-500">Member</td>
                             <td className="py-2.5 px-3 flex items-center gap-2">
                               <span className="badge badge-warning">Pending Invite ⏳</span>
                               <button
-                                onClick={() => respondToInvitation(userTeam.id, inv.email, 'Accepted')}
+                                type="button"
+                                onClick={() => respondToInvitation(userTeam.id, inv.email || inv.receiverEmail, 'Accepted')}
                                 className="p-1 rounded bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
                                 title="Simulate Accept"
                               >
                                 <Check className="w-3 h-3" />
                               </button>
                               <button
-                                onClick={() => respondToInvitation(userTeam.id, inv.email, 'Rejected')}
+                                type="button"
+                                onClick={() => respondToInvitation(userTeam.id, inv.email || inv.receiverEmail, 'Rejected')}
                                 className="p-1 rounded bg-rose-100 text-rose-700 hover:bg-rose-200"
                                 title="Simulate Reject"
                               >

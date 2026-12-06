@@ -125,3 +125,44 @@ export function formatAssignedTeamId(
   if (rCode) return `${year}/${seq}/${rCode}`;
   return `${year}/${seq}`;
 }
+
+const JOIN_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+/**
+ * Normalizes user-entered or stored team join codes for comparison.
+ */
+export function normalizeTeamJoinCode(code?: string | null): string {
+  return String(code || "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "");
+}
+
+/**
+ * Generates a unique, human-readable team join code (e.g. PH-7K9M2Q).
+ */
+export function generateTeamJoinCode(
+  existingCodes?: Iterable<string | null | undefined> | Array<string | null | undefined>,
+  length = 6
+): string {
+  const taken = new Set<string>();
+  if (existingCodes) {
+    for (const c of Array.from(existingCodes)) {
+      const normalized = normalizeTeamJoinCode(c);
+      if (normalized) taken.add(normalized);
+    }
+  }
+
+  for (let attempt = 0; attempt < 50; attempt++) {
+    let suffix = "";
+    for (let i = 0; i < length; i++) {
+      suffix += JOIN_CODE_ALPHABET[Math.floor(Math.random() * JOIN_CODE_ALPHABET.length)];
+    }
+    const candidate = `PH-${suffix}`;
+    if (!taken.has(candidate)) {
+      return candidate;
+    }
+  }
+
+  return `PH-${Date.now().toString(36).toUpperCase().slice(-length)}`;
+}

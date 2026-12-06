@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sendAcademicEmail } from "@/lib/email";
+import { ensureTeamJoinCode, findTeamByKey } from "@/lib/teamDb";
 
 export async function POST(
   request: Request,
@@ -15,65 +16,121 @@ export async function POST(
 
     const { teamId } = params;
     const body = await request.json();
-    const { targetUserId } = body;
+    const targetUserId = body?.targetUserId ? String(body.targetUserId).trim() : "";
+    const rawEmail = body?.email ? String(body.email).trim().toLowerCase() : "";
 
-    if (!targetUserId) {
-      return NextResponse.json({ error: "Please specify the student to invite." }, { status: 400 });
+    if (!targetUserId && !rawEmail) {
+      return NextResponse.json(
+        { error: "Please enter a teammate email address or select a student to invite." },
+        { status: 400 }
+      );
     }
 
-    // 1. Verify team and permission
-    const team = await prisma.team.findUnique({
-      where: { id: teamId },
-      include: {
-        creator: true,
-        members: true,
-      },
-    });
+    if (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      return NextResponse.json(
+        { error: "Please enter a valid university email address." },
+        { status: 400 }
+      );
+    }
+
+    // 1. Verify team and permission (supports UUID id or teamName)
+    const team = await findTeamByKey(teamId);
 
     if (!team) {
       return NextResponse.json({ error: "Team not found" }, { status: 404 });
     }
 
-    if (team.creatorId !== session.id) {
+    const isCreator =
+      team.creatorId === session.id ||
+      team.creator.email.toLowerCase() === session.email.toLowerCase();
+
+    if (!isCreator) {
       return NextResponse.json(
         { error: "Only the team creator can send project invitations." },
         { status: 403 }
       );
     }
 
-    // 2. Check if student already in team
-    const isAlreadyMember = team.members.some((m) => m.userId === targetUserId);
-    if (isAlreadyMember) {
+    const joinCode = await ensureTeamJoinCode(team);
+
+    // 2. Locate target student by userId or case-insensitive email
+    const targetUser = targetUserId
+      ? await prisma.user.findUnique({
+          where: { id: targetUserId },
+          include: { studentProfile: true },
+        })
+      : await prisma.user.findFirst({
+          where: {
+            email: {
+              equals: rawEmail,
+              mode: "insensitive",
+            },
+          },
+          include: { studentProfile: true },
+        });
+
+    if (!targetUser) {
+      // Student has not registered an account yet: dispatch invite email containing the team join code
+      const emailResult = await sendAcademicEmail({
+        toEmail: rawEmail,
+        studentName: rawEmail.split("@")[0] || "Student",
+        inviterName: session.name,
+        teamName: team.teamName,
+        joinCode,
+        semester: team.semester,
+        subject: `Project Team Invitation: "${team.teamName}" from ${session.name}`,
+        emailType: "TEAM_INVITATION",
+      });
+
+      return NextResponse.json({
+        success: true,
+        emailOnly: true,
+        deliveredVia: emailResult.deliveredVia,
+        joinCode,
+        message: `Invitation email sent to ${rawEmail}. Since they haven't registered yet, share team join code ${joinCode} so they can join directly after signing up.`,
+        invitation: {
+          id: `EMAIL-${Date.now()}`,
+          receiverName: rawEmail.split("@")[0] || "Invited Student",
+          receiverEmail: rawEmail,
+          email: rawEmail,
+          receiverRoll: "Unregistered",
+          status: "PENDING",
+        },
+      });
+    }
+
+    if (targetUser.id === session.id) {
       return NextResponse.json(
-        { error: "This student is already a member of the team." },
+        { error: "You are already the team leader of this team." },
         { status: 400 }
       );
     }
 
-    // 3. Check if invitation already exists
+    // 3. Check if already an accepted member
+    const isAlreadyMember = team.members.some(
+      (m) => m.userId === targetUser.id && m.status === "ACCEPTED"
+    );
+    if (isAlreadyMember) {
+      return NextResponse.json(
+        { error: `${targetUser.name} is already a member of this team.` },
+        { status: 400 }
+      );
+    }
+
+    // 4. Check existing pending invitation
     const existingInvite = await prisma.teamInvitation.findFirst({
       where: {
         teamId: team.id,
-        receiverId: targetUserId,
+        receiverId: targetUser.id,
         status: "PENDING",
       },
     });
 
     if (existingInvite) {
       return NextResponse.json(
-        { error: "A pending team invitation has already been sent to this student." },
+        { error: `An invitation is already pending for ${targetUser.email}.` },
         { status: 400 }
       );
-    }
-
-    // 4. Fetch target student
-    const targetUser = await prisma.user.findUnique({
-      where: { id: targetUserId },
-      include: { studentProfile: true },
-    });
-
-    if (!targetUser) {
-      return NextResponse.json({ error: "Target student not found" }, { status: 404 });
     }
 
     // 5. Create TeamInvitation record in database
@@ -93,12 +150,13 @@ export async function POST(
         userId: targetUser.id,
         type: "TEAM_INVITE",
         title: `Team Invitation from ${session.name}`,
-        message: `${session.name} wants to add you to their project team "${team.teamName}" for Semester ${team.semester}.`,
+        message: `${session.name} invited you to join team "${team.teamName}" (Semester ${team.semester}). Accept below or use join code ${joinCode}.`,
         link: "/student",
         metadata: JSON.stringify({
           invitationId: invitation.id,
           teamId: team.id,
           teamName: team.teamName,
+          joinCode,
           senderName: session.name,
           semester: team.semester,
         }),
@@ -106,12 +164,13 @@ export async function POST(
     });
 
     // 7. Dispatch notification email to student's college email
-    await sendAcademicEmail({
+    const emailResult = await sendAcademicEmail({
       recipientId: targetUser.id,
       toEmail: targetUser.email,
       studentName: targetUser.name,
       inviterName: session.name,
       teamName: team.teamName,
+      joinCode,
       semester: team.semester,
       subject: `Project Team Invitation: "${team.teamName}" from ${session.name}`,
       emailType: "TEAM_INVITATION",
@@ -119,12 +178,15 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      message: `Invitation successfully sent to ${targetUser.name}!`,
+      deliveredVia: emailResult.deliveredVia,
+      joinCode,
+      message: `Invitation sent to ${targetUser.name} (${targetUser.email})!`,
       invitation: {
         id: invitation.id,
         receiverId: targetUser.id,
         receiverName: targetUser.name,
         receiverEmail: targetUser.email,
+        email: targetUser.email,
         receiverRoll: targetUser.studentProfile?.rollNumber || "N/A",
         phone: targetUser.studentProfile?.phoneNumber || targetUser.phoneNumber || null,
         phoneNumber: targetUser.studentProfile?.phoneNumber || targetUser.phoneNumber || null,

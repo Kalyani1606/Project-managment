@@ -75,6 +75,7 @@ model ReviewerProfile {
 model Team {
   id          String           @id @default(uuid())
   teamName    String
+  joinCode    String?          @unique
   semester    Int
   creatorId   String
   creator     User             @relation("TeamCreator", fields: [creatorId], references: [id])

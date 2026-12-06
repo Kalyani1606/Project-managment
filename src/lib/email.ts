@@ -13,6 +13,7 @@ export interface SendEmailOptions {
   otp?: string;
   roleLabel?: string;
   teamName?: string;
+  joinCode?: string;
   inviterName?: string;
   semester?: number;
   projectTitle?: string;
@@ -156,10 +157,19 @@ NexusAcademic Institutional Portal`;
       </div>
     `;
   } else if (options.emailType === "TEAM_INVITATION") {
+    const codeLine = options.joinCode
+      ? `\nYou can also enter Team Join Code: ${options.joinCode} inside the Student Portal.\n`
+      : "";
+    const codeBlock = options.joinCode
+      ? `<div style="margin: 18px 0; padding: 14px; text-align: center; background: #1e293b; border: 1px dashed #60a5fa; border-radius: 8px;">
+            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #93c5fd;">Team Join Code</div>
+            <div style="font-size: 22px; font-weight: 800; letter-spacing: 3px; color: #ffffff; margin-top: 4px;">${options.joinCode}</div>
+          </div>`
+      : "";
     textBody = `Dear ${options.studentName},
 
 ${options.inviterName} has invited you to join their project team "${options.teamName}" for Semester ${options.semester}.
-
+${codeLine}
 Please log in to your Student Portal to Accept or Reject this invitation:
 https://nexus-academic.edu/student
 
@@ -175,6 +185,7 @@ NexusAcademic Platform`;
           <p style="color: #94a3b8; font-size: 14px; line-height: 1.6;">
             <strong>${options.inviterName}</strong> has invited you to join their project team <strong>"${options.teamName}"</strong> for <strong>Semester ${options.semester}</strong>.
           </p>
+          ${codeBlock}
           <div style="text-align: center; margin: 28px 0;">
             <a href="/student" style="background: #2563eb; color: #ffffff; text-decoration: none; padding: 10px 24px; border-radius: 6px; font-weight: 600; font-size: 14px;">
               View & Respond to Invitation &rarr;

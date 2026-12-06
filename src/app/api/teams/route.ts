@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import {
+  TEAM_DETAIL_INCLUDE,
+  ensureTeamJoinCode,
+  formatTeamPayload,
+  generateUniqueDbTeamJoinCode,
+} from "@/lib/teamDb";
 
 export async function GET(request: Request) {
   try {
@@ -22,70 +28,16 @@ export async function GET(request: Request) {
         ],
         ...(semester ? { semester } : {}),
       },
-      include: {
-        creator: {
-          include: { studentProfile: true },
-        },
-        members: {
-          include: {
-            user: {
-              include: { studentProfile: true },
-            },
-          },
-        },
-        invitations: {
-          include: {
-            receiver: {
-              include: { studentProfile: true },
-            },
-          },
-        },
-        projects: true,
-      },
+      include: TEAM_DETAIL_INCLUDE,
       orderBy: { createdAt: "desc" },
     });
 
-    const formatted = teams.map((team) => ({
-      id: team.id,
-      teamName: team.teamName,
-      semester: team.semester,
-      creatorId: team.creatorId,
-      creatorName: team.creator.name,
-      createdAt: team.createdAt.toISOString(),
-      projects: team.projects,
-      members: team.members.map((m) => ({
-        id: m.id,
-        userId: m.userId,
-        name: m.user.name,
-        email: m.user.email,
-        rollNumber: m.user.studentProfile?.rollNumber || "N/A",
-        semester: m.user.studentProfile?.semester || team.semester,
-        department: m.user.studentProfile?.department || "CSE",
-        role: m.role,
-        status: m.status,
-        skills: JSON.parse(m.user.studentProfile?.skills || "[]"),
-        github: m.user.studentProfile?.github || null,
-        linkedin: m.user.studentProfile?.linkedin || null,
-        profilePicture: m.user.studentProfile?.profilePicture || null,
-        phone: m.user.studentProfile?.phoneNumber || m.user.phoneNumber || null,
-        phoneNumber: m.user.studentProfile?.phoneNumber || m.user.phoneNumber || null,
-      })),
-      pendingInvitations: team.invitations
-        .filter((inv) => inv.status === "PENDING")
-        .map((inv) => ({
-          id: inv.id,
-          receiverId: inv.receiverId,
-          receiverName: inv.receiver.name,
-          receiverEmail: inv.receiver.email,
-          receiverRoll: inv.receiver.studentProfile?.rollNumber || "N/A",
-          phone: inv.receiver.studentProfile?.phoneNumber || inv.receiver.phoneNumber || null,
-          phoneNumber: inv.receiver.studentProfile?.phoneNumber || inv.receiver.phoneNumber || null,
-          skills: JSON.parse(inv.receiver.studentProfile?.skills || "[]"),
-          github: inv.receiver.studentProfile?.github || null,
-          linkedin: inv.receiver.studentProfile?.linkedin || null,
-          status: inv.status,
-        })),
-    }));
+    const formatted = await Promise.all(
+      teams.map(async (team) => {
+        const joinCode = await ensureTeamJoinCode(team);
+        return formatTeamPayload({ ...team, joinCode });
+      })
+    );
 
     return NextResponse.json({ teams: formatted });
   } catch (error: any) {
@@ -112,11 +64,13 @@ export async function POST(request: Request) {
     }
 
     const parsedSemester = parseInt(semester, 10);
+    const joinCode = await generateUniqueDbTeamJoinCode();
 
-    // Create team and add creator as Team Creator
+    // Create team with a unique join code and add creator as Team Creator
     const team = await prisma.team.create({
       data: {
         teamName: teamName.trim(),
+        joinCode,
         semester: parsedSemester,
         creatorId: session.id,
         members: {
@@ -127,45 +81,13 @@ export async function POST(request: Request) {
           },
         },
       },
-      include: {
-        creator: {
-          include: { studentProfile: true },
-        },
-        members: {
-          include: {
-            user: {
-              include: { studentProfile: true },
-            },
-          },
-        },
-      },
+      include: TEAM_DETAIL_INCLUDE,
     });
 
     return NextResponse.json({
       success: true,
       message: `Team "${team.teamName}" created for Semester ${parsedSemester}.`,
-      team: {
-        id: team.id,
-        teamName: team.teamName,
-        semester: team.semester,
-        creatorId: team.creatorId,
-        members: team.members.map((m) => ({
-          id: m.id,
-          userId: m.userId,
-          name: m.user.name,
-          email: m.user.email,
-          rollNumber: m.user.studentProfile?.rollNumber || "N/A",
-          semester: m.user.studentProfile?.semester || team.semester,
-          department: m.user.studentProfile?.department || "CSE",
-          role: m.role,
-          status: m.status,
-          skills: JSON.parse(m.user.studentProfile?.skills || "[]"),
-          github: m.user.studentProfile?.github || null,
-          linkedin: m.user.studentProfile?.linkedin || null,
-          phone: m.user.studentProfile?.phoneNumber || m.user.phoneNumber || null,
-          phoneNumber: m.user.studentProfile?.phoneNumber || m.user.phoneNumber || null,
-        })),
-      },
+      team: formatTeamPayload(team),
     });
   } catch (error: any) {
     console.error("Team POST error:", error);

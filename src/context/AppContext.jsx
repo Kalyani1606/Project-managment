@@ -1,7 +1,72 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { MAX_MENTOR_TEAMS } from '@/lib/teamCode';
+import { MAX_MENTOR_TEAMS, generateTeamJoinCode, normalizeTeamJoinCode } from '@/lib/teamCode';
+
+function ensureTeamsHaveJoinCodes(teams = []) {
+  const taken = new Set(
+    teams.map((t) => normalizeTeamJoinCode(t?.joinCode)).filter(Boolean)
+  );
+  return teams.map((t) => {
+    const existing = normalizeTeamJoinCode(t?.joinCode);
+    if (existing) {
+      return t.joinCode === existing ? t : { ...t, joinCode: existing };
+    }
+    const code = generateTeamJoinCode(taken);
+    taken.add(code);
+    return { ...t, joinCode: code };
+  });
+}
+
+function mapServerTeamToAppTeam(serverTeam, existingTeam = null) {
+  const mappedMembers = (serverTeam.members || []).map((m) => ({
+    name: m.name || 'Student',
+    email: m.email || '',
+    phone: m.phone || m.phoneNumber || null,
+    phoneNumber: m.phoneNumber || m.phone || null,
+    regNo: m.regNo || m.rollNumber || '—',
+    rollNumber: m.rollNumber || m.regNo || '—',
+    role: m.role === 'Team Creator' ? 'Team Leader' : (m.role || 'Team Member'),
+    status: m.status === 'ACCEPTED' || m.status === 'Accepted' ? 'Accepted' : (m.status || 'Accepted'),
+  }));
+  const mappedInvites = (serverTeam.pendingInvitations || []).map((inv) => ({
+    id: inv.id,
+    email: inv.receiverEmail || inv.email || '',
+    receiverName: inv.receiverName || 'Invited Student',
+    receiverRoll: inv.receiverRoll || 'N/A',
+    status: inv.status === 'PENDING' || inv.status === 'Pending' ? 'Pending' : (inv.status || 'Pending'),
+  }));
+
+  return {
+    ...(existingTeam || {}),
+    id: existingTeam?.id || serverTeam.id,
+    dbId: serverTeam.id,
+    name: serverTeam.teamName || existingTeam?.name || serverTeam.id,
+    teamName: serverTeam.teamName || existingTeam?.teamName || existingTeam?.name,
+    joinCode: serverTeam.joinCode || existingTeam?.joinCode || generateTeamJoinCode(),
+    leaderEmail: serverTeam.leaderEmail || serverTeam.creatorEmail || existingTeam?.leaderEmail || mappedMembers[0]?.email || '',
+    creatorId: serverTeam.creatorId || existingTeam?.creatorId,
+    status: existingTeam?.status || 'Pending Approval',
+    mentorId: existingTeam?.mentorId ?? null,
+    mentorName: existingTeam?.mentorName ?? null,
+    mentorStatus: existingTeam?.mentorStatus || 'Pending',
+    domain: existingTeam?.domain || '',
+    domainReason: existingTeam?.domainReason || '',
+    projectTitle: serverTeam.projects?.[0]?.title || existingTeam?.projectTitle || '',
+    problemStatement: serverTeam.projects?.[0]?.problemStatement || existingTeam?.problemStatement || '',
+    shortDescription: serverTeam.projects?.[0]?.abstract || existingTeam?.shortDescription || '',
+    currentSemester: serverTeam.semester ? `${serverTeam.semester}th Semester` : (existingTeam?.currentSemester || '6th Semester'),
+    members: mappedMembers.length > 0 ? mappedMembers : (existingTeam?.members || []),
+    invitations: mappedInvites,
+    researchPapers: existingTeam?.researchPapers || [],
+    marks: existingTeam?.marks || {
+      cia: { teamFormation: 5, mentorSelection: 0, domainSelection: 0, problemIdentification: 0, researchReview: 0, total: 5 },
+      endSem: { presentation: 0, finalReport: 0, total: 0 },
+      totalMarks: 5,
+      status: 'Draft',
+    },
+  };
+}
 
 const AppContext = createContext();
 
@@ -780,12 +845,13 @@ export const AppProvider = ({ children }) => {
         if (!parsed.studentQueries || parsed.studentQueries.length === 0) {
           parsed.studentQueries = initialData.studentQueries;
         }
+        parsed.teams = ensureTeamsHaveJoinCodes(parsed.teams || initialData.teams);
         setData(parsed);
       } catch (e) {
-        setData(initialData);
+        setData({ ...initialData, teams: ensureTeamsHaveJoinCodes(initialData.teams) });
       }
     } else {
-      setData(initialData);
+      setData({ ...initialData, teams: ensureTeamsHaveJoinCodes(initialData.teams) });
     }
     setIsLoaded(true);
   }, []);
@@ -858,20 +924,73 @@ export const AppProvider = ({ children }) => {
     }));
   };
 
-  const createTeam = (submittedTeamName, overrideUser = null) => {
+  const upsertTeamFromServer = (serverTeam) => {
+    if (!serverTeam) return null;
+    let mergedTeam = null;
+    setData(prev => {
+      const existing = (prev.teams || []).find(
+        t =>
+          t.id === serverTeam.id ||
+          t.dbId === serverTeam.id ||
+          (t.name && serverTeam.teamName && t.name.toLowerCase() === serverTeam.teamName.toLowerCase() &&
+            (!t.leaderEmail || !serverTeam.leaderEmail || t.leaderEmail.toLowerCase() === serverTeam.leaderEmail.toLowerCase()))
+      );
+      mergedTeam = mapServerTeamToAppTeam(serverTeam, existing);
+      const updatedTeams = existing
+        ? prev.teams.map(t => (t === existing ? mergedTeam : t))
+        : [...prev.teams, mergedTeam];
+      return {
+        ...prev,
+        teams: ensureTeamsHaveJoinCodes(updatedTeams),
+      };
+    });
+    return mergedTeam;
+  };
+
+  const syncServerTeams = (serverTeams = []) => {
+    if (!Array.isArray(serverTeams) || serverTeams.length === 0) return;
+    setData(prev => {
+      let nextTeams = [...(prev.teams || [])];
+      for (const st of serverTeams) {
+        const idx = nextTeams.findIndex(
+          t =>
+            t.id === st.id ||
+            t.dbId === st.id ||
+            (t.name && st.teamName && t.name.toLowerCase() === st.teamName.toLowerCase() &&
+              (!t.leaderEmail || !st.leaderEmail || t.leaderEmail.toLowerCase() === st.leaderEmail.toLowerCase()))
+        );
+        if (idx !== -1) {
+          nextTeams[idx] = mapServerTeamToAppTeam(st, nextTeams[idx]);
+        } else {
+          nextTeams.push(mapServerTeamToAppTeam(st, null));
+        }
+      }
+      return {
+        ...prev,
+        teams: ensureTeamsHaveJoinCodes(nextTeams),
+      };
+    });
+  };
+
+  const createTeam = (submittedTeamName, overrideUser = null, serverTeam = null) => {
     // Generate a unique sequential Team ID based on existing 600-series teams
     const existing600Teams = (data.teams || []).filter(t => t.id && t.id.startsWith('TEAM-6'));
     const max600Num = existing600Teams.reduce((max, t) => {
       const num = parseInt(t.id.replace('TEAM-', ''), 10);
       return !isNaN(num) && num > max ? num : max;
     }, 600);
-    const newTeamId = `TEAM-${max600Num + 1}`;
-    const teamName = submittedTeamName;
+    const newTeamId = serverTeam?.id || `TEAM-${max600Num + 1}`;
+    const teamName = serverTeam?.teamName || submittedTeamName;
     const activeUser = overrideUser || data.currentUser || data.studentProfile;
+    const existingCodes = (data.teams || []).map(t => t.joinCode);
+    const joinCode = normalizeTeamJoinCode(serverTeam?.joinCode) || generateTeamJoinCode(existingCodes);
     const newTeam = {
       id: newTeamId,
+      dbId: serverTeam?.id || null,
       name: teamName,
-      leaderEmail: activeUser.email,
+      teamName,
+      joinCode,
+      leaderEmail: serverTeam?.leaderEmail || activeUser.email,
       status: 'Pending Approval',
       mentorId: null,
       mentorName: null,
@@ -903,15 +1022,102 @@ export const AppProvider = ({ children }) => {
       }
     };
 
+    setData(prev => {
+      const withoutDup = (prev.teams || []).filter(t => t.id !== newTeamId);
+      return {
+        ...prev,
+        teams: [...withoutDup, newTeam],
+        studentProfile: { ...prev.studentProfile, teamId: newTeamId },
+        notifications: [
+          { id: `N-${Date.now()}`, text: `🎉 Team "${teamName}" created! Join Code: ${joinCode}`, time: 'Just now', read: false, role: 'student' },
+          ...prev.notifications
+        ]
+      };
+    });
+    return newTeam;
+  };
+
+  const regenerateTeamJoinCode = (teamId, explicitCode = null) => {
+    const existingCodes = (data.teams || []).map(t => t.joinCode);
+    const nextCode = normalizeTeamJoinCode(explicitCode) || generateTeamJoinCode(existingCodes);
     setData(prev => ({
       ...prev,
-      teams: [...prev.teams, newTeam],
-      studentProfile: { ...prev.studentProfile, teamId: newTeamId },
+      teams: prev.teams.map(t =>
+        (t.id === teamId || t.dbId === teamId) ? { ...t, joinCode: nextCode } : t
+      ),
       notifications: [
-        { id: `N-${Date.now()}`, text: `🎉 Team "${teamName}" created successfully!`, time: 'Just now', read: false, role: 'student' },
+        { id: `N-${Date.now()}`, text: `🔑 Team join code updated to ${nextCode}.`, time: 'Just now', read: false, role: 'student' },
         ...prev.notifications
       ]
     }));
+    return nextCode;
+  };
+
+  const joinTeamByCode = (rawCode, overrideUser = null, serverTeam = null) => {
+    const cleanCode = normalizeTeamJoinCode(rawCode);
+    if (!cleanCode && !serverTeam) {
+      return { success: false, error: 'Please enter a valid team join code.' };
+    }
+
+    const activeUser = overrideUser || data.currentUser || data.studentProfile;
+    const activeEmail = (activeUser?.email || '').trim().toLowerCase();
+
+    if (serverTeam) {
+      const merged = upsertTeamFromServer(serverTeam);
+      setData(prev => ({
+        ...prev,
+        studentProfile: { ...prev.studentProfile, teamId: merged?.id || serverTeam.id },
+        notifications: [
+          { id: `N-${Date.now()}`, text: `🤝 Joined team "${serverTeam.teamName}" using code ${cleanCode || serverTeam.joinCode}!`, time: 'Just now', read: false, role: 'student' },
+          ...prev.notifications
+        ]
+      }));
+      return { success: true, team: merged || serverTeam };
+    }
+
+    const targetTeam = (data.teams || []).find(
+      t => normalizeTeamJoinCode(t.joinCode) === cleanCode
+    );
+
+    if (!targetTeam) {
+      return { success: false, error: 'Invalid team join code. Please verify the code shared by your team leader.' };
+    }
+
+    const alreadyMember =
+      (targetTeam.leaderEmail && activeEmail && targetTeam.leaderEmail.toLowerCase() === activeEmail) ||
+      (targetTeam.members || []).some(m => m.email && activeEmail && m.email.toLowerCase() === activeEmail);
+
+    if (alreadyMember) {
+      return { success: false, error: `You are already a member of ${targetTeam.name || targetTeam.id}.` };
+    }
+
+    const newMember = {
+      name: activeUser?.fullName || activeUser?.name || (activeEmail ? activeEmail.split('@')[0] : 'Team Member'),
+      email: activeUser?.email || '',
+      phone: activeUser?.phone || activeUser?.phoneNumber || activeUser?.studentProfile?.phoneNumber || null,
+      phoneNumber: activeUser?.phoneNumber || activeUser?.phone || activeUser?.studentProfile?.phoneNumber || null,
+      regNo: activeUser?.registerNo || activeUser?.rollNumber || activeUser?.studentProfile?.rollNumber || `24BTCE${Math.floor(100 + Math.random() * 800)}`,
+      role: 'Team Member',
+      status: 'Accepted'
+    };
+
+    const updatedTeam = {
+      ...targetTeam,
+      invitations: (targetTeam.invitations || []).filter(inv => inv.email?.toLowerCase() !== activeEmail),
+      members: [...(targetTeam.members || []), newMember]
+    };
+
+    setData(prev => ({
+      ...prev,
+      teams: prev.teams.map(t => (t.id === targetTeam.id ? updatedTeam : t)),
+      studentProfile: { ...prev.studentProfile, teamId: targetTeam.id },
+      notifications: [
+        { id: `N-${Date.now()}`, text: `🤝 Joined team "${targetTeam.name || targetTeam.id}" with code ${cleanCode}!`, time: 'Just now', read: false, role: 'student' },
+        ...prev.notifications
+      ]
+    }));
+
+    return { success: true, team: updatedTeam };
   };
 
   const sendInvitation = (teamId, email) => {
@@ -1674,6 +1880,10 @@ export const AppProvider = ({ children }) => {
       setRole,
       updateStudentProfile,
       createTeam,
+      upsertTeamFromServer,
+      syncServerTeams,
+      regenerateTeamJoinCode,
+      joinTeamByCode,
       sendInvitation,
       respondToInvitation,
       selectMentor,
