@@ -49,6 +49,7 @@ const PROJECT_REVIEW_PHASES = [
       { id: 2, title: "Final Project Presentation", mode: "Offline", marks: 62.5, icon: MonitorPlay },
     ],
     documents: [
+      { fieldKey: "implementationPaper", label: "Implementation Paper", uploadText: "Upload Paper", accept: ".pdf,.doc,.docx", hint: "PDF / DOCX" },
       { fieldKey: "finalReport", label: "Final Project Report", uploadText: "Upload Final Report", accept: ".pdf,.doc,.docx", hint: "PDF / DOCX" },
       { fieldKey: "finalPpt", label: "Final PPT", uploadText: "Upload PPT", accept: ".ppt,.pptx,.pdf", hint: "PPT / PPTX / PDF" },
     ],
