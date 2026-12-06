@@ -281,9 +281,17 @@ export default function ProjectEvaluationCards({
               </div>
 
               {/* Card Body */}
-              <div className="p-5 sm:p-6 flex-1 flex flex-col gap-5">
+              <div className="p-5 sm:p-6 flex-1 flex flex-col gap-4">
                 {/* Evaluation Criteria Rows */}
                 <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                      Evaluation Criteria
+                    </span>
+                    <span className="text-[11px] font-bold text-slate-400">
+                      {phase.items.length} Components
+                    </span>
+                  </div>
                   {phase.items.map((item) => {
                     const Icon = item.icon;
                     return (
@@ -304,7 +312,7 @@ export default function ProjectEvaluationCards({
                             </span>
                           </div>
                         </div>
-                        <span className="px-3 py-1 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs whitespace-nowrap">
+                        <span className="min-w-[64px] text-center px-3 py-1 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs whitespace-nowrap">
                           {item.marks} M
                         </span>
                       </div>
@@ -312,89 +320,86 @@ export default function ProjectEvaluationCards({
                   })}
                 </div>
 
-                {/* Anchored Bottom Wrapper: Submit Documents + Footer align across both cards */}
-                <div className="mt-auto space-y-4">
-                  {/* Submit Documents Block */}
-                  <div className="space-y-2.5 pt-3 border-t border-[#EADBD0]/70">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
-                        Submit Documents
-                      </span>
-                      <span className="text-[11px] font-bold text-slate-500">
-                        {uploadedCount} / {phase.documents.length} Uploaded
-                      </span>
-                    </div>
+                {/* Submit Documents Block */}
+                <div className="space-y-2.5 pt-3 border-t border-[#EADBD0]/70">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                      Submit Documents
+                    </span>
+                    <span className="text-[11px] font-bold text-slate-500">
+                      {uploadedCount} / {phase.documents.length} Uploaded
+                    </span>
+                  </div>
 
-                    {phase.documents.map((doc) => {
-                      const existingFile = filesMap[doc.fieldKey];
-                      return (
-                        <div
-                          key={doc.fieldKey}
-                          className="p-3 rounded-2xl bg-[#FAF2EC]/70 border border-[#EADBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-                        >
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
-                              <FileText className="w-3.5 h-3.5 text-[#FF5F38] shrink-0" />
-                              <span>{doc.label}</span>
+                  {phase.documents.map((doc) => {
+                    const existingFile = filesMap[doc.fieldKey];
+                    return (
+                      <div
+                        key={doc.fieldKey}
+                        className="p-3 rounded-2xl bg-[#FAF2EC]/70 border border-[#EADBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
+                            <FileText className="w-3.5 h-3.5 text-[#FF5F38] shrink-0" />
+                            <span>{doc.label}</span>
+                          </div>
+                          {existingFile ? (
+                            <div className="text-[11px] font-semibold text-emerald-700 truncate mt-0.5">
+                              ✓ {existingFile.name} ({existingFile.sizeFormatted})
                             </div>
-                            {existingFile ? (
-                              <div className="text-[11px] font-semibold text-emerald-700 truncate mt-0.5">
-                                ✓ {existingFile.name} ({existingFile.sizeFormatted})
-                              </div>
-                            ) : (
-                              <div className="text-[11px] text-slate-400 mt-0.5">
-                                Accepted: {doc.hint}
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <label className="px-3.5 py-1.5 rounded-xl bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition shadow-xs whitespace-nowrap">
-                              <Upload className="w-3.5 h-3.5" />
-                              <span>{existingFile ? "Replace" : doc.uploadText}</span>
-                              <input
-                                type="file"
-                                accept={doc.accept}
-                                onChange={(e) => handleFileUpload(phase.key, doc.fieldKey, doc.label, e)}
-                                className="hidden"
-                              />
-                            </label>
-                            {existingFile && (
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveFile(phase.key, doc.fieldKey)}
-                                className="p-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-500 border border-[#EADBD0] transition cursor-pointer"
-                                title={`Remove ${doc.label}`}
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
+                          ) : (
+                            <div className="text-[11px] text-slate-400 mt-0.5">
+                              Accepted: {doc.hint}
+                            </div>
+                          )}
                         </div>
-                      );
-                    })}
-                  </div>
 
-                  {/* Footer Status Bar */}
-                  <div className="pt-3 border-t border-[#EADBD0]/70 flex flex-wrap items-center justify-between gap-3">
-                    <div className="text-xs font-semibold text-slate-600">
-                      {phaseState.completed
-                        ? `Completed on ${phaseState.completedAt}`
-                        : "Evaluation status: Pending"}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCompleteReview(phase)}
-                      className={`px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer shadow-xs whitespace-nowrap flex items-center gap-1.5 ${
-                        phaseState.completed
-                          ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                          : "bg-[#0B2E26] hover:bg-[#071f1a] text-white"
-                      }`}
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>{phaseState.completed ? "Completed" : phase.completeLabel}</span>
-                    </button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <label className="w-full sm:w-44 justify-center px-3.5 py-2 rounded-xl bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition shadow-xs whitespace-nowrap">
+                            <Upload className="w-3.5 h-3.5 shrink-0" />
+                            <span>{existingFile ? "Replace" : doc.uploadText}</span>
+                            <input
+                              type="file"
+                              accept={doc.accept}
+                              onChange={(e) => handleFileUpload(phase.key, doc.fieldKey, doc.label, e)}
+                              className="hidden"
+                            />
+                          </label>
+                          {existingFile && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveFile(phase.key, doc.fieldKey)}
+                              className="p-2 rounded-xl bg-white hover:bg-rose-50 text-rose-500 border border-[#EADBD0] transition cursor-pointer shrink-0"
+                              title={`Remove ${doc.label}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Footer Status Bar pinned evenly at card bottom */}
+                <div className="mt-auto pt-3 border-t border-[#EADBD0]/70 flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-xs font-semibold text-slate-600">
+                    {phaseState.completed
+                      ? `Completed on ${phaseState.completedAt}`
+                      : "Evaluation status: Pending"}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCompleteReview(phase)}
+                    className={`px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer shadow-xs whitespace-nowrap flex items-center gap-1.5 ${
+                      phaseState.completed
+                        ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                        : "bg-[#0B2E26] hover:bg-[#071f1a] text-white"
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>{phaseState.completed ? "Completed" : phase.completeLabel}</span>
+                  </button>
                 </div>
               </div>
             </div>
