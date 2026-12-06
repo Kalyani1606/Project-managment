@@ -308,6 +308,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   // Top Corner Small Window Dropdowns
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [showNotificationDropdown, setShowNotificationDropdown] = useState(false);
+  const [showAllNotifAlerts, setShowAllNotifAlerts] = useState(false);
+  const [showAllNotifRequests, setShowAllNotifRequests] = useState(false);
   const [notifTab, setNotifTab] = useState('requests'); // 'requests' | 'alerts'
   const profileDropdownRef = useRef(null);
   const notificationDropdownRef = useRef(null);
@@ -1003,7 +1005,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                           <p className="text-[10px] text-slate-400 mt-0.5">When students send supervision requests, they will appear here.</p>
                         </div>
                       ) : (
-                        pendingRequests.map(team => (
+                        (showAllNotifRequests ? pendingRequests : pendingRequests.slice(0, 3)).map(team => (
                           <div
                             key={team.id}
                             className="p-3.5 rounded-2xl bg-[#FAF2EC]/70 border border-amber-200 hover:border-amber-300 transition space-y-2.5"
@@ -1067,7 +1069,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                           <p className="text-[10px] text-slate-400 mt-0.5">Diary submissions, document uploads, and updates will show up here.</p>
                         </div>
                       ) : (
-                        allAlerts.map(alert => (
+                        (showAllNotifAlerts ? allAlerts : allAlerts.slice(0, 3)).map(alert => (
                           <div
                             key={alert.id}
                             onClick={() => handleMarkSingleRead(alert.id, alert.isApi)}
@@ -1100,9 +1102,31 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                   <div className="p-3 bg-[#FAF2EC]/50 border-t border-[#EADBD0] flex items-center justify-between text-xs">
                     <span className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-[#FF5F38] animate-pulse"></span>
-                      <span>{pendingRequests.length} pending request{pendingRequests.length === 1 ? '' : 's'}</span>
+                      <span>
+                        {notifTab === 'requests'
+                          ? `${pendingRequests.length} pending request${pendingRequests.length === 1 ? '' : 's'}`
+                          : `Showing ${showAllNotifAlerts ? allAlerts.length : Math.min(3, allAlerts.length)} of ${allAlerts.length}`}
+                      </span>
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">Live updates</span>
+                    {notifTab === 'requests' && pendingRequests.length > 3 ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllNotifRequests(prev => !prev)}
+                        className="text-xs font-extrabold text-[#FF5F38] hover:text-[#E54D26] cursor-pointer hover:underline"
+                      >
+                        {showAllNotifRequests ? 'Show recent 3' : `View all (${pendingRequests.length})`}
+                      </button>
+                    ) : notifTab === 'alerts' && allAlerts.length > 3 ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllNotifAlerts(prev => !prev)}
+                        className="text-xs font-extrabold text-[#FF5F38] hover:text-[#E54D26] cursor-pointer hover:underline"
+                      >
+                        {showAllNotifAlerts ? 'Show recent 3' : `View all (${allAlerts.length})`}
+                      </button>
+                    ) : (
+                      <span className="text-[10px] text-slate-400 font-mono">Live updates</span>
+                    )}
                   </div>
                 </div>
               )}
