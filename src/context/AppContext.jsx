@@ -1,7 +1,12 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { MAX_MENTOR_TEAMS, generateTeamJoinCode, normalizeTeamJoinCode } from '@/lib/teamCode';
+import {
+  MAX_MENTOR_TEAMS,
+  generateTeamJoinCode,
+  getNextTeamSequenceInfo,
+  normalizeTeamJoinCode,
+} from '@/lib/teamCode';
 
 function ensureTeamsHaveJoinCodes(teams = []) {
   const taken = new Set(
@@ -41,15 +46,18 @@ function mapServerTeamToAppTeam(serverTeam, existingTeam = null) {
     ...(existingTeam || {}),
     id: existingTeam?.id || serverTeam.id,
     dbId: serverTeam.id,
+    sequenceNumber: serverTeam.sequenceNumber ?? existingTeam?.sequenceNumber,
     name: serverTeam.teamName || existingTeam?.name || serverTeam.id,
     teamName: serverTeam.teamName || existingTeam?.teamName || existingTeam?.name,
     joinCode: serverTeam.joinCode || existingTeam?.joinCode || generateTeamJoinCode(),
     leaderEmail: serverTeam.leaderEmail || serverTeam.creatorEmail || existingTeam?.leaderEmail || mappedMembers[0]?.email || '',
     creatorId: serverTeam.creatorId || existingTeam?.creatorId,
     status: existingTeam?.status || 'Pending Approval',
-    mentorId: existingTeam?.mentorId ?? null,
-    mentorName: existingTeam?.mentorName ?? null,
-    mentorStatus: existingTeam?.mentorStatus || 'Pending',
+    mentorId: serverTeam.mentorId ?? existingTeam?.mentorId ?? null,
+    mentorName: serverTeam.mentorName ?? existingTeam?.mentorName ?? null,
+    mentorEmail: serverTeam.mentorEmail ?? existingTeam?.mentorEmail ?? null,
+    mentorStatus: serverTeam.mentorStatus || existingTeam?.mentorStatus || 'Pending',
+    reviewerName: serverTeam.reviewerName ?? existingTeam?.reviewerName ?? null,
     domain: existingTeam?.domain || '',
     domainReason: existingTeam?.domainReason || '',
     projectTitle: serverTeam.projects?.[0]?.title || existingTeam?.projectTitle || '',
@@ -972,29 +980,27 @@ export const AppProvider = ({ children }) => {
     });
   };
 
-  const createTeam = (submittedTeamName, overrideUser = null, serverTeam = null) => {
-    // Generate a unique sequential Team ID based on existing 600-series teams
-    const existing600Teams = (data.teams || []).filter(t => t.id && t.id.startsWith('TEAM-6'));
-    const max600Num = existing600Teams.reduce((max, t) => {
-      const num = parseInt(t.id.replace('TEAM-', ''), 10);
-      return !isNaN(num) && num > max ? num : max;
-    }, 600);
-    const newTeamId = serverTeam?.id || `TEAM-${max600Num + 1}`;
-    const teamName = serverTeam?.teamName || submittedTeamName;
+  const createTeam = (submittedTeamName = '', overrideUser = null, serverTeam = null) => {
+    const autoSeqInfo = getNextTeamSequenceInfo(data.teams || []);
+    const sequenceNumber = serverTeam?.sequenceNumber ?? autoSeqInfo.sequenceNumber;
+    const autoFormattedId = autoSeqInfo.formattedId;
+    const teamName = (serverTeam?.teamName || submittedTeamName || autoFormattedId).trim();
+    const newTeamId = serverTeam?.id || teamName;
     const activeUser = overrideUser || data.currentUser || data.studentProfile;
     const existingCodes = (data.teams || []).map(t => t.joinCode);
     const joinCode = normalizeTeamJoinCode(serverTeam?.joinCode) || generateTeamJoinCode(existingCodes);
     const newTeam = {
       id: newTeamId,
       dbId: serverTeam?.id || null,
+      sequenceNumber,
       name: teamName,
       teamName,
       joinCode,
       leaderEmail: serverTeam?.leaderEmail || activeUser.email,
       status: 'Pending Approval',
-      mentorId: null,
-      mentorName: null,
-      mentorStatus: 'Pending',
+      mentorId: serverTeam?.mentorId ?? null,
+      mentorName: serverTeam?.mentorName ?? null,
+      mentorStatus: serverTeam?.mentorStatus || 'Pending',
       domain: '',
       domainReason: '',
       projectTitle: '',

@@ -5,6 +5,7 @@ import {
   TEAM_DETAIL_INCLUDE,
   ensureTeamJoinCode,
   formatTeamPayload,
+  generateNextDbTeamId,
   generateUniqueDbTeamJoinCode,
 } from "@/lib/teamDb";
 
@@ -53,23 +54,25 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { teamName, semester } = body;
+    const body = await request.json().catch(() => ({}));
+    const rawTeamName = body?.teamName ? String(body.teamName).trim() : "";
+    const parsedSemester = body?.semester ? parseInt(String(body.semester), 10) : 6;
 
-    if (!teamName || !semester) {
+    if (Number.isNaN(parsedSemester) || parsedSemester < 1 || parsedSemester > 8) {
       return NextResponse.json(
-        { error: "Please provide team name and semester." },
+        { error: "Please provide a valid semester." },
         { status: 400 }
       );
     }
 
-    const parsedSemester = parseInt(semester, 10);
+    const { formattedId } = await generateNextDbTeamId();
+    const resolvedTeamName = rawTeamName || formattedId;
     const joinCode = await generateUniqueDbTeamJoinCode();
 
-    // Create team with a unique join code and add creator as Team Creator
+    // Create team with auto-assigned 2026/NNN team ID and unique join code
     const team = await prisma.team.create({
       data: {
-        teamName: teamName.trim(),
+        teamName: resolvedTeamName,
         joinCode,
         semester: parsedSemester,
         creatorId: session.id,

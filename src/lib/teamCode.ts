@@ -42,11 +42,30 @@ export function getFaculty3LetterCode(name?: string | null): string {
 }
 
 /**
+ * Extracts a numeric sequence number from formatted Team IDs like "2026/001" or "2026/014/KAL".
+ */
+export function parseTeamSequenceFromLabel(value?: string | null): number | null {
+  if (!value) return null;
+  const match = String(value).trim().match(/^20\d{2}\/(\d{1,4})(?:\/|$)/);
+  if (!match) return null;
+  const parsed = parseInt(match[1], 10);
+  return Number.isNaN(parsed) || parsed <= 0 ? null : parsed;
+}
+
+/**
  * Resolves a stable 3-digit team sequence string (e.g. "001", "002").
  */
 export function getTeamSequenceNumber(team: any, fallbackIndex = 0, allTeams?: any[]): string {
   if (team?.sequenceNumber) {
     return String(team.sequenceNumber).padStart(3, "0");
+  }
+
+  const labelCandidates = [team?.teamName, team?.name, team?.id];
+  for (const label of labelCandidates) {
+    const parsedSeq = parseTeamSequenceFromLabel(label);
+    if (parsedSeq) {
+      return String(parsedSeq).padStart(3, "0");
+    }
   }
 
   const candidates = [
@@ -90,7 +109,31 @@ export function getTeamSequenceNumber(team: any, fallbackIndex = 0, allTeams?: a
 }
 
 /**
+ * Computes the next sequential 2026/NNN team ID from existing teams.
+ */
+export function getNextTeamSequenceInfo(
+  existingTeams: any[] = [],
+  year = new Date().getFullYear()
+): { sequenceNumber: number; paddedSequence: string; formattedId: string } {
+  let maxSeq = 0;
+  existingTeams.forEach((team, idx) => {
+    const seq = parseInt(getTeamSequenceNumber(team, idx, existingTeams), 10);
+    if (!Number.isNaN(seq) && seq > maxSeq) {
+      maxSeq = seq;
+    }
+  });
+  const nextSeq = maxSeq + 1;
+  const padded = String(nextSeq).padStart(3, "0");
+  return {
+    sequenceNumber: nextSeq,
+    paddedSequence: padded,
+    formattedId: `${year}/${padded}`,
+  };
+}
+
+/**
  * Formats a Team ID in the standard format: 2026/001/<MEN>-<REV>
+ * Appends mentor 3-letter code only after mentor assignment (not while Pending/Rejected).
  */
 export function formatAssignedTeamId(
   team: any,
@@ -105,9 +148,15 @@ export function formatAssignedTeamId(
   const year = options?.year ?? 2026;
   const seq = getTeamSequenceNumber(team, options?.fallbackIndex ?? 0, options?.allTeams);
 
+  const isMentorUnassignedOrPending =
+    team?.mentorStatus &&
+    ["pending", "rejected"].includes(String(team.mentorStatus).trim().toLowerCase());
+
   const mentor =
     options?.mentorName !== undefined
       ? options.mentorName
+      : isMentorUnassignedOrPending
+      ? ""
       : team?.mentor?.name || (team?.mentorName && team.mentorName !== "Unassigned" ? team.mentorName : "");
 
   const reviewer =

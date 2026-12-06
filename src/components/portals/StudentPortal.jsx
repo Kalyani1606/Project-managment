@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '@/context/AuthContext';
-import { formatAssignedTeamId } from '@/lib/teamCode';
+import { formatAssignedTeamId, getNextTeamSequenceInfo } from '@/lib/teamCode';
 import {
   User,
   Users,
@@ -158,11 +158,11 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState({ ...profile });
 
-  const [newTeamName, setNewTeamName] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
   const [joinCodeInput, setJoinCodeInput] = useState('');
   const [dbIncomingInvitations, setDbIncomingInvitations] = useState([]);
   const [teamActionStatus, setTeamActionStatus] = useState(null);
+  const [isCreatingTeam, setIsCreatingTeam] = useState(false);
   const [isInviting, setIsInviting] = useState(false);
   const [isJoiningByCode, setIsJoiningByCode] = useState(false);
   const [isGeneratingCode, setIsGeneratingCode] = useState(false);
@@ -270,23 +270,17 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   };
 
   const handleCreateTeamSubmit = async (e) => {
-    e.preventDefault();
-    if (!newTeamName.trim()) return;
+    if (e?.preventDefault) e.preventDefault();
+    if (isCreatingTeam) return;
+    setIsCreatingTeam(true);
     setTeamActionStatus(null);
-    let inputVal = newTeamName.trim().toUpperCase();
-    if (!inputVal.startsWith('TEAM-')) {
-      inputVal = `TEAM-${inputVal}`;
-    }
 
     let createdServerTeam = null;
     try {
       const res = await fetch('/api/teams', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          teamName: inputVal,
-          semester: 6
-        })
+        body: JSON.stringify({ semester: 6 }),
       });
       if (res.ok) {
         const payload = await res.json();
@@ -296,13 +290,15 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       }
     } catch (err) {
       console.warn('Backend team sync deferred:', err);
+    } finally {
+      setIsCreatingTeam(false);
     }
 
-    const created = createTeam(inputVal, profile, createdServerTeam);
-    setNewTeamName('');
+    const created = createTeam('', profile, createdServerTeam);
+    const assignedId = formatAssignedTeamId(created, { allTeams: [...(data.teams || []), created] });
     setTeamActionStatus({
       type: 'success',
-      message: `Team "${inputVal}" created! Share your unique join code ${created?.joinCode || ''} or invite teammates via email below.`,
+      message: `Team ${assignedId} created! Share your unique join code ${created?.joinCode || ''} or invite teammates via email below. After mentor assignment, your ID will include your mentor's 3-letter code.`,
     });
   };
 
@@ -1246,24 +1242,27 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                           </div>
 
                           {/* Create new team as leader */}
-                          <div className="p-5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-3">
+                          <div className="p-5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex flex-col justify-between space-y-3">
                             <div>
                               <h4 className="text-sm font-bold text-[#111827]">Register Project Team (Create as Leader)</h4>
                               <p className="text-xs text-slate-500 mt-0.5">
-                                Starting a new team? Enter a Team ID below to create it as Team Leader and get a unique shareable join code (<span className="font-serif text-[#FF5F38]">{profile.email}</span>).
+                                Click below to create your team as Team Leader (<span className="font-serif text-[#FF5F38]">{profile.email}</span>). The system automatically assigns your sequential Team ID (e.g. <span className="font-mono font-bold text-[#111827]">{getNextTeamSequenceInfo(data.teams).formattedId}</span>) and updates it with your mentor&apos;s 3-letter code once assigned.
                               </p>
                             </div>
-                            <form onSubmit={handleCreateTeamSubmit} className="flex flex-col sm:flex-row gap-2.5">
-                              <input
-                                type="text"
-                                placeholder="Enter Team ID (e.g. TEAM-605)"
-                                className="flex-1 px-4 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
-                                value={newTeamName}
-                                onChange={(e) => setNewTeamName(e.target.value)}
-                                required
-                              />
-                              <button type="submit" className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap">
-                                Create Team
+                            <form onSubmit={handleCreateTeamSubmit} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                              <div className="px-3.5 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-xs font-semibold text-slate-600 flex items-center gap-2">
+                                <Hash className="w-3.5 h-3.5 text-[#FF5F38] shrink-0" />
+                                <span>
+                                  Auto ID: <span className="font-mono font-bold text-[#111827]">{getNextTeamSequenceInfo(data.teams).formattedId}</span>
+                                  <span className="text-slate-400 ml-1">→ /MEN after mentor</span>
+                                </span>
+                              </div>
+                              <button
+                                type="submit"
+                                disabled={isCreatingTeam}
+                                className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap"
+                              >
+                                {isCreatingTeam ? 'Creating Team...' : 'Create Team'}
                               </button>
                             </form>
                           </div>
@@ -1275,7 +1274,14 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
                               <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Project Team</div>
-                              <div className="text-lg font-black text-[#111827] font-serif">{displayTeamId(userTeam)}</div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-lg font-black text-[#111827] font-serif">{displayTeamId(userTeam)}</span>
+                                {userTeam.mentorStatus !== 'Accepted' && (
+                                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                                    Mentor 3-letter code added after mentor assignment
+                                  </span>
+                                )}
+                              </div>
                               <div className="text-xs text-slate-500">Leader: {userTeam.leaderEmail}</div>
                             </div>
                             {userTeam.joinCode && (
@@ -1431,7 +1437,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
               </div>
               <div>
                 <h3 className="text-sm font-bold text-[#111827]">Step 3: Select Faculty Mentor 👨‍🏫</h3>
-                <p className="text-xs text-slate-500">Enter the name or email of your desired faculty mentor</p>
+                <p className="text-xs text-slate-500">Enter the name or email of your desired faculty mentor — once assigned, your Team ID updates with their 3-letter code</p>
               </div>
             </div>
 
