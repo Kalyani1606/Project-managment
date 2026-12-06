@@ -65,6 +65,18 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
 
   const { user, refreshUser } = useAuth();
   const displayTeamId = (t) => (t ? formatAssignedTeamId(t, { allTeams: data.teams }) : '2026/001');
+  const getTeamLeaderName = (t) => {
+    if (!t) return '';
+    if (t.leaderName) return t.leaderName;
+    if (t.creatorName) return t.creatorName;
+    const leaderEmailLower = t.leaderEmail?.toLowerCase();
+    const matchedMember = (t.members || []).find(
+      (m) =>
+        (leaderEmailLower && m.email?.toLowerCase() === leaderEmailLower) ||
+        ['Team Leader', 'Team Lead', 'Team Creator'].includes(m.role)
+    );
+    return matchedMember?.name || t.leaderEmail || 'Team Leader';
+  };
 
   // Merge true auth user with the fallback profile so names/emails display properly
   const profile = {
@@ -1224,7 +1236,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                                   <div>
                                     <div className="text-xs font-serif font-bold text-[#FF5F38]">{invTeam.name || invTeam.id}</div>
                                     <div className="text-sm font-bold text-[#111827] font-serif">{invTeam.id}</div>
-                                    <div className="text-xs text-slate-500">Leader: {invTeam.leaderEmail}</div>
+                                    <div className="text-xs text-slate-500">Leader: {getTeamLeaderName(invTeam)}</div>
                                   </div>
                                   <div className="flex items-center gap-2">
                                     <button
@@ -1322,7 +1334,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                                   </span>
                                 )}
                               </div>
-                              <div className="text-sm text-slate-500">Leader: {userTeam.leaderEmail}</div>
+                              <div className="text-sm text-slate-500">Leader: {getTeamLeaderName(userTeam)}</div>
                             </div>
                             <div className="flex flex-wrap items-center gap-2.5">
                               {userTeam.joinCode && (
