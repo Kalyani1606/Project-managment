@@ -35,7 +35,6 @@ import {
   Building2,
   KeyRound,
   Copy,
-  RefreshCw,
   Trash2
 } from 'lucide-react';
 import Roadmap3D from '../Roadmap3D';
@@ -52,7 +51,6 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     deleteTeam,
     upsertTeamFromServer,
     syncServerTeams,
-    regenerateTeamJoinCode,
     joinTeamByCode,
     sendInvitation,
     respondToInvitation,
@@ -175,7 +173,6 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   const [isCreatingTeam, setIsCreatingTeam] = useState(false);
   const [isInviting, setIsInviting] = useState(false);
   const [isJoiningByCode, setIsJoiningByCode] = useState(false);
-  const [isGeneratingCode, setIsGeneratingCode] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [confirmDeleteTeam, setConfirmDeleteTeam] = useState(false);
   const [isDeletingTeam, setIsDeletingTeam] = useState(false);
@@ -385,51 +382,6 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       });
     } finally {
       setIsInviting(false);
-    }
-  };
-
-  const handleRegenerateJoinCode = async () => {
-    if (!userTeam || isGeneratingCode) return;
-    setIsGeneratingCode(true);
-    setTeamActionStatus(null);
-
-    try {
-      const teamKey = userTeam.dbId || userTeam.id || userTeam.teamName || userTeam.name;
-      const res = await fetch(`/api/teams/${encodeURIComponent(teamKey)}/code`, {
-        method: 'POST',
-      });
-      const payload = await res.json().catch(() => ({}));
-
-      if (res.ok && payload.joinCode) {
-        regenerateTeamJoinCode(userTeam.id, payload.joinCode);
-        setTeamActionStatus({
-          type: 'success',
-          message: payload.message || `Unique join code ${payload.joinCode} generated!`,
-        });
-        return;
-      }
-
-      if (res.status === 401 || (!user?.id && res.status === 404)) {
-        const localCode = regenerateTeamJoinCode(userTeam.id);
-        setTeamActionStatus({
-          type: 'success',
-          message: `Unique join code ${localCode} generated! Share it with your teammates.`,
-        });
-        return;
-      }
-
-      setTeamActionStatus({
-        type: 'error',
-        message: payload.error || 'Could not generate a new team join code.',
-      });
-    } catch (err) {
-      const localCode = regenerateTeamJoinCode(userTeam.id);
-      setTeamActionStatus({
-        type: 'success',
-        message: `Join code ${localCode} generated locally.`,
-      });
-    } finally {
-      setIsGeneratingCode(false);
     }
   };
 
@@ -1465,16 +1417,6 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                                 >
                                   {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                                   {copiedCode ? 'Copied!' : 'Copy Code'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleRegenerateJoinCode}
-                                  disabled={isGeneratingCode}
-                                  className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-[#111827] font-bold text-xs sm:text-sm rounded-xl transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
-                                  title="Generate a fresh unique join code"
-                                >
-                                  <RefreshCw className={`w-3.5 h-3.5 ${isGeneratingCode ? 'animate-spin' : ''}`} />
-                                  {userTeam.joinCode ? 'Regenerate' : 'Generate Code'}
                                 </button>
                               </div>
                             </div>
