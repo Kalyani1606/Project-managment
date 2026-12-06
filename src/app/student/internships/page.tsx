@@ -44,7 +44,6 @@ const SEMESTER_CARDS: {
   title: string;
   subtitle: string;
   description: string;
-  phaseTag: string;
 }[] = [
   {
     key: "7th",
@@ -56,19 +55,17 @@ const SEMESTER_CARDS: {
     subtitle: "Industry Internship & Offer Onboarding",
     description:
       "Register your student & internship company details, upload your official offer letter, complete 2 review evaluations, and submit your final internship project report.",
-    phaseTag: "Phase 1 • Pre-Final Internship",
   },
   {
     key: "8th",
     badgeNum: "02",
     badgeStyle: "bg-slate-100 text-slate-600",
-    glowBg: "bg-[#FF5F38]/10",
+    glowBg: "bg-slate-400/10",
     emoji: "🏢",
     title: "8th Semester",
     subtitle: "Final Semester Internship & Report",
     description:
       "Submit your final semester company internship details & offer letter, attend 2 mandatory review evaluations (Review 1 & Review 2), and upload your final internship project report.",
-    phaseTag: "Phase 2 • Final Semester Internship",
   },
 ];
 
@@ -213,19 +210,6 @@ export default function StudentInternshipsPage() {
       steps,
     };
   }, [currentData]);
-
-  const getSemStatusLabel = (semData: SemesterInternshipData) => {
-    if (semData.finalReportSubmitted) {
-      return { text: "✓ Final Report Submitted", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
-    }
-    if (semData.review1Completed && semData.review2Completed) {
-      return { text: "2 Reviews Done • Submit Report", cls: "bg-indigo-50 text-indigo-700 border-indigo-200" };
-    }
-    if (semData.offerLetter) {
-      return { text: "✓ Offer Letter Uploaded", cls: "bg-amber-50 text-amber-800 border-amber-200" };
-    }
-    return { text: "2 Reviews + Final Report", cls: "bg-[#FAF2EC] text-slate-600 border-[#EADBD0]" };
-  };
 
   const readFileAsDataUrl = (file: File): Promise<string | undefined> =>
     new Promise((resolve) => {
@@ -380,109 +364,84 @@ export default function StudentInternshipsPage() {
   /* ========================================================================= */
   if (!selectedSem || !currentData) {
     return (
-      <div className="space-y-8 animate-fadeIn max-w-[1600px] mx-auto">
-        {/* Top Hero Banner (Matches Student & Review Portal Banner) */}
-        <div className="relative overflow-hidden p-7 sm:p-9 lg:p-10 rounded-3xl bg-gradient-to-r from-[#FFDAC5] via-[#FFF3EB] to-[#FFECD9] border border-[#FF5F38]/30 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-sm">
-          <div className="absolute top-5 right-14 w-3 h-3 rounded-full bg-[#FF5F38]" />
-          <div className="absolute -bottom-3 left-20 w-8 h-8 rounded-full bg-[#FF5F38]/30" />
+      <div className="space-y-8 animate-fadeIn max-w-[1600px] mx-auto pb-24 font-serif">
+        {/* Top Hero Banner (Matches Student Dashboard Warm Peach Aesthetics) */}
+        <div className="relative overflow-hidden p-7 sm:p-9 lg:p-10 rounded-[28px] bg-gradient-to-r from-[#FADCC7] via-[#FFF3EB] to-[#FFECD9] border border-[#FF5F38]/20 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-sm">
+          <div className="absolute top-5 right-14 w-3 h-3 rounded-full bg-[#FF5F38]/70" />
+          <div className="absolute -bottom-3 left-20 w-8 h-8 rounded-full bg-[#FF5F38]/25" />
 
           <div className="flex items-start sm:items-center gap-5 relative z-10">
-            <div className="w-16 h-16 rounded-2xl bg-[#FF5F38] text-white flex items-center justify-center font-black shrink-0 shadow-md shadow-[#FF5F38]/20">
+            <div className="w-16 h-16 rounded-2xl bg-[#FF5F38] text-white flex items-center justify-center font-black shrink-0 shadow-md shadow-[#FF5F38]/25">
               <Briefcase className="w-8 h-8" />
             </div>
             <div>
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-center gap-2 mb-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F38]" />
-                <span className="text-[#FF5F38] text-xs sm:text-sm font-black uppercase tracking-wider">
+                <span className="text-[#FF5F38] text-xs font-black uppercase tracking-wider">
                   Industry Exposure &amp; Academic Assessment
                 </span>
               </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#111827] tracking-tight">
+              <h1 className="text-3xl sm:text-4xl font-black text-[#111827] tracking-tight">
                 Internship Portal
               </h1>
-              <p className="text-sm sm:text-base text-slate-600 font-medium mt-1.5 max-w-3xl leading-relaxed">
-                Select your academic semester below to submit your company details, upload your official offer letter, complete <strong>2 mandatory review evaluations (Review 1 &amp; Review 2)</strong>, and submit your final internship project report.
+              <p className="text-sm sm:text-base text-[#0B2E26]/80 font-medium mt-1.5 max-w-2xl leading-relaxed">
+                Select your semester below to register company details, upload your offer letter, complete 2 mandatory reviews, and submit your final internship report.
               </p>
             </div>
           </div>
 
-          <div className="relative z-10 flex flex-wrap items-center gap-2.5 shrink-0">
-            <div className="px-5 py-3 rounded-2xl bg-white/85 border border-[#EADBD0] text-xs sm:text-sm font-bold text-[#111827] shadow-2xs flex items-center gap-2">
+          <div className="relative z-10 shrink-0 self-start lg:self-auto">
+            <div className="px-5 py-3 rounded-2xl bg-white/90 border border-[#EADBD0] text-xs sm:text-sm font-extrabold text-[#111827] shadow-2xs flex items-center gap-2">
               <Award className="w-4 h-4 text-[#FF5F38]" />
-              <span>Similar to Projects: 2 Reviews per Sem (100M)</span>
+              <span>2 Reviews • 100 Marks</span>
             </div>
           </div>
         </div>
 
-        {/* 7th & 8th Semester Cards (Matched to Student Dashboard Card Dimensions & Visuals) */}
+        {/* 7th & 8th Semester Cards (Matched to Student Dashboard Card Design) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-          {SEMESTER_CARDS.map((card) => {
-            const semState = store[card.key];
-            const statusBadge = getSemStatusLabel(semState);
-
-            return (
-              <div
-                key={card.key}
-                onClick={() => setSelectedSem(card.key)}
-                className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
-              >
-                <div className={`absolute top-7 left-7 px-3.5 py-1.5 ${card.badgeStyle} font-black text-sm sm:text-base rounded-xl`}>
-                  {card.badgeNum}
-                </div>
-
-                <div className={`absolute top-7 right-7 px-3 py-1 rounded-full text-[11px] font-bold border ${statusBadge.cls}`}>
-                  {statusBadge.text}
-                </div>
-
-                <div className="flex justify-center mt-10 mb-8 relative">
-                  <div className={`absolute inset-0 ${card.glowBg} blur-xl rounded-full`} />
-                  <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 transition-transform duration-300 group-hover:scale-110">
-                    {card.emoji}
-                  </span>
-                </div>
-
-                <div className="flex-1 space-y-2.5">
-                  <span className="inline-block text-[10px] font-serif font-bold uppercase tracking-wider text-[#FF5F38]">
-                    {card.phaseTag}
-                  </span>
-                  <h2 className="text-xl sm:text-2xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
-                    {card.title}
-                  </h2>
-                  <p className="text-sm sm:text-base font-bold text-slate-500">{card.subtitle}</p>
-                  <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[72px]">
-                    {card.description}
-                  </p>
-
-                  {/* Quick Highlight Row */}
-                  <div className="pt-2 flex flex-wrap items-center gap-2 text-[11px] font-bold">
-                    <span className="px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
-                      1. Offer Letter
-                    </span>
-                    <span className="px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
-                      2. Review 1 &amp; Review 2
-                    </span>
-                    <span className="px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827]">
-                      3. Internship Project Report
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedSem(card.key);
-                  }}
-                  className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] cursor-pointer"
-                >
-                  <span>Open {card.title} Internship</span>
-                  <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
-                    <ChevronRight className="w-5 h-5" />
-                  </div>
-                </button>
+          {SEMESTER_CARDS.map((card) => (
+            <div
+              key={card.key}
+              onClick={() => setSelectedSem(card.key)}
+              className="bg-white border-2 border-[#EADBD0]/60 hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
+            >
+              <div className={`absolute top-7 left-7 px-3.5 py-1.5 ${card.badgeStyle} font-black text-sm sm:text-base rounded-xl`}>
+                {card.badgeNum}
               </div>
-            );
-          })}
+
+              <div className="flex justify-center mt-10 mb-8 relative">
+                <div className={`absolute inset-0 ${card.glowBg} blur-xl rounded-full`} />
+                <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
+                  {card.emoji}
+                </span>
+              </div>
+
+              <div className="flex-1 space-y-2.5">
+                <h3 className="text-xl sm:text-2xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
+                  {card.title}
+                </h3>
+                <p className="text-sm sm:text-base font-bold text-slate-500">{card.subtitle}</p>
+                <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[72px]">
+                  {card.description}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedSem(card.key);
+                }}
+                className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] cursor-pointer"
+              >
+                <span>Click to view internship</span>
+                <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+                  <ChevronRight className="w-5 h-5" />
+                </div>
+              </button>
+            </div>
+          ))}
         </div>
       </div>
     );
@@ -494,81 +453,94 @@ export default function StudentInternshipsPage() {
   const bothReviewsDone = currentData.review1Completed && currentData.review2Completed;
 
   return (
-    <div className="space-y-6 animate-fadeIn max-w-[1600px] mx-auto">
-      {/* Top Bar: Back Button */}
-      <div className="flex items-center justify-between gap-4">
+    <div className="space-y-7 animate-fadeIn max-w-[1600px] mx-auto pb-24 font-serif">
+      {/* Top Bar: Back Button + Semester Pill */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => setSelectedSem(null)}
-          className="px-4 py-2.5 bg-white hover:bg-[#FF5F38] text-[#111827] hover:text-white text-xs font-bold rounded-xl border border-[#EADBD0] hover:border-[#FF5F38] transition flex items-center gap-2 cursor-pointer self-start shadow-2xs group"
+          className="px-4 py-2.5 bg-white hover:bg-[#FF5F38] text-[#111827] hover:text-white text-xs sm:text-sm font-bold rounded-2xl border border-[#EADBD0] hover:border-[#FF5F38] transition flex items-center gap-2 cursor-pointer shadow-2xs group"
         >
-          <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white transition-colors" />
+          <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white group-hover:-translate-x-0.5 transition-all" />
           <span>Back to Internship Semesters</span>
         </button>
+
+        <span className="px-4 py-2 rounded-full bg-white border border-[#EADBD0] text-xs font-extrabold text-[#0B2E26] shadow-2xs">
+          {selectedSem} Semester Track
+        </span>
       </div>
 
       {/* Semester Header Banner */}
-      <div className="bg-[#FADCC7]/70 p-7 sm:p-9 rounded-[24px] text-[#0B2E26] shadow-sm relative overflow-hidden border border-[#FADCC7]">
+      <div className="bg-gradient-to-r from-[#FADCC7] via-[#FFF3EB] to-[#FFECD9] p-7 sm:p-9 rounded-[28px] text-[#0B2E26] shadow-sm relative overflow-hidden border border-[#FF5F38]/20">
         <div className="absolute top-6 right-12 w-3 h-3 rounded-full bg-[#FF5F38]" />
-        <div className="absolute -bottom-3 left-16 w-8 h-8 rounded-full bg-[#FF5F38]/30" />
+        <div className="absolute -bottom-3 left-16 w-8 h-8 rounded-full bg-[#FF5F38]/25" />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div>
-            <span className="inline-block text-xs font-extrabold uppercase tracking-wider bg-white/80 text-[#FF5F38] px-3.5 py-1 rounded-full mb-2">
-              {selectedSem} Semester Internship Track
+            <span className="inline-block text-xs font-extrabold uppercase tracking-wider bg-white/85 text-[#FF5F38] px-3.5 py-1 rounded-full mb-2.5 border border-[#FF5F38]/15">
+              {selectedSem} Semester Internship
             </span>
-            <h1 className="text-2xl sm:text-3xl font-black text-[#111827]">
+            <h1 className="text-2xl sm:text-3xl font-black text-[#111827] tracking-tight">
               {selectedSem} Semester Industry Internship &amp; Evaluation
             </h1>
             <p className="text-sm sm:text-base font-medium text-[#0B2E26]/80 max-w-3xl mt-1.5 leading-relaxed">
-              Complete your company registration &amp; offer letter upload, clear both evaluation reviews (Review 1 &amp; Review 2 — 100 Marks total, same structure as projects), and submit your final internship project report.
+              Submit your company &amp; offer letter details, complete Review 1 &amp; Review 2 with your documents, and upload your final internship project report.
             </p>
           </div>
-          <div className="bg-white/75 px-5 py-3.5 rounded-2xl border border-white shrink-0">
-            <p className="text-xs font-bold text-[#FF5F38] uppercase tracking-wider">Evaluation Pattern</p>
+          <div className="bg-white/90 px-5 py-3.5 rounded-2xl border border-[#EADBD0] shrink-0 shadow-2xs self-start md:self-auto">
+            <p className="text-[11px] font-bold text-[#FF5F38] uppercase tracking-wider">Evaluation Pattern</p>
             <p className="text-lg font-black text-[#111827]">2 Reviews • 100 Marks</p>
           </div>
         </div>
       </div>
 
-      {/* 4-Step Progress Tracker (Matches StudentPortal Progress Card) */}
+      {/* 4-Step Progress Tracker */}
       <div className="bg-white border border-[#EADBD0] shadow-sm p-6 sm:p-8 rounded-3xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <div>
             <h2 className="text-lg sm:text-xl font-black text-[#111827] flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-[#FF5F38]" />
-              <span>{selectedSem} Semester Internship Progress Tracker</span>
+              <span>{selectedSem} Semester Progress Tracker</span>
             </h2>
             <p className="text-sm text-slate-600 mt-0.5">
-              Track completion across Offer Letter Upload, 2 Reviews, and Final Phase Report Submission
+              Completion status across Offer Letter, Review 1, Review 2, and Final Report
             </p>
           </div>
-          <span className="text-2xl font-black text-[#FF5F38]">
+          <span className="px-4 py-1.5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] text-xl sm:text-2xl font-black text-[#FF5F38] self-start sm:self-auto">
             {currentProgress.percent}%
           </span>
         </div>
 
-        <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden border border-[#EADBD0] mb-4">
+        <div className="w-full bg-[#FAF2EC] h-3 rounded-full overflow-hidden border border-[#EADBD0] mb-5">
           <div
             className="bg-gradient-to-r from-[#FF5F38] to-amber-500 h-full transition-all duration-500 rounded-full"
             style={{ width: `${currentProgress.percent}%` }}
           />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-center text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 text-left text-xs">
           {currentProgress.steps.map((s) => (
             <div
               key={s.id}
-              className={`p-3 rounded-2xl border transition-all ${
+              className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between gap-1.5 ${
                 s.isDone
-                  ? "bg-[#FF5F38]/10 border-[#FF5F38]/30 text-[#111827] font-bold"
-                  : "bg-[#FAF2EC] border-[#EADBD0] text-slate-400"
+                  ? "bg-emerald-50/60 border-emerald-200 text-[#111827]"
+                  : "bg-[#FAF2EC]/60 border-[#EADBD0] text-slate-500"
               }`}
             >
-              <div className="text-[10px] uppercase tracking-wider opacity-75">Step {s.id}</div>
-              <div className="text-xs font-extrabold mt-0.5 truncate">{s.title}</div>
-              <div className={`text-[11px] mt-1 ${s.isDone ? "text-emerald-700" : "text-slate-400"}`}>
-                {s.isDone ? "✓ Completed" : "⏳ Pending"}
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider opacity-75">
+                  Step 0{s.id}
+                </span>
+                {s.isDone ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                ) : (
+                  <Clock className="w-3.5 h-3.5 text-slate-400" />
+                )}
+              </div>
+              <div className="text-xs sm:text-sm font-black text-[#111827] truncate">{s.title}</div>
+              <div className={`text-[11px] font-bold ${s.isDone ? "text-emerald-700" : "text-slate-400"}`}>
+                {s.isDone ? "Completed" : "Pending"}
               </div>
             </div>
           ))}
@@ -578,173 +550,187 @@ export default function StudentInternshipsPage() {
       {/* SECTION 1: STUDENT DETAILS, COMPANY NAME & OFFER LETTER UPLOAD */}
       <form
         onSubmit={handleSaveRegistration}
-        className="bg-white border border-[#EADBD0] rounded-[24px] p-6 sm:p-8 shadow-sm space-y-6"
+        className="bg-white border border-[#EADBD0] rounded-3xl p-6 sm:p-8 shadow-sm space-y-6"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EADBD0] pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-[#FFF8F4] border border-[#FADCC7] text-[#FF5F38] flex items-center justify-center shrink-0">
-              <Building2 className="w-5 h-5" />
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-[#FFF8F4] border border-[#FADCC7] text-[#FF5F38] flex items-center justify-center shrink-0">
+              <Building2 className="w-6 h-6" />
             </div>
             <div>
-              <span className="text-[10px] font-serif font-extrabold uppercase tracking-wider text-[#FF5F38]">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
                 Step 1 • Onboarding &amp; Offer Verification
               </span>
-              <h2 className="text-lg font-black text-[#111827]">
+              <h2 className="text-lg sm:text-xl font-black text-[#111827]">
                 Student Info, Internship Company &amp; Offer Letter
               </h2>
             </div>
           </div>
 
           {currentData.offerLetter && currentData.companyName.trim() ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
               <CheckCircle2 className="w-4 h-4" /> Offer Registered
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 self-start sm:self-auto">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 self-start sm:self-auto">
               <Clock className="w-4 h-4" /> Pending Upload
             </span>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          <div>
-            <label className="block text-xs font-bold text-[#111827] mb-1.5">
-              Student Name *
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="Enter your full name"
-              value={currentData.studentName}
-              onChange={(e) =>
-                updateCurrentSem((prev) => ({ ...prev, studentName: e.target.value }))
-              }
-              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
-            />
+        {/* Subsection A: Student Details */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#FAF2EC]/55 border border-[#EADBD0] space-y-4">
+          <div className="text-xs font-black uppercase tracking-wider text-[#0B2E26]">
+            Student Details
           </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-[#111827] mb-1.5">
+                Student Name *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Enter your full name"
+                value={currentData.studentName}
+                onChange={(e) =>
+                  updateCurrentSem((prev) => ({ ...prev, studentName: e.target.value }))
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-2 focus:ring-[#FF5F38]/15 transition"
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#111827] mb-1.5">
-              Registration / USN Number
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. 24BTCE186"
-              value={currentData.registerNo}
-              onChange={(e) =>
-                updateCurrentSem((prev) => ({ ...prev, registerNo: e.target.value }))
-              }
-              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
-            />
+            <div>
+              <label className="block text-xs font-bold text-[#111827] mb-1.5">
+                Registration / USN Number
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. 24BTCE186"
+                value={currentData.registerNo}
+                onChange={(e) =>
+                  updateCurrentSem((prev) => ({ ...prev, registerNo: e.target.value }))
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-2 focus:ring-[#FF5F38]/15 transition"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#111827] mb-1.5">
+                Student Mobile Number
+              </label>
+              <input
+                type="tel"
+                placeholder="e.g. +91 98765 43210"
+                value={currentData.mobileNumber || ""}
+                onChange={(e) =>
+                  updateCurrentSem((prev) => ({ ...prev, mobileNumber: e.target.value }))
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-2 focus:ring-[#FF5F38]/15 transition"
+              />
+            </div>
           </div>
+        </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#111827] mb-1.5">
-              Student Mobile Number
-            </label>
-            <input
-              type="tel"
-              placeholder="e.g. +91 98765 43210"
-              value={currentData.mobileNumber || ""}
-              onChange={(e) =>
-                updateCurrentSem((prev) => ({ ...prev, mobileNumber: e.target.value }))
-              }
-              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
-            />
+        {/* Subsection B: Company & Internship Details */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#FAF2EC]/55 border border-[#EADBD0] space-y-4">
+          <div className="text-xs font-black uppercase tracking-wider text-[#0B2E26]">
+            Company &amp; Duration Details
           </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-[#111827] mb-1.5">
+                Internship Company Name *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Infosys, Bosch, Microsoft..."
+                value={currentData.companyName}
+                onChange={(e) =>
+                  updateCurrentSem((prev) => ({ ...prev, companyName: e.target.value }))
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-2 focus:ring-[#FF5F38]/15 transition"
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#111827] mb-1.5">
-              Internship Company Name *
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Infosys, Bosch, Microsoft..."
-              value={currentData.companyName}
-              onChange={(e) =>
-                updateCurrentSem((prev) => ({ ...prev, companyName: e.target.value }))
-              }
-              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
-            />
-          </div>
+            <div>
+              <label className="block text-xs font-bold text-[#111827] mb-1.5">
+                Role / Domain
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Software Engineer Intern"
+                value={currentData.roleTitle}
+                onChange={(e) =>
+                  updateCurrentSem((prev) => ({ ...prev, roleTitle: e.target.value }))
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-2 focus:ring-[#FF5F38]/15 transition"
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#111827] mb-1.5">
-              Role / Domain
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Software Engineer Intern"
-              value={currentData.roleTitle}
-              onChange={(e) =>
-                updateCurrentSem((prev) => ({ ...prev, roleTitle: e.target.value }))
-              }
-              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
-            />
-          </div>
+            <div>
+              <label className="block text-xs font-bold text-[#111827] mb-1.5">
+                Internship Mode
+              </label>
+              <select
+                value={currentData.workMode}
+                onChange={(e) =>
+                  updateCurrentSem((prev) => ({
+                    ...prev,
+                    workMode: e.target.value as "Onsite" | "Hybrid" | "Remote",
+                  }))
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-2 focus:ring-[#FF5F38]/15 transition cursor-pointer"
+              >
+                <option value="Onsite">Onsite</option>
+                <option value="Hybrid">Hybrid</option>
+                <option value="Remote">Remote</option>
+              </select>
+            </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#111827] mb-1.5">
-              Internship Mode
-            </label>
-            <select
-              value={currentData.workMode}
-              onChange={(e) =>
-                updateCurrentSem((prev) => ({
-                  ...prev,
-                  workMode: e.target.value as "Onsite" | "Hybrid" | "Remote",
-                }))
-              }
-              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
-            >
-              <option value="Onsite">Onsite</option>
-              <option value="Hybrid">Hybrid</option>
-              <option value="Remote">Remote</option>
-            </select>
-          </div>
+            <div>
+              <label className="block text-xs font-bold text-[#111827] mb-1.5">
+                Industry Mentor / Supervisor
+              </label>
+              <input
+                type="text"
+                placeholder="Supervisor name (optional)"
+                value={currentData.industryMentor}
+                onChange={(e) =>
+                  updateCurrentSem((prev) => ({ ...prev, industryMentor: e.target.value }))
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-2 focus:ring-[#FF5F38]/15 transition"
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#111827] mb-1.5">
-              Industry Mentor / Supervisor
-            </label>
-            <input
-              type="text"
-              placeholder="Supervisor name (optional)"
-              value={currentData.industryMentor}
-              onChange={(e) =>
-                updateCurrentSem((prev) => ({ ...prev, industryMentor: e.target.value }))
-              }
-              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
-            />
-          </div>
+            <div>
+              <label className="block text-xs font-bold text-[#111827] mb-1.5">
+                Start Date
+              </label>
+              <input
+                type="date"
+                value={currentData.startDate}
+                onChange={(e) =>
+                  updateCurrentSem((prev) => ({ ...prev, startDate: e.target.value }))
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-2 focus:ring-[#FF5F38]/15 transition"
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#111827] mb-1.5">
-              Start Date
-            </label>
-            <input
-              type="date"
-              value={currentData.startDate}
-              onChange={(e) =>
-                updateCurrentSem((prev) => ({ ...prev, startDate: e.target.value }))
-              }
-              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-[#111827] mb-1.5">
-              End Date
-            </label>
-            <input
-              type="date"
-              value={currentData.endDate}
-              onChange={(e) =>
-                updateCurrentSem((prev) => ({ ...prev, endDate: e.target.value }))
-              }
-              className="w-full px-4 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
-            />
+            <div>
+              <label className="block text-xs font-bold text-[#111827] mb-1.5">
+                End Date
+              </label>
+              <input
+                type="date"
+                value={currentData.endDate}
+                onChange={(e) =>
+                  updateCurrentSem((prev) => ({ ...prev, endDate: e.target.value }))
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#EADBD0] text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-2 focus:ring-[#FF5F38]/15 transition"
+              />
+            </div>
           </div>
         </div>
 
@@ -859,20 +845,23 @@ export default function StudentInternshipsPage() {
             const isR1 = phase.key === "review1";
             const isCompleted = isR1 ? currentData.review1Completed : currentData.review2Completed;
             const completedAt = isR1 ? currentData.review1CompletedAt : currentData.review2CompletedAt;
+            const awardedTotal = isR1 ? currentData.review1Total : currentData.review2Total;
+            const reviewerRemarks = isR1 ? currentData.review1MentorRemarks : currentData.review2MentorRemarks;
+            const evaluatedBy = isR1 ? currentData.review1EvaluatedBy : currentData.review2EvaluatedBy;
 
             return (
               <div
                 key={phase.key}
-                className="bg-white rounded-[24px] border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 flex flex-col"
+                className="bg-white rounded-3xl border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 flex flex-col"
               >
                 <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-base font-black text-[#111827]">{phase.title}</h3>
+                    <h3 className="text-lg font-black text-[#111827]">{phase.title}</h3>
                     <p className="text-xs font-medium text-slate-500 mt-0.5">{phase.subtitle}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">
-                      {phase.badge}
+                      {awardedTotal !== null && awardedTotal !== undefined ? `${awardedTotal} / 50 M` : phase.badge}
                     </span>
                     {isCompleted && (
                       <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-bold text-[11px] rounded-full">
@@ -882,27 +871,36 @@ export default function StudentInternshipsPage() {
                   </div>
                 </div>
 
-                <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
+                <div className="p-6 space-y-5 flex-1 flex flex-col justify-between">
                   <div className="space-y-3">
                     {phase.items.map((item) => {
                       const Icon = item.icon;
                       return (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between p-3.5 rounded-[16px] bg-white border border-[#EADBD0] shadow-2xs"
+                          className="flex items-center justify-between p-3.5 rounded-2xl bg-[#FAF2EC]/45 border border-[#EADBD0] shadow-2xs"
                         >
-                          <div className="flex items-center gap-3.5">
-                            <div className="w-10 h-10 rounded-xl bg-[#FFF8F4] flex items-center justify-center text-[#FF5F38] border border-[#FADCC7]/50 shrink-0">
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-[#FF5F38] border border-[#EADBD0] shrink-0">
                               <Icon className="w-5 h-5" />
                             </div>
                             <span className="text-sm font-bold text-[#111827]">{item.title}</span>
                           </div>
-                          <div className="px-3 py-1 bg-[#FFF8F4] border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
+                          <div className="px-3 py-1 bg-white border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
                             {item.marks} M
                           </div>
                         </div>
                       );
                     })}
+
+                    {reviewerRemarks && (
+                      <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900">
+                        <div className="font-extrabold mb-0.5">
+                          Reviewer Feedback{evaluatedBy ? ` (${evaluatedBy})` : ""}:
+                        </div>
+                        <div>{reviewerRemarks}</div>
+                      </div>
+                    )}
 
                     {/* Submit Documents Section */}
                     <div className="pt-2 space-y-2.5">
@@ -1124,6 +1122,13 @@ export default function StudentInternshipsPage() {
                 </div>
                 {bothReviewsDone && (
                   <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenUploadedFile(currentData.finalReportFile)}
+                      className="px-3.5 py-2 bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-xs font-bold rounded-xl cursor-pointer transition"
+                    >
+                      Open Report
+                    </button>
                     <label className="px-3.5 py-2 bg-white hover:bg-[#FAF2EC] text-[#111827] text-xs font-bold rounded-xl border border-[#EADBD0] cursor-pointer transition">
                       Replace Report
                       <input

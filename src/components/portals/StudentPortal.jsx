@@ -1109,8 +1109,8 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                         1 & 2
                       </div>
                       <div>
-                        <h3 className="text-sm font-bold text-[#111827]">Step 1 & 2: Create Team & Add Team Members 🤝</h3>
-                        <p className="text-xs text-slate-500">Team leader initiates team and sends email invitations</p>
+                        <h3 className="text-base sm:text-lg font-bold text-[#111827]">Step 1 & 2: Create Team & Add Team Members 🤝</h3>
+                        <p className="text-sm text-slate-500">Team leader initiates team and sends email invitations</p>
                       </div>
                     </div>
                     {userTeam && (
@@ -1270,24 +1270,24 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                       </div>
                     ) : (
                       <div className="space-y-4">
-                        <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-4">
+                        <div className="p-4 sm:p-5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-4">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
-                              <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Project Team</div>
+                              <div className="text-sm text-slate-500 font-semibold uppercase tracking-wider">Project Team</div>
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-lg font-black text-[#111827] font-serif">{displayTeamId(userTeam)}</span>
+                                <span className="text-xl sm:text-2xl font-black text-[#111827] font-serif">{displayTeamId(userTeam)}</span>
                                 {userTeam.mentorStatus !== 'Accepted' && (
-                                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
                                     Mentor 3-letter code added after mentor assignment
                                   </span>
                                 )}
                               </div>
-                              <div className="text-xs text-slate-500">Leader: {userTeam.leaderEmail}</div>
+                              <div className="text-sm text-slate-500">Leader: {userTeam.leaderEmail}</div>
                             </div>
                             {userTeam.joinCode && (
-                              <div className="flex items-center gap-2 bg-white border border-[#EADBD0] px-3 py-2 rounded-xl shadow-xs">
+                              <div className="flex items-center gap-2 bg-white border border-[#EADBD0] px-3.5 py-2 rounded-xl shadow-xs">
                                 <KeyRound className="w-4 h-4 text-[#FF5F38]" />
-                                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Code:</span>
+                                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Code:</span>
                                 <span className="text-sm font-black tracking-widest text-[#0B2E26] font-mono">{userTeam.joinCode}</span>
                               </div>
                             )}
@@ -1295,19 +1295,19 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
 
                           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
                             {/* Option 1: Send Invite via Email */}
-                            <div className="p-3.5 rounded-xl bg-white border border-[#EADBD0] space-y-2">
-                              <div className="flex items-center gap-1.5 text-xs font-bold text-[#111827]">
-                                <Mail className="w-3.5 h-3.5 text-[#FF5F38]" />
+                            <div className="p-4 rounded-xl bg-white border border-[#EADBD0] space-y-2.5">
+                              <div className="flex items-center gap-1.5 text-sm font-bold text-[#111827]">
+                                <Mail className="w-4 h-4 text-[#FF5F38]" />
                                 Option 1: Send Invite via Email
                               </div>
-                              <p className="text-[11px] text-slate-500">
+                              <p className="text-xs text-slate-500">
                                 Sends an in-app notification & email invitation to your teammate&apos;s university email.
                               </p>
-                              <form onSubmit={handleInviteSubmit} className="flex items-center gap-2">
+                              <form onSubmit={handleInviteSubmit} className="flex items-center gap-2.5">
                                 <input
                                   type="email"
                                   placeholder="teammate@university.edu"
-                                  className="flex-1 min-w-0 px-3 py-2 bg-[#FAF2EC]/60 border border-[#EADBD0] rounded-xl text-xs text-[#111827] focus:outline-none focus:border-[#FF5F38] placeholder-slate-400"
+                                  className="flex-1 min-w-0 px-4 py-2.5 bg-[#FAF2EC]/60 border border-[#EADBD0] rounded-xl text-sm text-[#111827] focus:outline-none focus:border-[#FF5F38] placeholder-slate-400"
                                   value={inviteEmail}
                                   onChange={(e) => setInviteEmail(e.target.value)}
                                   required
@@ -1315,31 +1315,31 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                                 <button
                                   type="submit"
                                   disabled={isInviting}
-                                  className="px-4 py-2 bg-[#0B2E26] hover:bg-[#071f1a] disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5"
+                                  className="px-5 py-2.5 bg-[#0B2E26] hover:bg-[#071f1a] disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5"
                                 >
-                                  <Send className="w-3.5 h-3.5" /> {isInviting ? 'Sending...' : 'Send Invite'}
+                                  <Send className="w-4 h-4" /> {isInviting ? 'Sending...' : 'Send Invite'}
                                 </button>
                               </form>
                             </div>
 
                             {/* Option 2: Share Unique Team Join Code */}
-                            <div className="p-3.5 rounded-xl bg-white border border-[#EADBD0] space-y-2">
-                              <div className="flex items-center gap-1.5 text-xs font-bold text-[#111827]">
-                                <KeyRound className="w-3.5 h-3.5 text-[#0B2E26]" />
+                            <div className="p-4 rounded-xl bg-white border border-[#EADBD0] space-y-2.5">
+                              <div className="flex items-center gap-1.5 text-sm font-bold text-[#111827]">
+                                <KeyRound className="w-4 h-4 text-[#0B2E26]" />
                                 Option 2: Share Unique Team Code
                               </div>
-                              <p className="text-[11px] text-slate-500">
+                              <p className="text-xs text-slate-500">
                                 Share this code directly with teammates — they can enter it in their Student Portal to join instantly.
                               </p>
                               <div className="flex flex-wrap items-center gap-2">
-                                <div className="flex-1 min-w-[130px] px-3 py-2 rounded-xl bg-[#F4FBF8] border border-emerald-200 font-mono text-sm font-black tracking-widest text-[#0B2E26] text-center">
+                                <div className="flex-1 min-w-[130px] px-3 py-2.5 rounded-xl bg-[#F4FBF8] border border-emerald-200 font-mono text-sm font-black tracking-widest text-[#0B2E26] text-center">
                                   {userTeam.joinCode || 'NO-CODE'}
                                 </div>
                                 <button
                                   type="button"
                                   onClick={handleCopyJoinCode}
                                   disabled={!userTeam.joinCode}
-                                  className="px-3 py-2 bg-[#FF5F38] hover:bg-[#E54D26] disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                                  className="px-3.5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] disabled:opacity-50 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
                                 >
                                   {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                                   {copiedCode ? 'Copied!' : 'Copy Code'}
@@ -1348,7 +1348,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                                   type="button"
                                   onClick={handleRegenerateJoinCode}
                                   disabled={isGeneratingCode}
-                                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-[#111827] font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                                  className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-[#111827] font-bold text-xs sm:text-sm rounded-xl transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
                                   title="Generate a fresh unique join code"
                                 >
                                   <RefreshCw className={`w-3.5 h-3.5 ${isGeneratingCode ? 'animate-spin' : ''}`} />
@@ -1360,45 +1360,45 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                         </div>
 
                         <div className="overflow-x-auto">
-                          <table className="w-full text-left text-xs border-collapse">
+                          <table className="w-full text-left text-sm border-collapse">
                             <thead>
                               <tr className="border-b border-[#EADBD0] text-slate-500">
-                                <th className="py-2 px-3">Student Name</th>
-                                <th className="py-2 px-3">Email Address</th>
-                                <th className="py-2 px-3">Mobile Number</th>
-                                <th className="py-2 px-3">Register No</th>
-                                <th className="py-2 px-3">Role</th>
-                                <th className="py-2 px-3">Invitation Status</th>
+                                <th className="py-2.5 px-3">Student Name</th>
+                                <th className="py-2.5 px-3">Email Address</th>
+                                <th className="py-2.5 px-3">Mobile Number</th>
+                                <th className="py-2.5 px-3">Register No</th>
+                                <th className="py-2.5 px-3">Role</th>
+                                <th className="py-2.5 px-3">Invitation Status</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                               {userTeam.members.map((m, idx) => (
                                 <tr key={idx}>
-                                  <td className="py-2.5 px-3 font-bold text-[#111827]">{m.name}</td>
-                                  <td className="py-2.5 px-3 text-slate-600">{m.email}</td>
-                                  <td className="py-2.5 px-3 font-serif text-slate-700 font-semibold">
+                                  <td className="py-3 px-3 font-bold text-[#111827]">{m.name}</td>
+                                  <td className="py-3 px-3 text-slate-600">{m.email}</td>
+                                  <td className="py-3 px-3 font-serif text-slate-700 font-semibold">
                                     <div className="flex items-center gap-1.5">
-                                      <Phone className="w-3 h-3 text-[#FF5F38]" />
+                                      <Phone className="w-3.5 h-3.5 text-[#FF5F38]" />
                                       <span>{m.phoneNumber || m.phone || "+91 97410 65839"}</span>
                                     </div>
                                   </td>
-                                  <td className="py-2.5 px-3 font-serif text-slate-500">{m.regNo || m.rollNumber || "—"}</td>
-                                  <td className="py-2.5 px-3 font-semibold text-[#FF5F38]">{m.role}</td>
-                                  <td className="py-2.5 px-3">
-                                    <span className="badge badge-success font-serif">Accepted ✅</span>
+                                  <td className="py-3 px-3 font-serif text-slate-500">{m.regNo || m.rollNumber || "—"}</td>
+                                  <td className="py-3 px-3 font-semibold text-[#FF5F38]">{m.role}</td>
+                                  <td className="py-3 px-3">
+                                    <span className="badge badge-success font-serif text-sm">Accepted ✅</span>
                                   </td>
                                 </tr>
                               ))}
 
                         {userTeam.invitations?.map((inv, idx) => (
                           <tr key={idx} className="bg-amber-50/50">
-                            <td className="py-2.5 px-3 text-slate-500">{inv.receiverName || 'Invited Member'}</td>
-                            <td className="py-2.5 px-3 text-amber-800 font-serif">{inv.email || inv.receiverEmail}</td>
-                            <td className="py-2.5 px-3 text-slate-400">—</td>
-                            <td className="py-2.5 px-3 text-slate-400">{inv.receiverRoll || 'Pending'}</td>
-                            <td className="py-2.5 px-3 text-slate-500">Member</td>
-                            <td className="py-2.5 px-3 flex items-center gap-2">
-                              <span className="badge badge-warning">Pending Invite ⏳</span>
+                            <td className="py-3 px-3 text-slate-500">{inv.receiverName || 'Invited Member'}</td>
+                            <td className="py-3 px-3 text-amber-800 font-serif">{inv.email || inv.receiverEmail}</td>
+                            <td className="py-3 px-3 text-slate-400">—</td>
+                            <td className="py-3 px-3 text-slate-400">{inv.receiverRoll || 'Pending'}</td>
+                            <td className="py-3 px-3 text-slate-500">Member</td>
+                            <td className="py-3 px-3 flex items-center gap-2">
+                              <span className="badge badge-warning text-sm">Pending Invite ⏳</span>
                               <button
                                 type="button"
                                 onClick={() => respondToInvitation(userTeam.id, inv.email || inv.receiverEmail, 'Accepted')}
@@ -1430,36 +1430,36 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       {/* STEP 3 */}
       {(activeSection === 'all' || activeSection === 'mentor') && (
         <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
-          <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
+          <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3.5">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">
+              <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">
                 3
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#111827]">Step 3: Select Faculty Mentor 👨‍🏫</h3>
-                <p className="text-xs text-slate-500">Enter the name or email of your desired faculty mentor — once assigned, your Team ID updates with their 3-letter code</p>
+                <h3 className="text-base sm:text-lg font-bold text-[#111827]">Step 3: Select Faculty Mentor 👨‍🏫</h3>
+                <p className="text-sm text-slate-500">Enter the name or email of your desired faculty mentor — once assigned, your Team ID updates with their 3-letter code</p>
               </div>
             </div>
 
             {userTeam?.mentorStatus === 'Accepted' ? (
-              <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
-                <Check className="w-3.5 h-3.5" /> Mentor Accepted
+              <span className="bg-emerald-100 text-emerald-800 text-sm font-bold px-3.5 py-1.5 rounded-full flex items-center gap-1.5">
+                <Check className="w-4 h-4" /> Mentor Accepted
               </span>
             ) : userTeam?.mentorStatus === 'Pending' ? (
-              <span className="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" /> Request Pending
+              <span className="bg-amber-100 text-amber-800 text-sm font-bold px-3.5 py-1.5 rounded-full flex items-center gap-1.5">
+                <Clock className="w-4 h-4" /> Request Pending
               </span>
             ) : null}
           </div>
 
           {userTeam?.mentorName && (
-            <div className="p-3 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0] text-xs flex items-center justify-between">
+            <div className="p-3.5 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0] text-sm flex items-center justify-between">
               <div>
                 <span className="font-bold text-slate-700">Selected Mentor:</span>{" "}
                 <span className="font-bold text-[#111827]">{userTeam.mentorName}</span>
                 {userTeam.mentorEmail && <span className="text-slate-500 ml-1 font-serif">({userTeam.mentorEmail})</span>}
               </div>
-              <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-md ${userTeam.mentorStatus === 'Accepted' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+              <span className={`text-xs font-bold px-3 py-1 rounded-md ${userTeam.mentorStatus === 'Accepted' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
                 }`}>
                 {userTeam.mentorStatus || 'Pending'}
               </span>
@@ -1472,7 +1472,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
               placeholder="e.g. amanrjain@gcu.edu.in or Dr. Sarah Jenkins"
               value={mentorInputText}
               onChange={(e) => setMentorInputText(e.target.value)}
-              className="flex-1 px-4 py-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
+              className="flex-1 px-4 py-3.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-base focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
             />
             <button
               type="button"
@@ -1494,14 +1494,14 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                 setMentorRequestStatus(`Supervision request successfully sent to ${val}!`);
                 setTimeout(() => setMentorRequestStatus(''), 5000);
               }}
-              className="px-6 py-3 bg-[#0B2E26] hover:bg-[#0B2E26]/90 text-white font-bold text-sm rounded-xl transition-colors whitespace-nowrap cursor-pointer shadow-sm"
+              className="px-6 py-3.5 bg-[#0B2E26] hover:bg-[#0B2E26]/90 text-white font-bold text-base rounded-xl transition-colors whitespace-nowrap cursor-pointer shadow-sm"
             >
               Send Request
             </button>
           </div>
 
           {mentorRequestStatus && (
-            <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl animate-in fade-in">
+            <p className="text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-3 rounded-xl animate-in fade-in">
               ✓ {mentorRequestStatus}
             </p>
           )}
@@ -1511,13 +1511,13 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       {/* STEP 4 & 5 */}
       {(activeSection === 'all' || activeSection === 'domain') && (
         <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
-          <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
+          <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3.5">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-xs">
+              <div className="w-9 h-9 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-sm">
                 4
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#111827]">Step 4: Domain Selection 💡</h3>
+                <h3 className="text-base sm:text-lg font-bold text-[#111827]">Step 4: Domain Selection 💡</h3>
               </div>
             </div>
           </div>
@@ -1525,9 +1525,9 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
           <form onSubmit={handleDomainTopicSubmit} className="space-y-5 pt-2">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="text-[13px] font-bold text-[#111827] mb-2 block tracking-tight">Project Domain</label>
+                <label className="text-sm sm:text-base font-bold text-[#111827] mb-2 block tracking-tight">Project Domain</label>
                 <select
-                  className="w-full px-4 py-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all cursor-pointer"
+                  className="w-full px-4 py-3.5 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-base font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all cursor-pointer"
                   value={domain}
                   onChange={(e) => setDomain(e.target.value)}
                 >
@@ -1544,7 +1544,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                   <input
                     type="text"
                     placeholder="Type your custom domain..."
-                    className="w-full px-4 py-3 mt-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all"
+                    className="w-full px-4 py-3.5 mt-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-base font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all"
                     value={customDomain}
                     onChange={(e) => setCustomDomain(e.target.value)}
                     required
@@ -1553,10 +1553,10 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
               </div>
 
               <div>
-                <label className="text-[13px] font-bold text-[#111827] mb-2 block tracking-tight">Proposed Project Title</label>
+                <label className="text-sm sm:text-base font-bold text-[#111827] mb-2 block tracking-tight">Proposed Project Title</label>
                 <input
                   type="text"
-                  className="w-full px-4 py-3 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-[14px] font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all placeholder-slate-400"
+                  className="w-full px-4 py-3.5 bg-[#FCFAF8] border border-[#FADCC7] rounded-2xl text-base font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-4 focus:ring-[#FF5F38]/10 shadow-sm hover:border-[#FADCC7] transition-all placeholder-slate-400"
                   placeholder="e.g. Intelligent Auto-Scaler"
                   value={projectTitle}
                   onChange={(e) => setProjectTitle(e.target.value)}
@@ -1582,14 +1582,14 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       {/* STEP 6 */}
       {(activeSection === 'all' || activeSection === 'papers') && (
         <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
-          <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
+          <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3.5">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+              <div className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">
                 5
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#111827]">Step 5: Research Paper Literature Survey 📚</h3>
-                <p className="text-xs text-slate-500">Upload all the five research papers</p>
+                <h3 className="text-base sm:text-lg font-bold text-[#111827]">Step 5: Research Paper Literature Survey 📚</h3>
+                <p className="text-sm text-slate-500">Upload all the five research papers</p>
               </div>
             </div>
 
