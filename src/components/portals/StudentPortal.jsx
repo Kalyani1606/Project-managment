@@ -1460,7 +1460,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                             <div>
                               <div className="text-sm text-slate-500 font-semibold uppercase tracking-wider">Project Team</div>
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-xl sm:text-2xl font-black text-[#111827] font-serif">{displayTeamId(userTeam)}</span>
+                                <span className="text-lg sm:text-xl font-black text-[#111827] font-serif">{displayTeamId(userTeam)}</span>
                                 {userTeam.mentorStatus !== 'Accepted' && (
                                   <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
                                     Mentor 3-letter code added after mentor assignment
