@@ -87,12 +87,11 @@ const REVIEW_PHASES: {
   {
     key: "review1",
     title: "Review 1 (CIA)",
-    badge: "50 Marks",
-    subtitle: "Offer Verification, Onboarding & Initial Progress",
+    badge: "125 Marks",
+    subtitle: "Interim Report & Industry Assessment",
     items: [
-      { id: 1, title: "Offer Letter & Problem Scope Verification", marks: 15, icon: FileCheck2 },
-      { id: 2, title: "Company Onboarding & System Study", marks: 15, icon: Building2 },
-      { id: 3, title: "Weekly Log & Review 1 Presentation", marks: 20, icon: Presentation },
+      { id: 1, title: "Interim Report", marks: 50, icon: FileCheck2 },
+      { id: 2, title: "Industry Assessment", marks: 75, icon: Building2 },
     ],
     documents: [
       { fieldKey: "review1InterimReportFile", label: "Interim Report", accept: ".pdf,.doc,.docx", hint: "PDF / DOCX" },
@@ -102,12 +101,11 @@ const REVIEW_PHASES: {
   {
     key: "review2",
     title: "Review 2 (ESE)",
-    badge: "50 Marks",
-    subtitle: "Implementation Demo, Industry Feedback & Viva",
+    badge: "125 Marks",
+    subtitle: "Internship Final Report & Viva Voce",
     items: [
-      { id: 1, title: "Technical Implementation & Deliverables", marks: 20, icon: Target },
-      { id: 2, title: "Industry Mentor Feedback & Performance", marks: 15, icon: User },
-      { id: 3, title: "Final Viva Presentation & Demo", marks: 15, icon: BarChart },
+      { id: 1, title: "Internship Final Report", marks: 75, icon: FileText },
+      { id: 2, title: "Viva Voce", marks: 50, icon: Presentation },
     ],
     documents: [
       {
@@ -832,7 +830,7 @@ export default function StudentInternshipsPage() {
               {selectedSem} Semester Reviews (2 Reviews — Same Structure as Projects)
             </h2>
             <p className="text-sm text-slate-600 mt-0.5">
-              Similar to Capstone Projects, every internship semester consists of <strong>Review 1 (50 Marks)</strong> and <strong>Review 2 (50 Marks)</strong> prior to the Final Phase report submission.
+              Similar to Capstone Projects, every internship semester consists of <strong>Review 1 (125 Marks)</strong> and <strong>Review 2 (125 Marks)</strong> prior to the Final Phase report submission.
             </p>
           </div>
           <span className="px-4 py-2 rounded-full bg-[#FAF2EC] border border-[#EADBD0] text-sm font-bold text-[#111827] shrink-0 self-start sm:self-auto">
@@ -861,7 +859,7 @@ export default function StudentInternshipsPage() {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">
-                      {awardedTotal !== null && awardedTotal !== undefined ? `${awardedTotal} / 50 M` : phase.badge}
+                      {awardedTotal !== null && awardedTotal !== undefined ? `${awardedTotal} / 125 M` : phase.badge}
                     </span>
                     {isCompleted && (
                       <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-bold text-[11px] rounded-full">
