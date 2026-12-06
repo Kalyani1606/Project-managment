@@ -22,16 +22,16 @@ export async function GET(request: Request) {
         ...(query
           ? {
               OR: [
-                { name: { contains: query } },
-                { email: { contains: query } },
+                { name: { contains: query, mode: "insensitive" } },
+                { email: { contains: query, mode: "insensitive" } },
                 {
                   studentProfile: {
-                    rollNumber: { contains: query },
+                    rollNumber: { contains: query, mode: "insensitive" },
                   },
                 },
                 {
                   studentProfile: {
-                    skills: { contains: query },
+                    skills: { contains: query, mode: "insensitive" },
                   },
                 },
               ],

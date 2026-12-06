@@ -41,8 +41,8 @@ export async function POST(req: Request) {
         OR: [
           ...(mentorId ? [{ id: mentorId }] : []),
           ...(mentorEmail ? [{ email: mentorEmail }] : []),
-          ...(mentorName ? [{ name: { contains: mentorName } }] : []),
-          ...(cleanMentorName ? [{ name: { contains: cleanMentorName } }] : []),
+          ...(mentorName ? [{ name: { contains: mentorName, mode: "insensitive" as const } }] : []),
+          ...(cleanMentorName ? [{ name: { contains: cleanMentorName, mode: "insensitive" as const } }] : []),
         ],
       },
       include: { teacherProfile: true },
@@ -87,8 +87,8 @@ export async function POST(req: Request) {
       where: {
         OR: [
           ...(teamId ? [{ id: teamId }] : []),
-          ...(teamName ? [{ teamName: { contains: teamName } }] : []),
-          ...(projectTitle ? [{ projects: { some: { projectTitle: { contains: projectTitle } } } }] : []),
+          ...(teamName ? [{ teamName: { contains: teamName, mode: "insensitive" as const } }] : []),
+          ...(projectTitle ? [{ projects: { some: { projectTitle: { contains: projectTitle, mode: "insensitive" as const } } } }] : []),
         ],
       },
       include: {
@@ -107,7 +107,7 @@ export async function POST(req: Request) {
       if (numMatch) {
         team = await prisma.team.findFirst({
           where: {
-            teamName: { contains: numMatch[0] },
+            teamName: { contains: numMatch[0], mode: "insensitive" as const },
           },
           include: {
             members: true,

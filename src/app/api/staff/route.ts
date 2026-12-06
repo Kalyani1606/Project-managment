@@ -13,15 +13,15 @@ export async function GET(request: Request) {
         ...(query
           ? {
               OR: [
-                { name: { contains: query } },
+                { name: { contains: query, mode: "insensitive" } },
                 {
                   teacherProfile: {
-                    department: { contains: query },
+                    department: { contains: query, mode: "insensitive" },
                   },
                 },
                 {
                   teacherProfile: {
-                    areasOfExpertise: { contains: query },
+                    areasOfExpertise: { contains: query, mode: "insensitive" },
                   },
                 },
               ],

@@ -38,5 +38,10 @@ next-env.d.ts
 prisma/*.db
 prisma/*.db-journal
 
+# local database backups
+backups/
+*.dump
+*.sql.bak
+
 # scratch
 scratch/
