@@ -171,14 +171,22 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   };
 
   const [activeTab, setActiveTab] = useState(initialTab || 'dashboard');
+  const [highlightedRequestId, setHighlightedRequestId] = useState(null);
+  const [mentorDeepLinkDecision, setMentorDeepLinkDecision] = useState(null);
 
-  // Check URL parameters for active tab
+  // Check URL parameters for active tab / invitation deep link
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const tab = params.get("tab");
+      const reqId = params.get("requestId");
+      const decision = params.get("decision");
       if (tab) {
-        setActiveTab(tab);
+        setActiveTab(tab === "requests" ? "dashboard" : tab);
+      }
+      if (reqId) {
+        setHighlightedRequestId(reqId);
+        setMentorDeepLinkDecision(decision || null);
       }
     }
   }, []);
@@ -200,6 +208,9 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   const [internshipStudentSearch, setInternshipStudentSearch] = useState('');
   const [internshipSyncTick, setInternshipSyncTick] = useState(0);
   const [apiMentorTeams, setApiMentorTeams] = useState([]);
+  const [apiPendingRequests, setApiPendingRequests] = useState([]);
+  const [mentorActionStatus, setMentorActionStatus] = useState(null);
+  const [respondingRequestId, setRespondingRequestId] = useState(null);
   const [previewingInternshipDoc, setPreviewingInternshipDoc] = useState(null);
 
   const openInternshipDocument = (fileMeta, docLabel, semData, studentName) => {
@@ -240,20 +251,41 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
     };
   }, [previewingInternshipDoc]);
 
-  useEffect(() => {
-    let active = true;
-    fetch('/api/mentor/teams')
-      .then(res => (res.ok ? res.json() : null))
-      .then(payload => {
-        if (active && payload && Array.isArray(payload.assignedTeams)) {
-          setApiMentorTeams(payload.assignedTeams);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
+  const fetchMentorApiTeams = React.useCallback(async () => {
+    try {
+      const res = await fetch('/api/mentor/teams', { cache: 'no-store' });
+      if (!res.ok) return;
+      const payload = await res.json();
+      if (payload && Array.isArray(payload.assignedTeams)) {
+        setApiMentorTeams(payload.assignedTeams);
+      }
+      if (payload && Array.isArray(payload.pendingRequests)) {
+        setApiPendingRequests(payload.pendingRequests);
+      }
+    } catch {
+      // keep existing fallback
+    }
   }, []);
+
+  useEffect(() => {
+    fetchMentorApiTeams();
+    const interval = setInterval(fetchMentorApiTeams, 10000);
+    const onFocusOrVis = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      fetchMentorApiTeams();
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', onFocusOrVis);
+      document.addEventListener('visibilitychange', onFocusOrVis);
+    }
+    return () => {
+      clearInterval(interval);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('focus', onFocusOrVis);
+        document.removeEventListener('visibilitychange', onFocusOrVis);
+      }
+    };
+  }, [fetchMentorApiTeams, user?.id, user?.email]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -309,9 +341,136 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   const [stageFilter, setStageFilter] = useState('All');
   const [semesterFilter, setSemesterFilter] = useState('ALL');
 
-  // Selected Team Object & Pending Student Requests
-  const assignedTeams = data.teams.filter(t => t.mentorStatus === 'Accepted' || t.mentorId === 'MENTOR-01');
-  const pendingRequests = data.teams.filter(t => t.mentorStatus === 'Pending' || t.status === 'Pending Approval');
+  // Normalize API guide request records into MentorPortal team cards
+  const mapApiGuideTeam = (item, statusLabel) => {
+    const teamObj = item?.team || {};
+    return {
+      id: teamObj.id,
+      dbId: teamObj.id,
+      requestId: item.requestId,
+      projectId: item.projectId,
+      name: teamObj.teamName || teamObj.id,
+      teamName: teamObj.teamName || teamObj.id,
+      assignedTeamId: item.assignedTeamId,
+      sequenceNumber: item.sequenceNumber,
+      projectTitle: item.projectTitle || 'Academic Project Supervision',
+      problemStatement: item.problemStatement || '',
+      shortDescription: item.description || '',
+      domain: item.domain || 'General Engineering',
+      currentSemester: `${item.semester || 6}th Semester`,
+      leaderEmail: teamObj.creatorEmail || '',
+      creatorName: teamObj.creatorName || '',
+      mentorName: profile.fullName,
+      mentorEmail: profile.email,
+      mentorStatus: statusLabel,
+      status: statusLabel === 'Accepted' ? 'Approved' : 'Pending Approval',
+      members: teamObj.members || [],
+      progress: 30,
+      currentStage: 'Planning & Architecture',
+      researchPapers: [],
+      isApi: true,
+    };
+  };
+
+  const apiAssignedMapped = apiMentorTeams.map((item) => mapApiGuideTeam(item, 'Accepted'));
+  const apiPendingMapped = apiPendingRequests.map((item) => mapApiGuideTeam(item, 'Pending'));
+
+  const matchesCurrentMentor = (t) => {
+    const mEmail = (t.mentorEmail || '').trim().toLowerCase();
+    const mName = (t.mentorName || '').trim().toLowerCase();
+    const pEmail = (profile.email || '').trim().toLowerCase();
+    const pName = (profile.fullName || '').trim().toLowerCase();
+    if (mEmail && pEmail && mEmail === pEmail) return true;
+    if (mName && pName && mName === pName) return true;
+    if (!user?.id && t.mentorId === 'MENTOR-01') return true;
+    return false;
+  };
+
+  const apiAssignedKeys = new Set(
+    apiAssignedMapped.flatMap((t) => [t.id, (t.teamName || '').toLowerCase()].filter(Boolean))
+  );
+  const apiPendingKeys = new Set(
+    apiPendingMapped.flatMap((t) => [t.id, (t.teamName || '').toLowerCase()].filter(Boolean))
+  );
+
+  // Selected Team Object & Pending Student Requests (PostgreSQL live + AppContext fallback)
+  const assignedTeams = [
+    ...apiAssignedMapped,
+    ...data.teams.filter(
+      (t) =>
+        (t.mentorStatus === 'Accepted' || (!user?.id && t.mentorId === 'MENTOR-01')) &&
+        matchesCurrentMentor(t) &&
+        !apiAssignedKeys.has(t.id) &&
+        !apiAssignedKeys.has((t.name || t.teamName || '').toLowerCase())
+    ),
+  ];
+
+  const pendingRequests = [
+    ...apiPendingMapped,
+    ...data.teams.filter(
+      (t) =>
+        t.mentorStatus === 'Pending' &&
+        (matchesCurrentMentor(t) || (!user?.id && t.status === 'Pending Approval')) &&
+        !apiPendingKeys.has(t.id) &&
+        !apiPendingKeys.has((t.name || t.teamName || '').toLowerCase()) &&
+        !apiAssignedKeys.has(t.id)
+    ),
+  ];
+
+  const handleRespondMentorRequest = async (team, accept) => {
+    if (!team) return;
+    setMentorActionStatus(null);
+
+    if (accept && assignedTeams.length >= MAX_MENTOR_TEAMS) {
+      const capMsg = `Maximum capacity reached: You already guide ${assignedTeams.length}/${MAX_MENTOR_TEAMS} teams. Each mentor can have at most ${MAX_MENTOR_TEAMS} teams.`;
+      setMentorActionStatus({ type: 'error', message: capMsg });
+      if (notificationCtx?.showToast) notificationCtx.showToast(capMsg, 'error');
+      return;
+    }
+
+    if (team.isApi && team.requestId) {
+      setRespondingRequestId(team.requestId);
+      try {
+        const res = await fetch('/api/mentor/teams', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            requestId: team.requestId,
+            action: accept ? 'ACCEPT' : 'REJECT',
+          }),
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const errMsg = payload.error || 'Failed to update supervision request.';
+          setMentorActionStatus({ type: 'error', message: errMsg });
+          if (notificationCtx?.showToast) notificationCtx.showToast(errMsg, 'error');
+          return;
+        }
+        respondToMentorRequest(team.id, accept);
+        await fetchMentorApiTeams();
+        const okMsg =
+          payload.message ||
+          `Request for team ${formatMentorTeamId(team)} ${accept ? 'accepted' : 'rejected'}.`;
+        setMentorActionStatus({ type: accept ? 'success' : 'info', message: okMsg });
+        if (notificationCtx?.showToast) notificationCtx.showToast(okMsg, accept ? 'success' : 'info');
+      } catch {
+        setMentorActionStatus({ type: 'error', message: 'Network error responding to supervision request.' });
+      } finally {
+        setRespondingRequestId(null);
+      }
+      return;
+    }
+
+    const res = respondToMentorRequest(team.id, accept);
+    if (res && res.success === false) {
+      setMentorActionStatus({ type: 'error', message: res.error });
+      if (notificationCtx?.showToast) notificationCtx.showToast(res.error, 'error');
+      return;
+    }
+    const msg = `Request for team ${formatMentorTeamId(team)} ${accept ? 'accepted' : 'rejected'}.`;
+    setMentorActionStatus({ type: accept ? 'success' : 'info', message: msg });
+    if (notificationCtx?.showToast) notificationCtx.showToast(msg, accept ? 'success' : 'info');
+  };
 
   // Collect all individual mentored students (from DB /api/mentor/teams + AppContext mentees + local student portal uploads)
   const mentorInternshipStudents = useMemo(() => {
@@ -882,23 +1041,19 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             <div className="pt-2 border-t border-[#EADBD0]/60 flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => {
-                                  const res = respondToMentorRequest(team.id, true);
-                                  if (res && res.success === false) {
-                                    if (notificationCtx?.showToast) notificationCtx.showToast(res.error, 'error');
-                                    else alert(res.error);
-                                  }
-                                }}
-                                className="flex-1 py-1.5 px-3 rounded-xl bg-[#0B2E26] hover:bg-[#071f1a] text-white text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs cursor-pointer transition"
+                                disabled={respondingRequestId === team.requestId}
+                                onClick={() => handleRespondMentorRequest(team, true)}
+                                className="flex-1 py-1.5 px-3 rounded-xl bg-[#0B2E26] hover:bg-[#071f1a] disabled:opacity-60 text-white text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs cursor-pointer transition"
                               >
-                                <Check className="w-3.5 h-3.5" /> Accept
+                                <Check className="w-3.5 h-3.5" /> {respondingRequestId === team.requestId ? 'Saving...' : 'Accept'}
                               </button>
                               <button
                                 type="button"
-                                onClick={() => respondToMentorRequest(team.id, false)}
-                                className="py-1.5 px-3 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition"
+                                disabled={respondingRequestId === team.requestId}
+                                onClick={() => handleRespondMentorRequest(team, false)}
+                                className="py-1.5 px-3 rounded-xl bg-white hover:bg-rose-50 disabled:opacity-60 text-rose-600 border border-rose-200 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition"
                               >
-                                <X className="w-3.5 h-3.5" /> Decline
+                                <X className="w-3.5 h-3.5" /> Reject
                               </button>
                             </div>
                           </div>
@@ -1055,8 +1210,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-white p-5 rounded-3xl border border-[#EADBD0] shadow-sm flex items-center justify-between">
                   <div>
-                    <div className="text-xs text-slate-500 font-semibold mb-1">Assigned Student Teams</div>
-                    <div className="text-2xl font-black text-[#111827] font-mono">{assignedTeams.length}</div>
+                    <div className="text-xs text-slate-500 font-semibold mb-1">Assigned Student Teams (Max {MAX_MENTOR_TEAMS})</div>
+                    <div className="text-2xl font-black text-[#111827] font-mono">
+                      {assignedTeams.length} <span className="text-sm font-semibold text-slate-400">/ {MAX_MENTOR_TEAMS}</span>
+                    </div>
                   </div>
                   <div className="w-12 h-12 rounded-2xl bg-[#0B2E26]/10 text-[#0B2E26] flex items-center justify-center">
                     <Users className="w-6 h-6" />
@@ -1077,13 +1234,139 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
                 <div className="bg-white p-5 rounded-3xl border border-[#EADBD0] shadow-sm flex items-center justify-between">
                   <div>
-                    <div className="text-xs text-slate-500 font-semibold mb-1">Official Diary Reviews</div>
-                    <div className="text-2xl font-black text-[#111827] font-mono">{data.projectDiary.length}</div>
+                    <div className="text-xs text-slate-500 font-semibold mb-1">Pending Mentor Invites</div>
+                    <div className="text-2xl font-black text-[#111827] font-mono">{pendingRequests.length}</div>
                   </div>
                   <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
-                    <BookOpen className="w-6 h-6" />
+                    <Bell className="w-6 h-6" />
                   </div>
                 </div>
+              </div>
+
+              {/* Incoming Pending Supervision Requests Card (Immediate Reflection + Accept/Reject) */}
+              <div className="bg-white p-6 rounded-3xl border border-[#EADBD0] shadow-sm space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EADBD0] pb-4">
+                  <div>
+                    <h2 className="text-base font-extrabold text-[#111827] flex items-center gap-2">
+                      <Users className="w-5 h-5 text-[#FF5F38]" /> Pending Supervision Requests ({pendingRequests.length})
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Accept or reject incoming student team mentor invitations. Maximum capacity: <strong>{MAX_MENTOR_TEAMS} teams</strong> ({assignedTeams.length}/{MAX_MENTOR_TEAMS} currently assigned).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={fetchMentorApiTeams}
+                    className="px-3.5 py-2 rounded-xl bg-[#FAF2EC] hover:bg-orange-100/60 border border-[#EADBD0] text-xs font-bold text-[#111827] cursor-pointer self-start sm:self-auto"
+                  >
+                    Refresh Requests
+                  </button>
+                </div>
+
+                {mentorActionStatus && (
+                  <div
+                    className={`p-3.5 rounded-2xl text-xs font-semibold flex items-center justify-between gap-3 border ${
+                      mentorActionStatus.type === 'success'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : mentorActionStatus.type === 'error'
+                        ? 'bg-rose-50 border-rose-200 text-rose-800'
+                        : 'bg-amber-50 border-amber-200 text-amber-800'
+                    }`}
+                  >
+                    <span>{mentorActionStatus.message}</span>
+                    <button
+                      type="button"
+                      onClick={() => setMentorActionStatus(null)}
+                      className="p-1 rounded hover:bg-black/5 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {pendingRequests.length === 0 ? (
+                  <div className="py-6 text-center text-slate-400 text-xs">
+                    No pending mentor supervision requests right now. New student requests appear here automatically.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {pendingRequests.map((team) => {
+                      const isHighlighted = highlightedRequestId && highlightedRequestId === team.requestId;
+                      const isAtCapacity = assignedTeams.length >= MAX_MENTOR_TEAMS;
+                      return (
+                        <div
+                          key={team.requestId || team.id}
+                          className={`p-4 rounded-2xl border space-y-3 transition-all ${
+                            isHighlighted
+                              ? 'bg-orange-50/70 border-[#FF5F38] ring-2 ring-[#FF5F38]/25 shadow-sm'
+                              : 'bg-[#FAF2EC]/60 border-amber-200'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              {isHighlighted && (
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF5F38] block mb-1">
+                                  {mentorDeepLinkDecision === 'reject'
+                                    ? 'Confirm Rejection from Email Link'
+                                    : 'Opened from Email Invitation Link'}
+                                </span>
+                              )}
+                              <div className="text-sm font-black text-[#111827] font-mono">
+                                {team.assignedTeamId || formatMentorTeamId(team)}
+                              </div>
+                              <div className="text-xs font-bold text-slate-700 mt-0.5">
+                                {team.projectTitle || team.domain || 'Academic Project Supervision'}
+                              </div>
+                              {team.leaderEmail && (
+                                <div className="text-[11px] text-slate-500 mt-0.5">
+                                  Leader: {team.creatorName || team.leaderEmail}
+                                </div>
+                              )}
+                            </div>
+                            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
+                              {team.currentSemester || '6th Semester'}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap gap-1.5">
+                            {(team.members || []).map((m, mIdx) => (
+                              <span
+                                key={mIdx}
+                                className="bg-white border border-[#EADBD0] px-2 py-0.5 rounded-lg text-[11px] font-medium text-slate-700"
+                              >
+                                {m.name}
+                              </span>
+                            ))}
+                          </div>
+
+                          <div className="pt-2 border-t border-[#EADBD0]/70 flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={isAtCapacity || respondingRequestId === team.requestId}
+                              onClick={() => handleRespondMentorRequest(team, true)}
+                              className="flex-1 py-2 px-3 rounded-xl bg-[#0B2E26] hover:bg-[#071f1a] disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              {isAtCapacity
+                                ? `Limit Reached (${MAX_MENTOR_TEAMS}/${MAX_MENTOR_TEAMS})`
+                                : respondingRequestId === team.requestId
+                                ? 'Accepting...'
+                                : 'Accept Request'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={respondingRequestId === team.requestId}
+                              onClick={() => handleRespondMentorRequest(team, false)}
+                              className="py-2 px-3.5 rounded-xl bg-white hover:bg-rose-50 disabled:opacity-60 text-rose-600 border border-rose-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
+                            >
+                              <X className="w-3.5 h-3.5" /> Reject
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {/* Recent Activity & Quick Reminders Section */}

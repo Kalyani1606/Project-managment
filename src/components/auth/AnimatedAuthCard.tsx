@@ -227,10 +227,18 @@ export function AnimatedAuthCard({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Invalid credentials. Please try again.");
 
+      const redirectParam =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("redirect")
+          : null;
+      const safeRedirect = redirectParam && redirectParam.startsWith("/") ? redirectParam : null;
+
       showToast(`Welcome back, ${data.user.name}!`, "success");
-      login(data.user, data.sessionToken);
+      login(data.user, data.sessionToken, safeRedirect);
       if (onCloseModal) onCloseModal();
-      if (data.user.role === "INTERNSHIP_COORDINATOR" || role === "INTERNSHIP_COORDINATOR") {
+      if (safeRedirect) {
+        router.push(safeRedirect);
+      } else if (data.user.role === "INTERNSHIP_COORDINATOR" || role === "INTERNSHIP_COORDINATOR") {
         router.push("/internship-coordinator");
       } else if (data.user.role === "COORDINATOR" || role === "COORDINATOR") {
         router.push("/coordinator");

@@ -153,6 +153,13 @@ export function DevMailboxModal({ isOpen, onClose }: DevMailboxModalProps = {}) 
                 {/* Render HTML or text */}
                 <div
                   className="bg-white p-4 rounded-xl border border-slate-800 text-xs overflow-x-auto"
+                  onClick={(ev) => {
+                    const target = ev.target as HTMLElement | null;
+                    const anchor = target?.closest?.("a");
+                    if (anchor && anchor.getAttribute("href")) {
+                      closeMailbox();
+                    }
+                  }}
                   dangerouslySetInnerHTML={{ __html: selectedEmail.htmlBody || selectedEmail.textBody }}
                 />
               </div>

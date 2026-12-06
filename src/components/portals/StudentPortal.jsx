@@ -125,6 +125,11 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   const [showReviewSubmitModal, setShowReviewSubmitModal] = useState(false);
   const [mentorInputText, setMentorInputText] = useState('');
   const [mentorRequestStatus, setMentorRequestStatus] = useState('');
+  const [mentorRequestError, setMentorRequestError] = useState('');
+  const [isSendingMentorReq, setIsSendingMentorReq] = useState(false);
+  const [staffMentors, setStaffMentors] = useState([]);
+  const [highlightedInviteId, setHighlightedInviteId] = useState(null);
+  const [deepLinkDecision, setDeepLinkDecision] = useState(null);
   const [reviewFormData, setReviewFormData] = useState({
     reviewNumber: '',
     date: new Date().toISOString().split('T')[0],
@@ -214,6 +219,37 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       console.warn('Unable to refresh server team state:', err);
     }
   };
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const inviteIdParam = params.get('inviteId');
+      const decisionParam = params.get('decision');
+      if (inviteIdParam) {
+        setHighlightedInviteId(inviteIdParam);
+        setDeepLinkDecision(decisionParam || null);
+        setActiveTab('semester');
+      }
+    }
+  }, []);
+
+  const refreshStaffMentors = async () => {
+    try {
+      const res = await fetch('/api/staff', { cache: 'no-store' });
+      if (res.ok) {
+        const payload = await res.json();
+        if (Array.isArray(payload?.staff)) {
+          setStaffMentors(payload.staff);
+        }
+      }
+    } catch {
+      // keep silent fallback
+    }
+  };
+
+  useEffect(() => {
+    refreshStaffMentors();
+  }, []);
 
   useEffect(() => {
     if (user?.id) {
@@ -352,10 +388,20 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       const res = await fetch(`/api/teams/${encodeURIComponent(teamKey)}/invite`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: cleanEmail }),
+        body: JSON.stringify({ email: cleanEmail, expectedEmail: profile.email || '' }),
       });
 
       const payload = await res.json().catch(() => ({}));
+
+      if (res.status === 409 && payload?.sessionMismatch) {
+        await refreshUser();
+        await refreshServerTeamState();
+        setTeamActionStatus({
+          type: 'info',
+          message: payload.error || 'Signed-in student switched. View synced to active account.',
+        });
+        return;
+      }
 
       if (res.ok && payload.success) {
         sendInvitation(userTeam.id, cleanEmail);
@@ -488,6 +534,79 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       }
     } finally {
       setIsJoiningByCode(false);
+    }
+  };
+
+  const handleSelectMentorSubmit = async () => {
+    const val = mentorInputText.trim() || userTeam?.mentorEmail || userTeam?.mentorName;
+    setMentorRequestError('');
+    setMentorRequestStatus('');
+
+    if (!val) {
+      setMentorRequestError('Please enter a mentor name or email address.');
+      return;
+    }
+    if (!userTeam) {
+      setMentorRequestError('Please create or join a team first.');
+      return;
+    }
+
+    setIsSendingMentorReq(true);
+    try {
+      const teamKey = userTeam.dbId || userTeam.id || userTeam.teamName || userTeam.name;
+      const res = await fetch(`/api/teams/${encodeURIComponent(teamKey)}/mentor`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mentorInput: val,
+          expectedEmail: profile.email || '',
+        }),
+      });
+      const payload = await res.json().catch(() => ({}));
+
+      if (res.status === 409 && payload?.sessionMismatch) {
+        await refreshUser();
+        await refreshServerTeamState();
+        setMentorRequestError(payload.error || 'Signed-in student switched. View synced to active account.');
+        return;
+      }
+
+      if (res.ok && payload.success) {
+        if (payload.team) {
+          upsertTeamFromServer(payload.team);
+        } else {
+          selectMentor(userTeam.id, val);
+        }
+        setMentorInputText('');
+        await refreshServerTeamState();
+        await refreshStaffMentors();
+        setMentorRequestStatus(
+          payload.message || `Supervision request & email sent to ${val}!`
+        );
+        return;
+      }
+
+      // Demo mode fallback if unauthenticated or local-only team
+      if (res.status === 401 || (!user?.id && res.status === 404)) {
+        const localRes = selectMentor(userTeam.id, val);
+        if (localRes && localRes.success === false) {
+          setMentorRequestError(localRes.error);
+          return;
+        }
+        setMentorRequestStatus(`Supervision request sent to ${val}!`);
+        return;
+      }
+
+      setMentorRequestError(payload.error || 'Failed to send mentor request.');
+    } catch {
+      const localRes = selectMentor(userTeam.id, val);
+      if (localRes && localRes.success === false) {
+        setMentorRequestError(localRes.error);
+        return;
+      }
+      setMentorRequestStatus(`Supervision request saved locally for ${val}.`);
+    } finally {
+      setIsSendingMentorReq(false);
     }
   };
 
@@ -1207,9 +1326,23 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                               You have been invited to join the following team(s). Accept an invitation below, enter a join code, or create your own team.
                             </p>
                             <div className="space-y-2">
-                              {dbIncomingInvitations.map((inv) => (
-                                <div key={`db-${inv.id}`} className="bg-white p-3 rounded-xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                              {dbIncomingInvitations.map((inv) => {
+                                const isHighlighted = highlightedInviteId === inv.id;
+                                return (
+                                <div
+                                  key={`db-${inv.id}`}
+                                  className={`bg-white p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs transition-all ${
+                                    isHighlighted ? 'border-[#FF5F38] ring-2 ring-[#FF5F38]/30 bg-orange-50/40' : 'border-amber-200'
+                                  }`}
+                                >
                                   <div>
+                                    {isHighlighted && (
+                                      <div className="text-[11px] font-bold text-[#FF5F38] uppercase tracking-wider mb-0.5">
+                                        {deepLinkDecision === 'reject'
+                                          ? 'Confirm Declining Team Invitation'
+                                          : 'Opened from Invitation Email — Respond Below'}
+                                      </div>
+                                    )}
                                     <div className="text-sm font-bold text-[#111827] font-serif">{inv.teamName}</div>
                                     <div className="text-xs text-slate-500">Invited by: {inv.senderName} ({inv.senderEmail})</div>
                                   </div>
@@ -1226,11 +1359,11 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                                       onClick={() => handleRespondDbInvitation(inv.id, 'Rejected')}
                                       className="px-3 py-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-bold text-xs rounded-xl transition-colors cursor-pointer"
                                     >
-                                      Decline
+                                      Reject
                                     </button>
                                   </div>
                                 </div>
-                              ))}
+                              );})}
                               {pendingInvitations.map(invTeam => (
                                 <div key={invTeam.id} className="bg-white p-3 rounded-xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                                   <div>
@@ -1542,39 +1675,74 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
             </div>
           )}
 
+          {staffMentors.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                Available Faculty Mentors (Max 5 Teams Each)
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {staffMentors.map((m) => {
+                  const isFull = (m.activeProjectsCount || 0) >= 5;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      disabled={isFull}
+                      onClick={() => {
+                        setMentorInputText(m.email || m.name);
+                        setMentorRequestError('');
+                      }}
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                        isFull
+                          ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                          : mentorInputText.toLowerCase() === (m.email || '').toLowerCase()
+                          ? 'bg-[#0B2E26] text-white border-[#0B2E26] cursor-pointer shadow-xs'
+                          : 'bg-[#FAF2EC] hover:bg-orange-50 border-[#EADBD0] text-[#111827] cursor-pointer'
+                      }`}
+                    >
+                      <span>{m.name}</span>
+                      <span
+                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${
+                          isFull
+                            ? 'bg-rose-100 text-rose-700'
+                            : 'bg-white/80 text-slate-600 border border-[#EADBD0]'
+                        }`}
+                      >
+                        {isFull ? 'Full 5/5' : `${m.activeProjectsCount || 0}/5`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-col sm:flex-row gap-3 pt-1">
             <input
               type="text"
-              placeholder="e.g. amanrjain@gcu.edu.in or Dr. Sarah Jenkins"
+              placeholder="e.g. kalyanivilas990@gcu.edu.in or Kalyani"
               value={mentorInputText}
-              onChange={(e) => setMentorInputText(e.target.value)}
+              onChange={(e) => {
+                setMentorInputText(e.target.value);
+                if (mentorRequestError) setMentorRequestError('');
+              }}
               className="flex-1 px-4 py-3.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-base focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
             />
             <button
               type="button"
-              onClick={() => {
-                const val = mentorInputText.trim() || userTeam?.mentorEmail || userTeam?.mentorName;
-                if (!val) {
-                  alert("Please enter a mentor name or email address.");
-                  return;
-                }
-                if (!userTeam) {
-                  alert("Please create or join a team first!");
-                  return;
-                }
-                const res = selectMentor(userTeam.id, val);
-                if (res && res.success === false) {
-                  alert(res.error);
-                  return;
-                }
-                setMentorRequestStatus(`Supervision request successfully sent to ${val}!`);
-                setTimeout(() => setMentorRequestStatus(''), 5000);
-              }}
-              className="px-6 py-3.5 bg-[#0B2E26] hover:bg-[#0B2E26]/90 text-white font-bold text-base rounded-xl transition-colors whitespace-nowrap cursor-pointer shadow-sm"
+              disabled={isSendingMentorReq}
+              onClick={handleSelectMentorSubmit}
+              className="px-6 py-3.5 bg-[#0B2E26] hover:bg-[#0B2E26]/90 disabled:opacity-60 text-white font-bold text-base rounded-xl transition-colors whitespace-nowrap cursor-pointer shadow-sm"
             >
-              Send Request
+              {isSendingMentorReq ? 'Sending Request...' : 'Send Request'}
             </button>
           </div>
+
+          {mentorRequestError && (
+            <p className="text-sm font-bold text-rose-700 bg-rose-50 border border-rose-200 p-3 rounded-xl">
+              {mentorRequestError}
+            </p>
+          )}
 
           {mentorRequestStatus && (
             <p className="text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-3 rounded-xl animate-in fade-in">

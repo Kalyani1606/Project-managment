@@ -10,7 +10,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.push("/login");
+      const fullPath =
+        typeof window !== "undefined"
+          ? `${window.location.pathname}${window.location.search}`
+          : "/mentor";
+      router.push(`/login?tab=login&redirect=${encodeURIComponent(fullPath)}`);
     }
   }, [user, loading, router]);
 

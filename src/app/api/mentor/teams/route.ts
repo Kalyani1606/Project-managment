@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { MAX_MENTOR_TEAMS } from "@/lib/teamCode";
+import { MAX_MENTOR_TEAMS, formatAssignedTeamId, parseTeamSequenceFromLabel } from "@/lib/teamCode";
 
 // GET /api/mentor/teams - Get all student teams and guide requests for logged-in teacher
 export async function GET() {
   try {
     const session = await getSessionUser();
-    if (!session || session.role !== "TEACHER") {
+    if (!session || !["TEACHER", "HOD"].includes(session.role)) {
       return NextResponse.json({ error: "Unauthorized. Teacher access required." }, { status: 401 });
     }
 
@@ -82,17 +82,40 @@ export async function GET() {
       },
     }));
 
+    const assignedCount = teams.filter((t) => t.mentorStatus === "ACCEPTED").length;
+
+    const enrichedTeams = teams.map((item) => {
+      const explicitSeq = parseTeamSequenceFromLabel(item.team.teamName);
+      const assignedTeamId = formatAssignedTeamId(
+        {
+          ...item.team,
+          sequenceNumber: explicitSeq,
+          mentorName: session.name,
+          mentorStatus: item.mentorStatus === "ACCEPTED" ? "Accepted" : "Pending",
+        },
+        { mentorName: item.mentorStatus === "ACCEPTED" ? session.name : "" }
+      );
+      return {
+        ...item,
+        assignedTeamId,
+        sequenceNumber: explicitSeq,
+      };
+    });
+
     return NextResponse.json({
       teacher: {
         id: teacherProfile.id,
+        userId: session.id,
         name: session.name,
         email: session.email,
         department: teacherProfile.department,
         designation: teacherProfile.designation,
       },
-      assignedTeams: teams.filter((t) => t.mentorStatus === "ACCEPTED"),
-      pendingRequests: teams.filter((t) => t.mentorStatus === "PENDING"),
-      allRequests: teams,
+      activeAssignedCount: assignedCount,
+      maxMentorTeams: MAX_MENTOR_TEAMS,
+      assignedTeams: enrichedTeams.filter((t) => t.mentorStatus === "ACCEPTED"),
+      pendingRequests: enrichedTeams.filter((t) => t.mentorStatus === "PENDING"),
+      allRequests: enrichedTeams,
     });
   } catch (error: any) {
     console.error("Mentor teams GET error:", error);
@@ -104,7 +127,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const session = await getSessionUser();
-    if (!session || session.role !== "TEACHER") {
+    if (!session || !["TEACHER", "HOD"].includes(session.role)) {
       return NextResponse.json({ error: "Unauthorized. Teacher access required." }, { status: 401 });
     }
 
@@ -117,29 +140,40 @@ export async function POST(request: Request) {
 
     const newStatus = action === "ACCEPT" ? "ACCEPTED" : "REJECTED";
 
+    const teacherProfile = await prisma.teacherProfile.findUnique({
+      where: { userId: session.id },
+    });
+
+    const targetRequest = await prisma.guideRequest.findUnique({
+      where: { id: requestId },
+      select: { id: true, teacherId: true, projectId: true, status: true },
+    });
+
+    if (!targetRequest) {
+      return NextResponse.json({ error: "Guide request not found." }, { status: 404 });
+    }
+
+    if (teacherProfile && targetRequest.teacherId !== teacherProfile.id) {
+      return NextResponse.json({ error: "This supervision request belongs to another faculty mentor." }, { status: 403 });
+    }
+
     if (action === "ACCEPT") {
-      const targetRequest = await prisma.guideRequest.findUnique({
-        where: { id: requestId },
-        select: { teacherId: true, projectId: true },
+      const activeCount = await prisma.guideRequest.findMany({
+        where: {
+          teacherId: targetRequest.teacherId,
+          status: "ACCEPTED",
+          projectId: { not: targetRequest.projectId },
+        },
+        distinct: ["projectId"],
+        select: { projectId: true },
       });
-      if (targetRequest) {
-        const activeCount = await prisma.guideRequest.findMany({
-          where: {
-            teacherId: targetRequest.teacherId,
-            status: "ACCEPTED",
-            projectId: { not: targetRequest.projectId },
+      if (activeCount.length >= MAX_MENTOR_TEAMS) {
+        return NextResponse.json(
+          {
+            error: `Maximum capacity reached: You already guide ${activeCount.length}/${MAX_MENTOR_TEAMS} teams. No more than ${MAX_MENTOR_TEAMS} teams can be assigned to a mentor.`,
           },
-          distinct: ["projectId"],
-          select: { projectId: true },
-        });
-        if (activeCount.length >= MAX_MENTOR_TEAMS) {
-          return NextResponse.json(
-            {
-              error: `Maximum capacity reached: You already guide ${activeCount.length}/${MAX_MENTOR_TEAMS} teams. No more than ${MAX_MENTOR_TEAMS} teams can be assigned to a mentor.`,
-            },
-            { status: 400 }
-          );
-        }
+          { status: 400 }
+        );
       }
     }
 

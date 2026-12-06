@@ -15,9 +15,24 @@ export async function POST(
     }
 
     const { teamId } = params;
+    const origin =
+      request.headers.get("origin") ||
+      process.env.NEXT_PUBLIC_APP_URL ||
+      "http://localhost:3001";
     const body = await request.json();
     const targetUserId = body?.targetUserId ? String(body.targetUserId).trim() : "";
     const rawEmail = body?.email ? String(body.email).trim().toLowerCase() : "";
+    const expectedEmail = body?.expectedEmail ? String(body.expectedEmail).trim().toLowerCase() : "";
+
+    if (expectedEmail && session.email.toLowerCase() !== expectedEmail) {
+      return NextResponse.json(
+        {
+          error: `This tab's session switched to ${session.name} (${session.email}). Synced view to active account — please retry.`,
+          sessionMismatch: true,
+        },
+        { status: 409 }
+      );
+    }
 
     if (!targetUserId && !rawEmail) {
       return NextResponse.json(
@@ -78,6 +93,8 @@ export async function POST(
         teamName: team.teamName,
         joinCode,
         semester: team.semester,
+        baseUrl: origin,
+        actionUrl: `/student/team`,
         subject: `Project Team Invitation: "${team.teamName}" from ${session.name}`,
         emailType: "TEAM_INVITATION",
       });
@@ -151,7 +168,7 @@ export async function POST(
         type: "TEAM_INVITE",
         title: `Team Invitation from ${session.name}`,
         message: `${session.name} invited you to join team "${team.teamName}" (Semester ${team.semester}). Accept below or use join code ${joinCode}.`,
-        link: "/student",
+        link: `/student/team?inviteId=${invitation.id}`,
         metadata: JSON.stringify({
           invitationId: invitation.id,
           teamId: team.id,
@@ -163,7 +180,7 @@ export async function POST(
       },
     });
 
-    // 7. Dispatch notification email to student's college email
+    // 7. Dispatch notification email to student's college email with Accept/Reject portal links
     const emailResult = await sendAcademicEmail({
       recipientId: targetUser.id,
       toEmail: targetUser.email,
@@ -172,6 +189,9 @@ export async function POST(
       teamName: team.teamName,
       joinCode,
       semester: team.semester,
+      baseUrl: origin,
+      actionUrl: `/student/team?inviteId=${invitation.id}&decision=accept`,
+      rejectUrl: `/student/team?inviteId=${invitation.id}&decision=reject`,
       subject: `Project Team Invitation: "${team.teamName}" from ${session.name}`,
       emailType: "TEAM_INVITATION",
     });

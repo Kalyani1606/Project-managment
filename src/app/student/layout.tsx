@@ -68,7 +68,9 @@ export default function AppPortalLayout({
 
   useEffect(() => {
     if (!loading && !user) {
-      router.push("/login?tab=login");
+      const search = typeof window !== "undefined" ? window.location.search : "";
+      const target = `${pathname || "/student"}${search}`;
+      router.push(`/login?tab=login&redirect=${encodeURIComponent(target)}`);
     } else if (!loading && user && user.role !== "STUDENT") {
       if (user.role === "REVIEWER") {
         router.push("/reviewer");

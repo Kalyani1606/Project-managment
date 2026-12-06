@@ -17,6 +17,9 @@ export interface SendEmailOptions {
   inviterName?: string;
   semester?: number;
   projectTitle?: string;
+  actionUrl?: string;
+  rejectUrl?: string;
+  baseUrl?: string;
   emailType:
     | "REGISTRATION_CREDENTIALS"
     | "REGISTRATION_OTP"
@@ -49,6 +52,13 @@ function getSmtpTransporter() {
     secure: port === 465,
     auth: { user, pass },
   });
+}
+
+function resolveEmailLink(pathOrUrl: string, baseUrl?: string): string {
+  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+  const origin = (baseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3001").replace(/\/$/, "");
+  const normalizedPath = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`;
+  return `${origin}${normalizedPath}`;
 }
 
 export async function sendAcademicEmail(options: SendEmailOptions) {
@@ -157,6 +167,8 @@ NexusAcademic Institutional Portal`;
       </div>
     `;
   } else if (options.emailType === "TEAM_INVITATION") {
+    const acceptUrl = resolveEmailLink(options.actionUrl || "/student/team", options.baseUrl);
+    const rejectUrl = options.rejectUrl ? resolveEmailLink(options.rejectUrl, options.baseUrl) : null;
     const codeLine = options.joinCode
       ? `\nYou can also enter Team Join Code: ${options.joinCode} inside the Student Portal.\n`
       : "";
@@ -170,14 +182,14 @@ NexusAcademic Institutional Portal`;
 
 ${options.inviterName} has invited you to join their project team "${options.teamName}" for Semester ${options.semester}.
 ${codeLine}
-Please log in to your Student Portal to Accept or Reject this invitation:
-https://nexus-academic.edu/student
-
-NexusAcademic Platform`;
+Click the link below to open the Student Portal and Accept or Reject this invitation:
+Accept: ${acceptUrl}
+${rejectUrl ? `Reject: ${rejectUrl}\n` : ""}
+Project Hub Institutional Portal`;
 
     htmlBody = `
       <div style="font-family: 'Merriweather', Georgia, serif; max-width: 600px; margin: 0 auto; background-color: #0f172a; color: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b;">
-        <div style="background: linear-gradient(135deg, #1e40af, #3b82f6); padding: 24px; text-align: center;">
+        <div style="background: linear-gradient(135deg, #0B2E26, #14532d); padding: 24px; text-align: center;">
           <h2 style="margin: 0; color: #ffffff; font-size: 20px;">Project Team Invitation</h2>
         </div>
         <div style="padding: 28px;">
@@ -187,9 +199,61 @@ NexusAcademic Platform`;
           </p>
           ${codeBlock}
           <div style="text-align: center; margin: 28px 0;">
-            <a href="/student" style="background: #2563eb; color: #ffffff; text-decoration: none; padding: 10px 24px; border-radius: 6px; font-weight: 600; font-size: 14px;">
-              View & Respond to Invitation &rarr;
+            <a href="${acceptUrl}" style="background: #10b981; color: #ffffff; text-decoration: none; padding: 11px 22px; border-radius: 8px; font-weight: 700; font-size: 14px; display: inline-block; margin: 4px;">
+              Accept Invitation &rarr;
             </a>
+            ${
+              rejectUrl
+                ? `<a href="${rejectUrl}" style="background: #e11d48; color: #ffffff; text-decoration: none; padding: 11px 22px; border-radius: 8px; font-weight: 700; font-size: 14px; display: inline-block; margin: 4px;">
+              Reject Invitation
+            </a>`
+                : ""
+            }
+          </div>
+          <p style="color: #64748b; font-size: 12px; text-align: center; margin: 0;">
+            Clicking an option redirects you directly to the Student Portal to confirm your response.
+          </p>
+        </div>
+      </div>
+    `;
+  } else if (options.emailType === "GUIDE_REQUEST_SUBMITTED") {
+    const acceptUrl = resolveEmailLink(options.actionUrl || "/mentor?tab=requests", options.baseUrl);
+    const rejectUrl = options.rejectUrl ? resolveEmailLink(options.rejectUrl, options.baseUrl) : null;
+    const projectLabel = options.projectTitle || "Academic Project";
+
+    textBody = `Dear ${options.studentName},
+
+${options.inviterName} has invited you to be the Faculty Mentor for team "${options.teamName}" (Semester ${options.semester || 6}, Project: ${projectLabel}).
+
+Each faculty mentor can guide up to 5 teams. Click below to open the Mentor Portal and Accept or Reject this supervision request:
+Accept / Review: ${acceptUrl}
+${rejectUrl ? `Reject: ${rejectUrl}\n` : ""}
+Project Hub Institutional Portal`;
+
+    htmlBody = `
+      <div style="font-family: 'Merriweather', Georgia, serif; max-width: 600px; margin: 0 auto; background-color: #0f172a; color: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b;">
+        <div style="background: linear-gradient(135deg, #0B2E26, #FF5F38); padding: 24px; text-align: center;">
+          <h2 style="margin: 0; color: #ffffff; font-size: 20px;">Faculty Mentor Supervision Invitation</h2>
+        </div>
+        <div style="padding: 28px;">
+          <p style="color: #e2e8f0; font-size: 15px;">Dear <strong>${options.studentName}</strong>,</p>
+          <p style="color: #94a3b8; font-size: 14px; line-height: 1.6;">
+            Student team leader <strong>${options.inviterName}</strong> has requested you to mentor team <strong>"${options.teamName}"</strong> for <strong>Semester ${options.semester || 6}</strong> (${projectLabel}).
+          </p>
+          <p style="color: #cbd5e1; font-size: 12px; background: #1e293b; padding: 10px 14px; border-radius: 8px;">
+            Note: Faculty mentors can supervise up to <strong>5</strong> active teams.
+          </p>
+          <div style="text-align: center; margin: 28px 0;">
+            <a href="${acceptUrl}" style="background: #10b981; color: #ffffff; text-decoration: none; padding: 11px 22px; border-radius: 8px; font-weight: 700; font-size: 14px; display: inline-block; margin: 4px;">
+              Open Mentor Portal &amp; Accept &rarr;
+            </a>
+            ${
+              rejectUrl
+                ? `<a href="${rejectUrl}" style="background: #e11d48; color: #ffffff; text-decoration: none; padding: 11px 22px; border-radius: 8px; font-weight: 700; font-size: 14px; display: inline-block; margin: 4px;">
+              Reject Request
+            </a>`
+                : ""
+            }
           </div>
         </div>
       </div>

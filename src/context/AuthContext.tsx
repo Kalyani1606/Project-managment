@@ -40,7 +40,7 @@ function getTabTokenStorageKey(portal: PortalKey): string {
 interface AuthContextType {
   user: SafeUser | null;
   loading: boolean;
-  login: (user: SafeUser, sessionToken?: string) => void;
+  login: (user: SafeUser, sessionToken?: string, redirectPath?: string | null) => void;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   isAuthModalOpen: boolean;
@@ -163,28 +163,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const effectiveUser =
     portalPending || (user && !doesRoleMatchPortal(user.role, currentPortal)) ? null : user;
 
-  const login = (userData: SafeUser, sessionToken?: string) => {
+  const login = (userData: SafeUser, sessionToken?: string, redirectPath?: string | null) => {
     if (typeof window !== "undefined" && sessionToken) {
       const targetPortal = getPortalForUserRole(userData.role);
       window.sessionStorage.setItem(getTabTokenStorageKey(targetPortal), sessionToken);
     }
     setUser(userData);
     setIsAuthModalOpen(false);
+    const safeRedirect = redirectPath && redirectPath.startsWith("/") ? redirectPath : null;
     if (userData.role === "INTERNSHIP_COORDINATOR") {
       setLoadedPortal("internship-coordinator");
-      router.push("/internship-coordinator");
+      router.push(safeRedirect || "/internship-coordinator");
     } else if (userData.role === "COORDINATOR") {
       setLoadedPortal("coordinator");
-      router.push("/coordinator");
+      router.push(safeRedirect || "/coordinator");
     } else if (userData.role === "REVIEWER") {
       setLoadedPortal("reviewer");
-      router.push("/reviewer");
+      router.push(safeRedirect || "/reviewer");
     } else if (userData.role === "TEACHER" || userData.role === "HOD") {
       setLoadedPortal("mentor");
-      router.push("/mentor");
+      router.push(safeRedirect || "/mentor");
     } else {
       setLoadedPortal("student");
-      router.push("/student");
+      router.push(safeRedirect || "/student");
     }
   };
 
