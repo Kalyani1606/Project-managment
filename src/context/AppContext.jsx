@@ -990,44 +990,46 @@ export const AppProvider = ({ children }) => {
     const activeUser = overrideUser || data.currentUser || data.studentProfile;
     const existingCodes = (data.teams || []).map(t => t.joinCode);
     const joinCode = normalizeTeamJoinCode(serverTeam?.joinCode) || generateTeamJoinCode(existingCodes);
-    const newTeam = {
-      id: newTeamId,
-      dbId: serverTeam?.id || null,
-      sequenceNumber,
-      name: teamName,
-      teamName,
-      joinCode,
-      leaderEmail: serverTeam?.leaderEmail || activeUser.email,
-      status: 'Pending Approval',
-      mentorId: serverTeam?.mentorId ?? null,
-      mentorName: serverTeam?.mentorName ?? null,
-      mentorStatus: serverTeam?.mentorStatus || 'Pending',
-      domain: '',
-      domainReason: '',
-      projectTitle: '',
-      problemStatement: '',
-      shortDescription: '',
-      currentSemester: '6th Semester',
-      members: [
-        {
-          name: activeUser.fullName || activeUser.name || (activeUser.email ? activeUser.email.split('@')[0] : 'Team Leader'),
-          email: activeUser.email,
-          phone: activeUser.phone || activeUser.phoneNumber || activeUser.studentProfile?.phoneNumber || null,
-          phoneNumber: activeUser.phoneNumber || activeUser.phone || activeUser.studentProfile?.phoneNumber || null,
-          regNo: activeUser.registerNo || activeUser.rollNumber || activeUser.studentProfile?.rollNumber || 'NEW-REG',
-          role: 'Team Leader',
-          status: 'Accepted'
-        }
-      ],
-      invitations: [],
-      researchPapers: [],
-      marks: {
-        cia: { teamFormation: 5, mentorSelection: 0, domainSelection: 0, problemIdentification: 0, researchReview: 0, total: 5 },
-        endSem: { presentation: 0, finalReport: 0, total: 0 },
-        totalMarks: 5,
-        status: 'Draft'
-      }
-    };
+    const newTeam = serverTeam
+      ? mapServerTeamToAppTeam({ ...serverTeam, sequenceNumber, joinCode }, null)
+      : {
+          id: newTeamId,
+          dbId: null,
+          sequenceNumber,
+          name: teamName,
+          teamName,
+          joinCode,
+          leaderEmail: activeUser.email,
+          status: 'Pending Approval',
+          mentorId: null,
+          mentorName: null,
+          mentorStatus: 'Pending',
+          domain: '',
+          domainReason: '',
+          projectTitle: '',
+          problemStatement: '',
+          shortDescription: '',
+          currentSemester: '6th Semester',
+          members: [
+            {
+              name: activeUser.fullName || activeUser.name || (activeUser.email ? activeUser.email.split('@')[0] : 'Team Leader'),
+              email: activeUser.email,
+              phone: activeUser.phone || activeUser.phoneNumber || activeUser.studentProfile?.phoneNumber || null,
+              phoneNumber: activeUser.phoneNumber || activeUser.phone || activeUser.studentProfile?.phoneNumber || null,
+              regNo: activeUser.registerNo || activeUser.rollNumber || activeUser.studentProfile?.rollNumber || 'NEW-REG',
+              role: 'Team Leader',
+              status: 'Accepted'
+            }
+          ],
+          invitations: [],
+          researchPapers: [],
+          marks: {
+            cia: { teamFormation: 5, mentorSelection: 0, domainSelection: 0, problemIdentification: 0, researchReview: 0, total: 5 },
+            endSem: { presentation: 0, finalReport: 0, total: 0 },
+            totalMarks: 5,
+            status: 'Draft'
+          }
+        };
 
     setData(prev => {
       const withoutDup = (prev.teams || []).filter(t => t.id !== newTeamId);

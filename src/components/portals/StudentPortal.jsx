@@ -65,7 +65,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     setBasePaper
   } = useApp();
 
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const displayTeamId = (t) => (t ? formatAssignedTeamId(t, { allTeams: data.teams }) : '2026/001');
 
   // Merge true auth user with the fallback profile so names/emails display properly
@@ -292,13 +292,29 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       const res = await fetch('/api/teams', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ semester: 6 }),
+        body: JSON.stringify({
+          semester: 6,
+          expectedEmail: profile.email || '',
+        }),
       });
-      if (res.ok) {
-        const payload = await res.json();
-        if (payload?.team) {
-          createdServerTeam = payload.team;
-        }
+      const payload = await res.json().catch(() => ({}));
+      if (res.status === 409 && payload?.sessionMismatch) {
+        await refreshUser();
+        await refreshServerTeamState();
+        setTeamActionStatus({
+          type: 'info',
+          message: payload.error || 'Signed-in student account changed in another tab. Synced to active account.',
+        });
+        return;
+      }
+      if (res.ok && payload?.team) {
+        createdServerTeam = payload.team;
+      } else if (user?.id && !res.ok) {
+        setTeamActionStatus({
+          type: 'error',
+          message: payload?.error || 'Could not create team.',
+        });
+        return;
       }
     } catch (err) {
       console.warn('Backend team sync deferred:', err);

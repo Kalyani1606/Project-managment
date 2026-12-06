@@ -117,6 +117,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser();
   }, [refreshUser]);
 
+  // Keep active user synced across tabs when another tab logs into a different account
+  useEffect(() => {
+    if (!currentPortal || typeof window === "undefined") return;
+    const handleFocusSync = () => {
+      if (document.visibilityState === "hidden") return;
+      refreshUser();
+    };
+    window.addEventListener("focus", handleFocusSync);
+    document.addEventListener("visibilitychange", handleFocusSync);
+    return () => {
+      window.removeEventListener("focus", handleFocusSync);
+      document.removeEventListener("visibilitychange", handleFocusSync);
+    };
+  }, [currentPortal, refreshUser]);
+
   const portalPending = currentPortal !== null && loadedPortal !== currentPortal;
   const effectiveLoading = loading || portalPending;
   const effectiveUser =

@@ -56,7 +56,18 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}));
     const rawTeamName = body?.teamName ? String(body.teamName).trim() : "";
+    const expectedEmail = body?.expectedEmail ? String(body.expectedEmail).trim().toLowerCase() : "";
     const parsedSemester = body?.semester ? parseInt(String(body.semester), 10) : 6;
+
+    if (expectedEmail && session.email.toLowerCase() !== expectedEmail) {
+      return NextResponse.json(
+        {
+          error: `Browser session switched to ${session.name} (${session.email}). Switched view to the active signed-in account — please retry if needed.`,
+          sessionMismatch: true,
+        },
+        { status: 409 }
+      );
+    }
 
     if (Number.isNaN(parsedSemester) || parsedSemester < 1 || parsedSemester > 8) {
       return NextResponse.json(
