@@ -1167,13 +1167,13 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                       <p className="text-sm text-slate-600 mt-0.5">Track real-time completion of your 5-step project setup</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-2xl font-black text-[#FF5F38]">{progressPercentage}%</span>
+                      <span className="text-2xl font-black text-[#E85C00] bg-[#FFF2DE] px-3.5 py-1 rounded-xl">{progressPercentage}%</span>
                     </div>
                   </div>
 
-                  <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden border border-[#EADBD0] mb-4">
+                  <div className="w-full bg-[#E9EDF3] h-3 rounded-full overflow-hidden border border-slate-200/80 mb-4">
                     <div
-                      className="bg-gradient-to-r from-blue-600 to-indigo-600 h-full transition-all duration-500 rounded-full"
+                      className="bg-gradient-to-r from-[#FF8C00] to-[#FE8B01] h-full transition-all duration-500 rounded-full"
                       style={{ width: `${progressPercentage}%` }}
                     />
                   </div>
@@ -1183,13 +1183,16 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                       <div
                         key={s.id}
                         className={`p-2.5 rounded-2xl border transition-all ${s.isDone
-                          ? 'bg-[#FF5F38]/10 border-blue-200 text-blue-800 font-bold'
-                          : 'bg-[#FAF2EC] border-[#EADBD0] text-slate-400'
+                          ? 'bg-[#E9F5F3] border-[#CBEAE2] text-[#111827] font-bold'
+                          : 'bg-[#FEF2E2] border-[#FBE0BF] text-[#111827]'
                           }`}
                       >
-                        <div className="text-[10px] opacity-75">Step {s.id}</div>
-                        <div className="text-[11px] truncate mt-0.5">{s.title}</div>
-                        <div className="text-xs mt-1">{s.isDone ? '✓ Done' : '⏳ Pending'}</div>
+                        <div className="text-[10px] text-slate-500 font-medium">Step {s.id}</div>
+                        <div className="text-[11px] truncate mt-0.5 font-bold text-[#111827]">{s.title}</div>
+                        <div className={`text-xs mt-1 inline-block px-2.5 py-0.5 rounded-full font-bold ${s.isDone
+                          ? 'bg-[#D3F3E5] text-[#025948]'
+                          : 'bg-[#FFE6C7] text-[#C64A02]'
+                          }`}>{s.isDone ? '✓ Done' : '⏳ Pending'}</div>
                       </div>
                     ))}
                   </div>

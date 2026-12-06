@@ -108,6 +108,83 @@ small,
   }
 }
 
+/* Increase font sizes cleanly in Mentor Portal content & modals while keeping Inter font intact */
+.mentor-portal-content {
+  font-size: 1.02rem;
+}
+
+.mentor-portal-content .text-\[9px\] {
+  font-size: 0.76rem;
+  line-height: 1.14rem;
+}
+
+.mentor-portal-content .text-\[10px\] {
+  font-size: 0.8rem;
+  line-height: 1.2rem;
+}
+
+.mentor-portal-content .text-\[11px\] {
+  font-size: 0.86rem;
+  line-height: 1.28rem;
+}
+
+.mentor-portal-content .text-xs {
+  font-size: 0.91rem;
+  line-height: 1.38rem;
+}
+
+.mentor-portal-content .text-sm {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.mentor-portal-content .text-base {
+  font-size: 1.06rem;
+  line-height: 1.64rem;
+}
+
+.mentor-portal-content .text-lg {
+  font-size: 1.18rem;
+  line-height: 1.78rem;
+}
+
+.mentor-portal-content .text-xl {
+  font-size: 1.3rem;
+  line-height: 1.88rem;
+}
+
+.mentor-portal-content .text-2xl {
+  font-size: 1.56rem;
+  line-height: 2.05rem;
+}
+
+.mentor-portal-content .text-3xl {
+  font-size: 1.9rem;
+  line-height: 2.32rem;
+}
+
+@media (min-width: 640px) {
+  .mentor-portal-content .sm\:text-sm {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  .mentor-portal-content .sm\:text-lg {
+    font-size: 1.18rem;
+    line-height: 1.78rem;
+  }
+
+  .mentor-portal-content .sm\:text-2xl {
+    font-size: 1.56rem;
+    line-height: 2.05rem;
+  }
+
+  .mentor-portal-content .sm\:text-3xl {
+    font-size: 1.9rem;
+    line-height: 2.32rem;
+  }
+}
+
 @keyframes float-slow {
 
   0%,
