@@ -2,6 +2,7 @@ export interface SafeUser {
   id: string;
   name: string;
   email: string;
+  phoneNumber?: string | null;
   role: "STUDENT" | "TEACHER" | "HOD" | "REVIEWER" | "COORDINATOR" | "INTERNSHIP_COORDINATOR";
   createdAt: string;
   studentProfile?: {
@@ -9,6 +10,7 @@ export interface SafeUser {
     rollNumber: string;
     semester: number;
     department: string;
+    phoneNumber?: string | null;
     bio: string | null;
     github: string | null;
     linkedin: string | null;
@@ -28,6 +30,7 @@ export interface SafeUser {
     designation: string;
     specialization: string;
     phone?: string | null;
+    profilePicture?: string | null;
   } | null;
 }
 

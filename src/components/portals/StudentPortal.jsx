@@ -27,7 +27,12 @@ import {
   XCircle,
   Save,
   PlusCircle,
-  Phone
+  Phone,
+  Pencil,
+  Mail,
+  GraduationCap,
+  Hash,
+  Building2
 } from 'lucide-react';
 import Roadmap3D from '../Roadmap3D';
 import EReportView from '../common/EReportView';
@@ -139,7 +144,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      localStorage.setItem(storageKey, isSemesterCompleted);
+      localStorage.setItem(storageKey, String(isSemesterCompleted));
     }
   }, [isSemesterCompleted, storageKey]);
 
@@ -233,7 +238,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          teamName: nameToCreate,
+          teamName: inputVal,
           semester: 6
         })
       });
@@ -1721,11 +1726,11 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
               <label className="block font-bold text-slate-700 mb-1">Work Completed Since Last Review</label>
-              <textarea rows="3" required placeholder="Students completed database setup..." value={reviewFormData.workCompleted} onChange={e => setReviewFormData({ ...reviewFormData, workCompleted: e.target.value })} className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium"></textarea>
+              <textarea rows={3} required placeholder="Students completed database setup..." value={reviewFormData.workCompleted} onChange={e => setReviewFormData({ ...reviewFormData, workCompleted: e.target.value })} className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium"></textarea>
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">Work Demonstrated by Students</label>
-              <textarea rows="3" placeholder="Demonstrated user login..." value={reviewFormData.workDemonstrated} onChange={e => setReviewFormData({ ...reviewFormData, workDemonstrated: e.target.value })} className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium"></textarea>
+              <textarea rows={3} placeholder="Demonstrated user login..." value={reviewFormData.workDemonstrated} onChange={e => setReviewFormData({ ...reviewFormData, workDemonstrated: e.target.value })} className="w-full p-3 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl font-medium"></textarea>
             </div>
           </div>
 

@@ -77,6 +77,7 @@ export async function POST(req: Request) {
           userId: teacherUser.id,
           department: "Computer Science & Engineering",
           designation: teacherUser.role === "COORDINATOR" ? "Project Coordinator & Faculty Guide" : "Faculty Mentor",
+          areasOfExpertise: JSON.stringify(["Project Mentorship"]),
         },
       });
     }
@@ -129,13 +130,15 @@ export async function POST(req: Request) {
       });
     }
 
-    let project = team.projects[0];
+    let project: any = team.projects[0];
     if (!project) {
       project = await prisma.project.create({
         data: {
           teamId: team.id,
+          semester: team.semester || 6,
           projectTitle: projectTitle || `${team.teamName} Project`,
           problemStatement: "Capstone Project",
+          description: `${team.teamName} Capstone Project`,
           domain: "Computer Science",
           status: "APPROVED",
         },

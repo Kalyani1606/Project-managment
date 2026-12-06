@@ -57,6 +57,7 @@ import {
 } from 'lucide-react';
 import ReportGenerator from '../common/ReportGenerator';
 
+/** @param {{ initialTab?: string }} [props] */
 export default function CoordinatorPortal({ initialTab } = {}) {
   const { user } = useAuth();
   const {

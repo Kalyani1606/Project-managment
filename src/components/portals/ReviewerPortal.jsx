@@ -183,6 +183,7 @@ function StatCard({ icon: Icon, label, value, subtext }) {
 }
 
 // ─── MAIN PORTAL COMPONENT ──────────────────────────────────────────────────
+/** @param {{ initialTab?: string }} [props] */
 export default function ReviewerPortalContent({ initialTab } = {}) {
   const { user } = useAuth();
   const { data } = useApp();

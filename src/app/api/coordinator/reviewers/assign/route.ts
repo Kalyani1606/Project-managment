@@ -144,7 +144,7 @@ export async function POST(req: Request) {
         data: {
           reviewerId: reviewer.id,
           reviewDeadline: reviewDeadline ? new Date(reviewDeadline) : null,
-          assignedById: session.id,
+          assignedById: session!.id,
           status: "PENDING",
         },
         include: {
@@ -158,7 +158,7 @@ export async function POST(req: Request) {
           reviewerId: reviewer.id,
           projectId: project.id,
           teamId: team.id,
-          assignedById: session.id,
+          assignedById: session!.id,
           reviewDeadline: reviewDeadline ? new Date(reviewDeadline) : null,
           status: "PENDING",
         },
@@ -264,7 +264,7 @@ export async function DELETE(req: Request) {
       const existing = await prisma.reviewAssignment.findFirst({
         where: { teamId },
       });
-      targetId = existing?.id;
+      targetId = existing?.id ?? null;
     }
 
     if (!targetId) {
