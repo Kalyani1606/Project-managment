@@ -13,6 +13,17 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     const joinCode = normalizeTeamJoinCode(body?.joinCode);
+    const expectedEmail = body?.expectedEmail ? String(body.expectedEmail).trim().toLowerCase() : "";
+
+    if (expectedEmail && session.email.toLowerCase() !== expectedEmail) {
+      return NextResponse.json(
+        {
+          error: `This tab's session switched to ${session.name} (${session.email}). Synced view to the active account — please try again.`,
+          sessionMismatch: true,
+        },
+        { status: 409 }
+      );
+    }
 
     if (!joinCode || joinCode.length < 4) {
       return NextResponse.json(

@@ -228,7 +228,7 @@ export function AnimatedAuthCard({
       if (!res.ok) throw new Error(data.error || "Invalid credentials. Please try again.");
 
       showToast(`Welcome back, ${data.user.name}!`, "success");
-      login(data.user);
+      login(data.user, data.sessionToken);
       if (onCloseModal) onCloseModal();
       if (data.user.role === "INTERNSHIP_COORDINATOR" || role === "INTERNSHIP_COORDINATOR") {
         router.push("/internship-coordinator");

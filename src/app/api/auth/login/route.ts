@@ -99,6 +99,7 @@ export async function POST(request: Request) {
       success: true,
       message: "Authentication successful",
       user: formatSafeUser(user),
+      sessionToken: token,
     });
 
     const portalKey = normalizePortalKey(selectedRole) || getPortalForRole(user.role);

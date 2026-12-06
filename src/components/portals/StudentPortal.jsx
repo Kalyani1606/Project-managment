@@ -190,7 +190,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       if (teamsRes.ok) {
         const teamsPayload = await teamsRes.json();
         if (Array.isArray(teamsPayload?.teams)) {
-          syncServerTeams(teamsPayload.teams);
+          syncServerTeams(teamsPayload.teams, user?.email || profile.email);
         }
       }
       if (invitesRes.ok) {
@@ -210,7 +210,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     if (user?.id) {
       refreshServerTeamState();
     }
-  }, [user?.id]);
+  }, [user?.id, user?.email]);
 
   const [domain, setDomain] = useState(() => {
     if (!userTeam?.domain) return 'Artificial Intelligence';
@@ -462,9 +462,19 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       const res = await fetch('/api/teams/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ joinCode: cleanCode }),
+        body: JSON.stringify({ joinCode: cleanCode, expectedEmail: profile.email || '' }),
       });
       const payload = await res.json().catch(() => ({}));
+
+      if (res.status === 409 && payload?.sessionMismatch) {
+        await refreshUser();
+        await refreshServerTeamState();
+        setTeamActionStatus({
+          type: 'info',
+          message: payload.error || 'Signed-in student changed. View synced to active account.',
+        });
+        return;
+      }
 
       if (res.ok && payload.team) {
         joinTeamByCode(cleanCode, profile, payload.team);

@@ -955,11 +955,20 @@ export const AppProvider = ({ children }) => {
     return mergedTeam;
   };
 
-  const syncServerTeams = (serverTeams = []) => {
+  const syncServerTeams = (serverTeams = [], activeUserEmail = '') => {
     if (!Array.isArray(serverTeams)) return;
+    const cleanEmail = String(activeUserEmail || '').trim().toLowerCase();
     setData(prev => {
       const serverIds = new Set(serverTeams.map(st => st.id));
-      let nextTeams = (prev.teams || []).filter(t => !t.dbId || serverIds.has(t.dbId));
+      let nextTeams = (prev.teams || []).filter(t => {
+        if (!t.dbId) return true;
+        if (serverIds.has(t.dbId)) return true;
+        if (!cleanEmail) return false;
+        const involvesActiveUser =
+          (t.leaderEmail && t.leaderEmail.toLowerCase() === cleanEmail) ||
+          (t.members || []).some(m => m.email && m.email.toLowerCase() === cleanEmail);
+        return !involvesActiveUser;
+      });
       for (const st of serverTeams) {
         const idx = nextTeams.findIndex(
           t =>

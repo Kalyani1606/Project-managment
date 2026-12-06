@@ -5,6 +5,7 @@ import { prisma } from "./prisma";
 
 const JWT_SECRET = process.env.JWT_SECRET || "nexus-academic-super-secure-key-2026-phase-1";
 export const AUTH_COOKIE_NAME = "nexus_auth_token";
+export const TAB_AUTH_HEADER = "x-tab-auth-token";
 
 export type PortalKey = "student" | "mentor" | "reviewer" | "coordinator" | "internship-coordinator";
 
@@ -153,7 +154,18 @@ export async function getSessionUser(portalHint?: PortalKey | null) {
 
     let payload: TokenPayload | null = null;
 
-    if (portal) {
+    // Prioritize per-tab bearer token so two accounts can stay open in separate browser tabs safely
+    try {
+      const tabToken = headers().get(TAB_AUTH_HEADER)?.trim();
+      const tabPayload = tabToken ? verifyToken(tabToken) : null;
+      if (tabPayload?.userId && (!portal || doesRoleMatchPortal(tabPayload.role, portal))) {
+        payload = tabPayload;
+      }
+    } catch {
+      // headers() may be unavailable outside request context
+    }
+
+    if (!payload && portal) {
       const portalToken = cookieStore.get(PORTAL_COOKIE_NAMES[portal])?.value;
       const portalPayload = portalToken ? verifyToken(portalToken) : null;
       if (portalPayload?.userId && doesRoleMatchPortal(portalPayload.role, portal)) {
@@ -165,7 +177,7 @@ export async function getSessionUser(portalHint?: PortalKey | null) {
           payload = legacyPayload;
         }
       }
-    } else {
+    } else if (!payload) {
       const legacyToken = cookieStore.get(AUTH_COOKIE_NAME)?.value;
       const legacyPayload = legacyToken ? verifyToken(legacyToken) : null;
       if (legacyPayload?.userId) {

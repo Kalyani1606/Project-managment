@@ -25,10 +25,22 @@ function doesRoleMatchPortal(role: string | undefined, portal: PortalKey | null)
   return role === "STUDENT";
 }
 
+function getPortalForUserRole(role?: string | null): PortalKey {
+  if (role === "INTERNSHIP_COORDINATOR") return "internship-coordinator";
+  if (role === "COORDINATOR" || role === "HOD") return "coordinator";
+  if (role === "REVIEWER") return "reviewer";
+  if (role === "TEACHER" || role === "MENTOR") return "mentor";
+  return "student";
+}
+
+function getTabTokenStorageKey(portal: PortalKey): string {
+  return `ph_tab_token_${portal}`;
+}
+
 interface AuthContextType {
   user: SafeUser | null;
   loading: boolean;
-  login: (user: SafeUser) => void;
+  login: (user: SafeUser, sessionToken?: string) => void;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   isAuthModalOpen: boolean;
@@ -83,6 +95,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!headers.has("x-portal-role")) {
           headers.set("x-portal-role", currentPortal);
         }
+        const tabToken = window.sessionStorage.getItem(getTabTokenStorageKey(currentPortal));
+        if (tabToken && !headers.has("x-tab-auth-token")) {
+          headers.set("x-tab-auth-token", tabToken);
+        }
         return origFetch(input, { ...init, headers });
       }
       return origFetch(input, init);
@@ -97,7 +113,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const endpoint = currentPortal
         ? `/api/auth/me?portal=${currentPortal}&auto=1`
         : "/api/auth/me";
-      const res = await fetch(endpoint, currentPortal ? { headers: { "x-portal-role": currentPortal } } : undefined);
+      const reqHeaders: Record<string, string> = {};
+      if (currentPortal) {
+        reqHeaders["x-portal-role"] = currentPortal;
+        if (typeof window !== "undefined") {
+          const tabToken = window.sessionStorage.getItem(getTabTokenStorageKey(currentPortal));
+          if (tabToken) {
+            reqHeaders["x-tab-auth-token"] = tabToken;
+          }
+        }
+      }
+      const res = await fetch(endpoint, Object.keys(reqHeaders).length > 0 ? { headers: reqHeaders } : undefined);
       if (res.ok) {
         const data = await res.json();
         setUser(data.user);
@@ -137,7 +163,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const effectiveUser =
     portalPending || (user && !doesRoleMatchPortal(user.role, currentPortal)) ? null : user;
 
-  const login = (userData: SafeUser) => {
+  const login = (userData: SafeUser, sessionToken?: string) => {
+    if (typeof window !== "undefined" && sessionToken) {
+      const targetPortal = getPortalForUserRole(userData.role);
+      window.sessionStorage.setItem(getTabTokenStorageKey(targetPortal), sessionToken);
+    }
     setUser(userData);
     setIsAuthModalOpen(false);
     if (userData.role === "INTERNSHIP_COORDINATOR") {
@@ -160,6 +190,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
+      if (typeof window !== "undefined") {
+        if (currentPortal) {
+          window.sessionStorage.removeItem(getTabTokenStorageKey(currentPortal));
+        } else {
+          (["student", "mentor", "reviewer", "coordinator", "internship-coordinator"] as PortalKey[]).forEach((p) => {
+            window.sessionStorage.removeItem(getTabTokenStorageKey(p));
+          });
+        }
+      }
       const endpoint = currentPortal
         ? `/api/auth/logout?portal=${currentPortal}`
         : "/api/auth/logout";
