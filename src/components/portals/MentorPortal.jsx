@@ -751,7 +751,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-sans selection:bg-[#FF5F38] selection:text-white flex">
+    <div className="student-portal-theme min-h-screen bg-[#FAF2EC] text-[#111827] font-sans selection:bg-[#FF5F38] selection:text-white flex">
       
       {/* ========================================================================= */}
       {/* LEFT SIDEBAR PANEL (Desktop)                                              */}
@@ -795,15 +795,15 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                   }
                   setMobileSidebarOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all cursor-pointer ${
+                className={`group w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-base lg:text-[1.05rem] font-bold border-2 transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20'
-                    : 'text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]'
+                    ? 'bg-[#FF5F38] text-white border-black shadow-md shadow-[#FF5F38]/20'
+                    : 'border-transparent text-slate-500 hover:bg-[#FF5F38] hover:text-white hover:border-black hover:shadow-md hover:shadow-[#FF5F38]/20 active:bg-[#FF5F38] active:text-white active:border-black'
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <Icon className={`w-5 h-5 ${isSelected ? 'text-white' : 'text-slate-400'}`} />
-                  <span>{item.name}</span>
+                <div className="flex items-center gap-3.5">
+                  <Icon className={`w-5 h-5 shrink-0 transition-colors ${isSelected ? 'text-white' : 'text-slate-400 group-hover:text-white group-active:text-white'}`} />
+                  <span className="whitespace-nowrap">{item.name}</span>
                 </div>
               </button>
             );
@@ -815,9 +815,9 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
           <div className="h-px bg-[#EADBD0] mb-4 w-full" />
           <button
             onClick={logout}
-            className="flex items-center gap-3 px-4 py-3 w-full rounded-2xl text-sm font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer"
+            className="flex items-center gap-3.5 px-4 py-3.5 w-full rounded-2xl text-base lg:text-[1.05rem] font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer"
           >
-            <LogOut className="w-5 h-5 text-slate-400" />
+            <LogOut className="w-5 h-5 shrink-0 text-slate-400" />
             <span>Logout</span>
           </button>
         </div>
@@ -861,12 +861,14 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     setActiveTab(item.id);
                     setMobileSidebarOpen(false);
                   }}
-                  className={`flex items-center justify-between px-4 py-4 rounded-3xl text-base font-bold transition ${
-                    isSelected ? 'bg-[#FF5F38] text-white shadow-md' : 'text-slate-600 bg-white shadow-sm'
+                  className={`group flex items-center justify-between px-4 py-4 rounded-3xl text-base font-bold border-2 transition-all ${
+                    isSelected
+                      ? 'bg-[#FF5F38] text-white border-black shadow-md'
+                      : 'border-transparent text-slate-600 bg-white shadow-sm hover:bg-[#FF5F38] hover:text-white hover:border-black hover:shadow-md active:bg-[#FF5F38] active:text-white active:border-black'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <Icon className="w-5 h-5" />
+                    <Icon className="w-5 h-5 shrink-0" />
                     <span>{item.name}</span>
                   </div>
                 </button>
@@ -879,7 +881,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       {/* ========================================================================= */}
       {/* MAIN CONTENT AREA                                                         */}
       {/* ========================================================================= */}
-      <div className="flex-1 flex flex-col min-h-screen overflow-x-hidden">
+      <div className="mentor-portal-content flex-1 flex flex-col min-h-screen overflow-x-hidden">
         
         {/* Top Header Bar for Mobile & Search */}
         <header className="sticky top-0 z-40 bg-[#FAF2EC]/95 backdrop-blur-md py-4 px-6 md:px-10 border-b border-[#EADBD0] flex items-center justify-between">
@@ -3229,7 +3231,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       {/* MODAL: ADD COMPREHENSIVE PROJECT DIARY REVIEW ENTRY                        */}
       {/* ========================================================================= */}
       {showReviewModal && currentTeam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+        <div className="mentor-portal-content fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
           <div className="bg-white border border-[#EADBD0] rounded-3xl max-w-3xl w-full p-6 sm:p-8 space-y-6 my-8 shadow-2xl max-h-[90vh] overflow-y-auto">
             
             <div className="flex items-center justify-between border-b border-[#EADBD0] pb-4">
@@ -3497,7 +3499,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
       {/* MODAL: UPLOAD DOCUMENT */}
       {showDocModal && currentTeam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+        <div className="mentor-portal-content fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="bg-white border border-[#EADBD0] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
             <h3 className="text-base font-black text-[#111827]">Upload Project Document</h3>
             <form onSubmit={handleDocSubmit} className="space-y-3 text-xs">
@@ -3540,7 +3542,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
       {/* ==================== TEAM PROJECT DIARY MODAL ==================== */}
       {showTeamDiaryModal && currentTeam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl animate-in fade-in duration-150">
+        <div className="mentor-portal-content fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl animate-in fade-in duration-150">
           <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-5xl overflow-hidden border border-[#EADBD0] flex flex-col max-h-[90vh]">
             
             {/* Modal Header */}
@@ -3706,7 +3708,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       {/* VIEW PROJECT DOCUMENTS MODAL                                              */}
       {/* ========================================================================= */}
       {showTeamDocsModal && currentTeam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl animate-in fade-in duration-150">
+        <div className="mentor-portal-content fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl animate-in fade-in duration-150">
           <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-4xl overflow-hidden border border-[#EADBD0] flex flex-col max-h-[92vh]">
             
             {/* Modal Header */}
@@ -3851,7 +3853,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
         const progressPct = getTeamProgressPercentage(currentTeam);
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl animate-in fade-in duration-150">
+          <div className="mentor-portal-content fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl animate-in fade-in duration-150">
             <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-4xl overflow-hidden border border-[#EADBD0] flex flex-col max-h-[92vh]">
               
               {/* Modal Header */}
@@ -3961,7 +3963,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       {/* EVALUATE & APPROVE STUDENT REVIEW MODAL                                   */}
       {/* ========================================================================= */}
       {evaluatingEntry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl animate-in fade-in duration-150">
+        <div className="mentor-portal-content fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl animate-in fade-in duration-150">
           <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-2xl overflow-hidden border border-[#EADBD0] flex flex-col max-h-[92vh]">
             <div className="bg-[#FAF2EC] px-6 py-4 flex items-center justify-between border-b border-[#EADBD0]">
               <div className="flex items-center gap-2.5">
@@ -4074,7 +4076,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
           onClick={e => {
             if (e.target === e.currentTarget) closeInternshipDocument();
           }}
-          className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 font-serif"
+          className="mentor-portal-content fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 font-serif"
         >
           <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col border border-[#EADBD0] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 py-4 bg-[#FAF2EC] border-b border-[#EADBD0] flex items-center justify-between gap-3">
