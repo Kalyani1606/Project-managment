@@ -251,7 +251,7 @@ export default function ProjectEvaluationCards({
       </div>
 
       {/* 2-Column Internship-Style Review Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 items-stretch gap-6 lg:gap-8">
         {PROJECT_REVIEW_PHASES.map((phase) => {
           const phaseState = reviewState[phase.key] || { files: {}, completed: false, completedAt: null };
           const filesMap = phaseState.files || {};
@@ -260,7 +260,7 @@ export default function ProjectEvaluationCards({
           return (
             <div
               key={phase.key}
-              className="bg-white rounded-3xl border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 flex flex-col"
+              className="h-full bg-white rounded-3xl border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-md hover:border-[#FF5F38] transition-all duration-300 flex flex-col"
             >
               {/* Card Header */}
               <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between gap-3">
@@ -282,8 +282,8 @@ export default function ProjectEvaluationCards({
 
               {/* Card Body */}
               <div className="p-5 sm:p-6 flex-1 flex flex-col gap-4">
-                {/* Evaluation Criteria Rows */}
-                <div className="space-y-2.5">
+                {/* Evaluation Criteria Rows (matched min-height keeps Submit Documents aligned across both cards) */}
+                <div className="space-y-2.5 md:min-h-[252px]">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                       Evaluation Criteria
@@ -320,8 +320,8 @@ export default function ProjectEvaluationCards({
                   })}
                 </div>
 
-                {/* Submit Documents Block */}
-                <div className="space-y-2.5 pt-3 border-t border-[#EADBD0]/70">
+                {/* Submit Documents Block (matched min-height keeps Footers aligned evenly across both cards) */}
+                <div className="space-y-2.5 pt-3 border-t border-[#EADBD0]/70 md:min-h-[248px]">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
                       Submit Documents
