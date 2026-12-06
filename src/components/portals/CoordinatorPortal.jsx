@@ -1465,229 +1465,145 @@ export default function CoordinatorPortal({ initialTab } = {}) {
             </div>
           </div>
 
-          {/* 3 Semester Management Cards (6th Sem, 7th Sem, 8th Sem) - Student Page Design */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* 3 Semester Management Cards (6th Sem, 7th Sem, 8th Sem) - Matched to Student Portal Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
             {/* 6th Semester Card */}
-            <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-lg rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden transition-all duration-300 hover:-translate-y-1 group">
-              <div className="absolute top-6 left-6 px-3 py-1 bg-[#FF5F38]/10 text-[#FF5F38] font-black text-sm rounded-lg">
+            <div
+              onClick={() => {
+                setSelectedSemFilter('6th Semester');
+                handleTabChange('students');
+              }}
+              className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
+            >
+              <div className="absolute top-7 left-7 px-3.5 py-1.5 bg-[#FF5F38]/10 text-[#FF5F38] font-black text-sm sm:text-base rounded-xl">
                 01
               </div>
-              <div className="absolute top-6 right-6">
-                <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[11px] font-extrabold font-mono">
-                  Phase 1
+
+              <div className="flex justify-center mt-10 mb-8 relative">
+                <div className="absolute inset-0 bg-yellow-400/20 blur-xl rounded-full" />
+                <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
+                  📚
                 </span>
               </div>
 
-              <div>
-                {/* Centered Glowing 3D Icon (Exact Student Page Style) */}
-                <div className="flex justify-center mt-8 mb-6 relative">
-                  <div className="absolute inset-0 bg-yellow-400/20 blur-xl rounded-full" />
-                  <span className="text-[80px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
-                    📚
-                  </span>
-                </div>
-
-                <div className="space-y-1">
-                  <h3 className="text-xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
-                    6th Semester Projects
-                  </h3>
-                  <p className="text-sm font-bold text-slate-500">
-                    Topic Selection, Domain &amp; Proposal Review
-                  </p>
-                  <p className="text-xs text-slate-500 leading-relaxed min-h-[40px]">
-                    Team formation, Mentor selection, Domain identification and 24 CIA evaluations completed.
-                  </p>
-                </div>
-
-                {/* Details Box */}
-                <div className="p-3.5 bg-[#FAF2EC] border border-[#EADBD0]/60 rounded-2xl space-y-2 text-xs my-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">Students Enrolled:</span>
-                    <span className="font-extrabold text-[#111827] font-mono">108 Students (27 Teams)</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">Mentor Allocation:</span>
-                    <span className="font-extrabold text-emerald-600">26 / 27 Assigned</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">CIA Reviews Done:</span>
-                    <span className="font-extrabold text-indigo-600">24 Teams Evaluated</span>
-                  </div>
-                </div>
-
-                {/* Progress Bar */}
-                <div>
-                  <div className="flex justify-between text-xs font-bold mb-1.5">
-                    <span className="text-slate-600">Milestone Progress</span>
-                    <span className="text-emerald-600 font-mono">75% Completed</span>
-                  </div>
-                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                    <div className="bg-[#0D7A5F] h-full rounded-full transition-all" style={{ width: '75%' }} />
-                  </div>
-                </div>
+              <div className="flex-1 space-y-2.5">
+                <h3 className="text-xl sm:text-2xl font-black text-[#111827]">
+                  6th Semester Projects
+                </h3>
+                <p className="text-sm sm:text-base font-bold text-slate-500">
+                  Topic Selection, Domain &amp; Proposal Review
+                </p>
+                <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[72px]">
+                  Team formation, Mentor selection, Domain identification and 24 CIA evaluations completed.
+                </p>
               </div>
 
-              {/* Exact Student Page Style Action Button */}
               <button
-                onClick={() => {
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
                   setSelectedSemFilter('6th Semester');
                   handleTabChange('students');
                 }}
-                className="mt-6 flex items-center justify-between text-[#FF5F38] font-bold text-sm hover:text-[#E54D26] group/btn cursor-pointer"
+                className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] cursor-pointer"
               >
                 <span>View 6th Sem Directory</span>
-                <div className="w-8 h-8 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover/btn:bg-[#FF5F38] group-hover/btn:text-white transition-colors">
-                  <ChevronRight className="w-4 h-4" />
+                <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+                  <ChevronRight className="w-5 h-5" />
                 </div>
               </button>
             </div>
 
             {/* 7th Semester Card */}
-            <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-lg rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden transition-all duration-300 hover:-translate-y-1 group">
-              <div className="absolute top-6 left-6 px-3 py-1 bg-slate-100 text-slate-600 font-black text-sm rounded-lg">
+            <div
+              onClick={() => {
+                setSelectedSemFilter('7th Semester');
+                handleTabChange('students');
+              }}
+              className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
+            >
+              <div className="absolute top-7 left-7 px-3.5 py-1.5 bg-slate-100 text-slate-600 font-black text-sm sm:text-base rounded-xl">
                 02
               </div>
-              <div className="absolute top-6 right-6">
-                <span className="px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-[11px] font-extrabold font-mono">
-                  Phase 2
+
+              <div className="flex justify-center mt-10 mb-8 relative">
+                <div className="absolute inset-0 bg-slate-400/10 blur-xl rounded-full" />
+                <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
+                  💻
                 </span>
               </div>
 
-              <div>
-                {/* Centered Glowing 3D Icon (Exact Student Page Style) */}
-                <div className="flex justify-center mt-8 mb-6 relative">
-                  <div className="absolute inset-0 bg-slate-400/10 blur-xl rounded-full" />
-                  <span className="text-[80px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
-                    💻
-                  </span>
-                </div>
-
-                <div className="space-y-1">
-                  <h3 className="text-xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
-                    7th Semester Projects
-                  </h3>
-                  <p className="text-sm font-bold text-slate-500">
-                    Architecture, System Design &amp; Prototype
-                  </p>
-                  <p className="text-xs text-slate-500 leading-relaxed min-h-[40px]">
-                    Architecture design, Model training, System integration and 18 mid-term progress demos.
-                  </p>
-                </div>
-
-                {/* Details Box */}
-                <div className="p-3.5 bg-[#FAF2EC] border border-[#EADBD0]/60 rounded-2xl space-y-2 text-xs my-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">Students Enrolled:</span>
-                    <span className="font-extrabold text-[#111827] font-mono">84 Students (21 Teams)</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">Mentor Allocation:</span>
-                    <span className="font-extrabold text-emerald-600">21 / 21 Assigned</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">Progress Reviews:</span>
-                    <span className="font-extrabold text-indigo-600">18 Demos Completed</span>
-                  </div>
-                </div>
-
-                {/* Progress Bar */}
-                <div>
-                  <div className="flex justify-between text-xs font-bold mb-1.5">
-                    <span className="text-slate-600">Milestone Progress</span>
-                    <span className="text-blue-600 font-mono">60% Completed</span>
-                  </div>
-                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                    <div className="bg-blue-600 h-full rounded-full transition-all" style={{ width: '60%' }} />
-                  </div>
-                </div>
+              <div className="flex-1 space-y-2.5">
+                <h3 className="text-xl sm:text-2xl font-black text-[#111827]">
+                  7th Semester Projects
+                </h3>
+                <p className="text-sm sm:text-base font-bold text-slate-500">
+                  Architecture, System Design &amp; Prototype
+                </p>
+                <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[72px]">
+                  Architecture design, Model training, System integration and 18 mid-term progress demos.
+                </p>
               </div>
 
-              {/* Exact Student Page Style Action Button */}
               <button
-                onClick={() => {
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
                   setSelectedSemFilter('7th Semester');
                   handleTabChange('students');
                 }}
-                className="mt-6 flex items-center justify-between text-[#FF5F38] font-bold text-sm hover:text-[#E54D26] group/btn cursor-pointer opacity-80 hover:opacity-100"
+                className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] opacity-90 hover:opacity-100 cursor-pointer"
               >
                 <span>View 7th Sem Directory</span>
-                <div className="w-8 h-8 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover/btn:bg-[#FF5F38] group-hover/btn:text-white transition-colors">
-                  <ChevronRight className="w-4 h-4" />
+                <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+                  <ChevronRight className="w-5 h-5" />
                 </div>
               </button>
             </div>
 
             {/* 8th Semester Card */}
-            <div className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-lg rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden transition-all duration-300 hover:-translate-y-1 group">
-              <div className="absolute top-6 left-6 px-3 py-1 bg-slate-100 text-slate-600 font-black text-sm rounded-lg">
+            <div
+              onClick={() => {
+                setSelectedSemFilter('8th Semester');
+                handleTabChange('students');
+              }}
+              className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
+            >
+              <div className="absolute top-7 left-7 px-3.5 py-1.5 bg-slate-100 text-slate-600 font-black text-sm sm:text-base rounded-xl">
                 03
               </div>
-              <div className="absolute top-6 right-6">
-                <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[11px] font-extrabold font-mono">
-                  Final Phase
+
+              <div className="flex justify-center mt-10 mb-8 relative">
+                <div className="absolute inset-0 bg-[#FF5F38]/10 blur-xl rounded-full" />
+                <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
+                  🚀
                 </span>
               </div>
 
-              <div>
-                {/* Centered Glowing 3D Icon (Exact Student Page Style) */}
-                <div className="flex justify-center mt-8 mb-6 relative">
-                  <div className="absolute inset-0 bg-[#FF5F38]/10 blur-xl rounded-full" />
-                  <span className="text-[80px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
-                    🚀
-                  </span>
-                </div>
-
-                <div className="space-y-1">
-                  <h3 className="text-xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
-                    8th Semester Thesis
-                  </h3>
-                  <p className="text-sm font-bold text-slate-500">
-                    Final Thesis, Marks Verification &amp; Viva
-                  </p>
-                  <p className="text-xs text-slate-500 leading-relaxed min-h-[40px]">
-                    Performance benchmarking, Final viva presentation, Thesis verification &amp; Publication signoff.
-                  </p>
-                </div>
-
-                {/* Details Box */}
-                <div className="p-3.5 bg-[#FAF2EC] border border-[#EADBD0]/60 rounded-2xl space-y-2 text-xs my-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">Students Enrolled:</span>
-                    <span className="font-extrabold text-[#111827] font-mono">48 Students (12 Teams)</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">Thesis Submissions:</span>
-                    <span className="font-extrabold text-emerald-600">8 / 12 Submitted</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-600 font-medium">Final Evaluation:</span>
-                    <span className="font-extrabold text-amber-600">Reviewer Marks Pending</span>
-                  </div>
-                </div>
-
-                {/* Progress Bar */}
-                <div>
-                  <div className="flex justify-between text-xs font-bold mb-1.5">
-                    <span className="text-slate-600">Milestone Progress</span>
-                    <span className="text-amber-600 font-mono">40% Completed</span>
-                  </div>
-                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                    <div className="bg-[#FF5F38] h-full rounded-full transition-all" style={{ width: '40%' }} />
-                  </div>
-                </div>
+              <div className="flex-1 space-y-2.5">
+                <h3 className="text-xl sm:text-2xl font-black text-[#111827]">
+                  8th Semester Thesis
+                </h3>
+                <p className="text-sm sm:text-base font-bold text-slate-500">
+                  Final Thesis, Marks Verification &amp; Viva
+                </p>
+                <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[72px]">
+                  Performance benchmarking, Final viva presentation, Thesis verification &amp; Publication signoff.
+                </p>
               </div>
 
-              {/* Exact Student Page Style Action Button */}
               <button
-                onClick={() => {
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
                   setSelectedSemFilter('8th Semester');
                   handleTabChange('students');
                 }}
-                className="mt-6 flex items-center justify-between text-[#FF5F38] font-bold text-sm hover:text-[#E54D26] group/btn cursor-pointer opacity-80 hover:opacity-100"
+                className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] opacity-90 hover:opacity-100 cursor-pointer"
               >
                 <span>View 8th Sem Directory</span>
-                <div className="w-8 h-8 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover/btn:bg-[#FF5F38] group-hover/btn:text-white transition-colors">
-                  <ChevronRight className="w-4 h-4" />
+                <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
+                  <ChevronRight className="w-5 h-5" />
                 </div>
               </button>
             </div>
