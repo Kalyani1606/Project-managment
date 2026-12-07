@@ -86,6 +86,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     ...(user || {}),
     email: user?.email || user?.collegeEmail || data.currentUser?.email || data.studentProfile.email,
     fullName: user?.name || data.currentUser?.fullName || data.studentProfile.fullName,
+    registerNo: user?.studentProfile?.rollNumber || user?.rollNumber || data.currentUser?.registerNo || data.studentProfile.registerNo,
     phone: user?.studentProfile?.phoneNumber || user?.phoneNumber || user?.phone || data.currentUser?.phone || data.studentProfile.phone || '',
     phoneNumber: user?.studentProfile?.phoneNumber || user?.phoneNumber || user?.phone || data.currentUser?.phone || data.studentProfile.phone || '',
   };
@@ -461,6 +462,13 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       }
     } catch (err) {
       console.warn('Backend team sync deferred:', err);
+      if (user?.id) {
+        setTeamActionStatus({
+          type: 'error',
+          message: 'Could not reach database to create team. Please retry.',
+        });
+        return;
+      }
     } finally {
       setIsCreatingTeam(false);
     }

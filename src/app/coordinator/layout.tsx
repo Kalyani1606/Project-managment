@@ -69,7 +69,7 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FAF2EC] flex flex-col items-center justify-center text-[#111827]">
+      <div className="student-portal-theme min-h-screen bg-[#FAF2EC] flex flex-col items-center justify-center text-[#111827]">
         <div className="w-10 h-10 border-3 border-[#FF5F38]/30 border-t-[#FF5F38] rounded-full animate-spin mb-4" />
         <p className="text-sm font-semibold text-slate-600">Loading Coordinator Portal...</p>
       </div>
@@ -79,7 +79,7 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-sans selection:bg-[#FF5F38] selection:text-white flex">
+    <div className="student-portal-theme min-h-screen bg-[#FAF2EC] text-[#111827] selection:bg-[#FF5F38] selection:text-white flex">
       {/* LEFT SIDEBAR (Desktop) */}
       <aside className="w-64 xl:w-72 bg-[#FAF2EC] border-r border-[#EADBD0] hidden lg:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30">
         <div className="p-6 lg:p-7">
@@ -96,10 +96,10 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
         <nav className="flex-1 px-4 space-y-2 mt-2">
           <Link
             href="/coordinator?tab=dashboard"
-            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
+            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold border-2 transition-all ${
               pathname === "/coordinator" && (!searchParams.get("tab") || searchParams.get("tab") === "dashboard")
-                ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+                ? "bg-[#FF5F38] text-white border-black shadow-md shadow-[#FF5F38]/20"
+                : "border-transparent text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] active:bg-[#FF5F38] active:text-white active:border-black"
             }`}
           >
             <Home className={`w-5 h-5 ${pathname === "/coordinator" && (!searchParams.get("tab") || searchParams.get("tab") === "dashboard") ? "text-white" : "text-slate-400"}`} />
@@ -108,10 +108,10 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
 
           <Link
             href="/coordinator?tab=reviewers"
-            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
+            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold border-2 transition-all ${
               searchParams.get("tab") === "reviewers"
-                ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+                ? "bg-[#FF5F38] text-white border-black shadow-md shadow-[#FF5F38]/20"
+                : "border-transparent text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] active:bg-[#FF5F38] active:text-white active:border-black"
             }`}
           >
             <UserCheck className={`w-5 h-5 ${searchParams.get("tab") === "reviewers" ? "text-white" : "text-slate-400"}`} />
@@ -120,10 +120,10 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
 
           <Link
             href="/coordinator?tab=announcements"
-            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
+            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold border-2 transition-all ${
               searchParams.get("tab") === "announcements"
-                ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+                ? "bg-[#FF5F38] text-white border-black shadow-md shadow-[#FF5F38]/20"
+                : "border-transparent text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] active:bg-[#FF5F38] active:text-white active:border-black"
             }`}
           >
             <Megaphone className={`w-5 h-5 ${searchParams.get("tab") === "announcements" ? "text-white" : "text-slate-400"}`} />
@@ -132,10 +132,10 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
 
           <Link
             href="/coordinator?tab=queries"
-            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
+            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold border-2 transition-all ${
               searchParams.get("tab") === "queries"
-                ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+                ? "bg-[#FF5F38] text-white border-black shadow-md shadow-[#FF5F38]/20"
+                : "border-transparent text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] active:bg-[#FF5F38] active:text-white active:border-black"
             }`}
           >
             <MessageSquareQuote className={`w-5 h-5 ${searchParams.get("tab") === "queries" ? "text-white" : "text-slate-400"}`} />
@@ -144,10 +144,10 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
 
           <Link
             href="/coordinator?tab=marks"
-            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
+            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold border-2 transition-all ${
               searchParams.get("tab") === "marks" || searchParams.get("tab") === "reviews"
-                ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+                ? "bg-[#FF5F38] text-white border-black shadow-md shadow-[#FF5F38]/20"
+                : "border-transparent text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] active:bg-[#FF5F38] active:text-white active:border-black"
             }`}
           >
             <BarChart3 className={`w-5 h-5 ${searchParams.get("tab") === "marks" || searchParams.get("tab") === "reviews" ? "text-white" : "text-slate-400"}`} />
@@ -156,10 +156,10 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
 
           <Link
             href="/coordinator?tab=profile"
-            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold transition-all ${
+            className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm lg:text-base font-bold border-2 transition-all ${
               searchParams.get("tab") === "profile"
-                ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                : "text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38]"
+                ? "bg-[#FF5F38] text-white border-black shadow-md shadow-[#FF5F38]/20"
+                : "border-transparent text-slate-500 hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] active:bg-[#FF5F38] active:text-white active:border-black"
             }`}
           >
             <User className={`w-5 h-5 ${searchParams.get("tab") === "profile" ? "text-white" : "text-slate-400"}`} />
@@ -264,10 +264,10 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
               <Link
                 href="/coordinator?tab=dashboard"
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-base font-bold ${
+                className={`flex items-center gap-3 px-4 py-4 rounded-3xl text-base font-bold border-2 transition-all ${
                   pathname === "/coordinator" && (!searchParams.get("tab") || searchParams.get("tab") === "dashboard")
-                    ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                    : "bg-white text-slate-700 border border-[#EADBD0]"
+                    ? "bg-[#FF5F38] text-white border-black shadow-md"
+                    : "border-transparent text-slate-600 bg-white shadow-sm hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] active:bg-[#FF5F38] active:text-white active:border-black"
                 }`}
               >
                 <Home className="w-5 h-5" /> Dashboard
@@ -275,10 +275,10 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
               <Link
                 href="/coordinator?tab=reviewers"
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-base font-bold ${
+                className={`flex items-center gap-3 px-4 py-4 rounded-3xl text-base font-bold border-2 transition-all ${
                   searchParams.get("tab") === "reviewers"
-                    ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                    : "bg-white text-slate-700 border border-[#EADBD0]"
+                    ? "bg-[#FF5F38] text-white border-black shadow-md"
+                    : "border-transparent text-slate-600 bg-white shadow-sm hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] active:bg-[#FF5F38] active:text-white active:border-black"
                 }`}
               >
                 <UserCheck className="w-5 h-5" /> Reviewers Panel
@@ -286,10 +286,10 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
               <Link
                 href="/coordinator?tab=announcements"
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-base font-bold ${
+                className={`flex items-center gap-3 px-4 py-4 rounded-3xl text-base font-bold border-2 transition-all ${
                   searchParams.get("tab") === "announcements"
-                    ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                    : "bg-white text-slate-700 border border-[#EADBD0]"
+                    ? "bg-[#FF5F38] text-white border-black shadow-md"
+                    : "border-transparent text-slate-600 bg-white shadow-sm hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] active:bg-[#FF5F38] active:text-white active:border-black"
                 }`}
               >
                 <Megaphone className="w-5 h-5" /> Announcements
@@ -297,10 +297,10 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
               <Link
                 href="/coordinator?tab=queries"
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-base font-bold ${
+                className={`flex items-center gap-3 px-4 py-4 rounded-3xl text-base font-bold border-2 transition-all ${
                   searchParams.get("tab") === "queries"
-                    ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                    : "bg-white text-slate-700 border border-[#EADBD0]"
+                    ? "bg-[#FF5F38] text-white border-black shadow-md"
+                    : "border-transparent text-slate-600 bg-white shadow-sm hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] active:bg-[#FF5F38] active:text-white active:border-black"
                 }`}
               >
                 <MessageSquareQuote className="w-5 h-5" /> Student Doubts
@@ -308,10 +308,10 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
               <Link
                 href="/coordinator?tab=marks"
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-base font-bold ${
+                className={`flex items-center gap-3 px-4 py-4 rounded-3xl text-base font-bold border-2 transition-all ${
                   searchParams.get("tab") === "marks" || searchParams.get("tab") === "reviews"
-                    ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                    : "bg-white text-slate-700 border border-[#EADBD0]"
+                    ? "bg-[#FF5F38] text-white border-black shadow-md"
+                    : "border-transparent text-slate-600 bg-white shadow-sm hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] active:bg-[#FF5F38] active:text-white active:border-black"
                 }`}
               >
                 <BarChart3 className="w-5 h-5" /> Final Review & Marks
@@ -319,10 +319,10 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
               <Link
                 href="/coordinator?tab=profile"
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-base font-bold ${
+                className={`flex items-center gap-3 px-4 py-4 rounded-3xl text-base font-bold border-2 transition-all ${
                   searchParams.get("tab") === "profile"
-                    ? "bg-[#FF5F38] text-white shadow-md shadow-[#FF5F38]/20"
-                    : "bg-white text-slate-700 border border-[#EADBD0]"
+                    ? "bg-[#FF5F38] text-white border-black shadow-md"
+                    : "border-transparent text-slate-600 bg-white shadow-sm hover:bg-[#FF5F38]/10 hover:text-[#FF5F38] active:bg-[#FF5F38] active:text-white active:border-black"
                 }`}
               >
                 <User className="w-5 h-5" /> Coordinator Profile
@@ -341,7 +341,7 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <AppProvider>
-      <Suspense fallback={<div className="min-h-screen bg-[#FAF2EC] flex items-center justify-center text-xs text-slate-500 font-semibold">Loading Coordinator Portal...</div>}>
+      <Suspense fallback={<div className="student-portal-theme min-h-screen bg-[#FAF2EC] flex items-center justify-center text-sm text-slate-600 font-semibold">Loading Coordinator Portal...</div>}>
         <CoordinatorLayoutContent>{children}</CoordinatorLayoutContent>
       </Suspense>
     </AppProvider>

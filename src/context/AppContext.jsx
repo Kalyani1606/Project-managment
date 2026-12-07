@@ -349,9 +349,8 @@ export const AppProvider = ({ children }) => {
     setData(prev => {
       const serverIds = new Set(serverTeams.map(st => st.id));
       let nextTeams = (prev.teams || []).filter(t => {
-        if (!t.dbId) return true;
-        if (serverIds.has(t.dbId)) return true;
-        if (!cleanEmail) return false;
+        if (t.dbId && serverIds.has(t.dbId)) return true;
+        if (!cleanEmail) return !t.dbId;
         const involvesActiveUser =
           (t.leaderEmail && t.leaderEmail.toLowerCase() === cleanEmail) ||
           (t.members || []).some(m => m.email && m.email.toLowerCase() === cleanEmail);
