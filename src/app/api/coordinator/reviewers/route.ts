@@ -8,14 +8,11 @@ import { withTtlCache } from "@/lib/ttlCache";
 export async function GET() {
   try {
     const payload = getSessionTokenPayload();
-    if (!payload || (payload.role !== "COORDINATOR" && payload.role !== "HOD")) {
-      const defaultCoordinator = await prisma.user.findFirst({
-        where: { role: "COORDINATOR" },
-        select: { id: true },
-      });
-      if (!defaultCoordinator) {
-        return NextResponse.json({ error: "Unauthorized. Coordinator or HOD access required." }, { status: 401 });
-      }
+    if (!payload) {
+      return NextResponse.json({ error: "Unauthorized. Coordinator or HOD access required." }, { status: 401 });
+    }
+    if (!["COORDINATOR", "INTERNSHIP_COORDINATOR", "HOD"].includes(payload.role)) {
+      return NextResponse.json({ error: "Forbidden. Coordinator or HOD access required." }, { status: 403 });
     }
 
     const result = await withTtlCache("coordinator:reviewers", 45000, async () => {

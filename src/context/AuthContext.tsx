@@ -111,7 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshUser = useCallback(async () => {
     try {
       const endpoint = currentPortal
-        ? `/api/auth/me?portal=${currentPortal}&auto=1`
+        ? `/api/auth/me?portal=${currentPortal}`
         : "/api/auth/me";
       const reqHeaders: Record<string, string> = {};
       if (currentPortal) {
@@ -217,8 +217,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ? `/api/auth/logout?portal=${currentPortal}`
         : "/api/auth/logout";
       await fetch(endpoint, { method: "POST" });
-      setUser(null);
-      router.push("/");
+      if (typeof window !== "undefined") {
+        window.location.assign("/");
+      } else {
+        setUser(null);
+        router.push("/");
+      }
     } catch (err) {
       console.error("Logout failed:", err);
     }

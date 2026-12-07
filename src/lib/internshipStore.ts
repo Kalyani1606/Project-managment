@@ -28,15 +28,13 @@ export function dataUrlToBlobUrl(dataUrl?: string | null): string | null {
 }
 
 export interface Review1Scores {
-  scope: number;
-  onboarding: number;
-  presentation: number;
+  interimReport: number;
+  industryAssessment: number;
 }
 
 export interface Review2Scores {
-  implementation: number;
-  industryFeedback: number;
-  viva: number;
+  finalReport: number;
+  vivaVoce: number;
 }
 
 export interface SemesterInternshipData {
@@ -85,14 +83,17 @@ export type InternshipsStore = Record<InternshipSemKey, SemesterInternshipData>;
 
 export const INTERNSHIP_STORAGE_KEY_PREFIX = "nexus_student_internships_v1";
 
+export const INTERNSHIP_REVIEW1_MAX = 125;
+export const INTERNSHIP_REVIEW2_MAX = 125;
+export const INTERNSHIP_TOTAL_MAX = 250;
+
 export const INTERNSHIP_REVIEW1_CRITERIA: {
   key: keyof Review1Scores;
   title: string;
   maxMarks: number;
 }[] = [
-  { key: "scope", title: "Offer Letter & Problem Scope Verification", maxMarks: 15 },
-  { key: "onboarding", title: "Company Onboarding & System Study", maxMarks: 15 },
-  { key: "presentation", title: "Weekly Log & Review 1 Presentation", maxMarks: 20 },
+  { key: "interimReport", title: "Interim Report", maxMarks: 50 },
+  { key: "industryAssessment", title: "Industry Assessment", maxMarks: 75 },
 ];
 
 export const INTERNSHIP_REVIEW2_CRITERIA: {
@@ -100,9 +101,8 @@ export const INTERNSHIP_REVIEW2_CRITERIA: {
   title: string;
   maxMarks: number;
 }[] = [
-  { key: "implementation", title: "Technical Implementation & Deliverables", maxMarks: 20 },
-  { key: "industryFeedback", title: "Industry Mentor Feedback & Performance", maxMarks: 15 },
-  { key: "viva", title: "Final Viva Presentation & Demo", maxMarks: 15 },
+  { key: "finalReport", title: "Internship Final Report", maxMarks: 75 },
+  { key: "vivaVoce", title: "Viva Voce", maxMarks: 50 },
 ];
 
 export function createEmptySemesterInternship(
@@ -125,7 +125,7 @@ export function createEmptySemesterInternship(
     review1Notes: "",
     review1Completed: false,
     review1CompletedAt: null,
-    review1Scores: { scope: 0, onboarding: 0, presentation: 0 },
+    review1Scores: { interimReport: 0, industryAssessment: 0 },
     review1Total: null,
     review1MentorRemarks: "",
     review1EvaluatedBy: null,
@@ -135,7 +135,7 @@ export function createEmptySemesterInternship(
     review2Notes: "",
     review2Completed: false,
     review2CompletedAt: null,
-    review2Scores: { implementation: 0, industryFeedback: 0, viva: 0 },
+    review2Scores: { finalReport: 0, vivaVoce: 0 },
     review2Total: null,
     review2MentorRemarks: "",
     review2EvaluatedBy: null,

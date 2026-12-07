@@ -11,6 +11,7 @@ import {
   loadStudentInternshipStore,
   dataUrlToBlobUrl,
   hasAnyInternshipUploads,
+  getSubmittedInternshipDocuments,
 } from '@/lib/internshipStore';
 import {
   User,
@@ -204,6 +205,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   // Internship Navigation & Live Student Data Sync State
   const [selectedInternshipSem, setSelectedInternshipSem] = useState(null);
   const [selectedInternshipStudentKey, setSelectedInternshipStudentKey] = useState(null);
+  const [showInternshipDocsModal, setShowInternshipDocsModal] = useState(false);
+  const [showInternshipProgressModal, setShowInternshipProgressModal] = useState(false);
   const [internshipStudentSearch, setInternshipStudentSearch] = useState('');
   const [internshipSyncTick, setInternshipSyncTick] = useState(0);
   const [apiMentorTeams, setApiMentorTeams] = useState([]);
@@ -521,47 +524,22 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       });
     });
 
-    // 2. Individual students mentored in AppContext
-    assignedTeams.forEach(entry => {
-      (entry.members || []).forEach(m => {
-        addStudentRecord({
-          name: m.name || 'Student',
-          email: m.email || '',
-          regNo: m.regNo || m.rollNumber || 'N/A',
-          phone: m.phoneNumber || m.phone || '',
+    // 2. Individual students mentored in AppContext (only when unauthenticated / demo fallback)
+    if (!user?.id) {
+      assignedTeams.forEach(entry => {
+        (entry.members || []).forEach(m => {
+          addStudentRecord({
+            name: m.name || 'Student',
+            email: m.email || '',
+            regNo: m.regNo || m.rollNumber || 'N/A',
+            phone: m.phoneNumber || m.phone || '',
+          });
         });
       });
-    });
-
-    // 3. Also surface any individual student internship uploaded locally on this browser
-    if (typeof window !== 'undefined') {
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const storageKey = localStorage.key(i);
-          if (!storageKey || !storageKey.startsWith(`${INTERNSHIP_STORAGE_KEY_PREFIX}_`)) continue;
-          const rawEmail = storageKey.slice(INTERNSHIP_STORAGE_KEY_PREFIX.length + 1);
-          if (!rawEmail) continue;
-          const store = loadStudentInternshipStore(rawEmail);
-          if (!hasAnyInternshipUploads(store)) continue;
-
-          const normalized = rawEmail.trim().toLowerCase();
-          if (!studentMap.has(normalized)) {
-            const activeSem = store['7th']?.companyName || store['7th']?.offerLetter ? store['7th'] : store['8th'];
-            addStudentRecord({
-              name: activeSem?.studentName || (rawEmail === 'default' ? 'Student Intern' : rawEmail.split('@')[0]),
-              email: rawEmail,
-              regNo: activeSem?.registerNo || 'N/A',
-              phone: activeSem?.mobileNumber || '',
-            });
-          }
-        }
-      } catch {
-        // ignore storage access issues
-      }
     }
 
     return Array.from(studentMap.values());
-  }, [apiMentorTeams, assignedTeams, internshipSyncTick]);
+  }, [apiMentorTeams, assignedTeams, user?.id, internshipSyncTick]);
 
   // Student Doubts & Queries directed to Mentor
   const mentorQueries = (data.studentQueries || []).filter(
@@ -2569,6 +2547,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                   const r1Total = selectedSemData.review1Total;
                   const r2Total = selectedSemData.review2Total;
                   const compositeTotal = r1Total !== null || r2Total !== null ? (r1Total || 0) + (r2Total || 0) : null;
+                  const submittedInternshipDocs = getSubmittedInternshipDocuments(selectedSemData);
 
                   return (
                     <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#EADBD0] shadow-sm space-y-6 animate-in fade-in zoom-in-95 duration-200">
@@ -2576,7 +2555,11 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <button
                           type="button"
-                          onClick={() => setSelectedInternshipStudentKey(null)}
+                          onClick={() => {
+                            setSelectedInternshipStudentKey(null);
+                            setShowInternshipDocsModal(false);
+                            setShowInternshipProgressModal(false);
+                          }}
                           className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#FAF2EC] hover:bg-[#FF5F38] hover:text-white text-[#111827] text-xs font-extrabold transition-all cursor-pointer group shadow-xs border border-[#EADBD0]"
                         >
                           <ChevronLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white group-hover:-translate-x-0.5 transition-all" />
@@ -2622,6 +2605,32 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setShowInternshipProgressModal(true)}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0A1628] hover:bg-[#152338] text-white text-xs font-extrabold rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
+                          >
+                            <TrendingUp className="w-4 h-4 text-[#FF5F38] shrink-0" />
+                            <span>Progress</span>
+                            <span className="bg-[#FF5F38] text-white text-[11px] font-mono px-2 py-0.5 rounded-full font-bold">
+                              {progressInfo.percent}%
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setShowInternshipDocsModal(true)}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0B2E26] hover:bg-[#071f1a] text-white text-xs font-extrabold rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
+                          >
+                            <FileText className="w-4 h-4 shrink-0" />
+                            <span>Documents</span>
+                            {submittedInternshipDocs.length > 0 && (
+                              <span className="bg-white/20 text-white text-[11px] font-mono px-2 py-0.5 rounded-full font-bold">
+                                {submittedInternshipDocs.length}
+                              </span>
+                            )}
+                          </button>
+
                           {selectedSemData.offerLetter && (
                             <button
                               type="button"
@@ -2671,7 +2680,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                           </div>
                           {compositeTotal !== null && (
                             <span className="px-3 py-1 rounded-full bg-white border border-[#EADBD0] text-xs font-black text-[#0B2E26]">
-                              Score: {compositeTotal} / 100
+                              Score: {compositeTotal} / 250
                             </span>
                           )}
                         </div>
@@ -2815,7 +2824,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0] space-y-4">
                         <div className="flex items-center justify-between gap-3">
                           <h3 className="text-xs font-bold text-[#FF5F38] uppercase tracking-wider">
-                            Review Evaluations (2 Reviews — 100 Marks)
+                            Review Evaluations (2 Reviews — 250 Marks)
                           </h3>
                           <span className="text-xs font-bold text-slate-600">
                             {(selectedSemData.review1Completed ? 1 : 0) + (selectedSemData.review2Completed ? 1 : 0)} / 2 Completed
@@ -2842,7 +2851,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                 }`}
                               >
                                 {selectedSemData.review1Total !== null
-                                  ? `${selectedSemData.review1Total} / 50 M`
+                                  ? `${selectedSemData.review1Total} / 125 M`
                                   : selectedSemData.review1Completed
                                   ? '✓ Completed'
                                   : 'Pending'}
@@ -2924,7 +2933,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                 }`}
                               >
                                 {selectedSemData.review2Total !== null
-                                  ? `${selectedSemData.review2Total} / 50 M`
+                                  ? `${selectedSemData.review2Total} / 125 M`
                                   : selectedSemData.review2Completed
                                   ? '✓ Completed'
                                   : 'Pending'}
@@ -3068,6 +3077,288 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                           </div>
                         )}
                       </div>
+
+                      {/* INTERNSHIP DOCUMENTS MODAL */}
+                      {showInternshipDocsModal && (
+                        <div className="mentor-portal-content fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl animate-in fade-in duration-150">
+                          <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-4xl overflow-hidden border border-[#EADBD0] flex flex-col max-h-[92vh]">
+                            <div className="bg-[#FAF2EC] px-6 sm:px-8 py-5 flex items-center justify-between border-b border-[#EADBD0]">
+                              <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-2xl bg-[#0B2E26] text-white flex items-center justify-center shadow-xs">
+                                  <FileText className="w-5 h-5" />
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <h3 className="text-base sm:text-lg font-black text-[#111827]">
+                                      Uploaded Internship Documents
+                                    </h3>
+                                    <span className="bg-[#FF5F38] text-white text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full">
+                                      {displayRegNo}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-slate-500 font-medium">
+                                    {displayName} • {semKey} Semester — Offer Letter, Review 1, Review 2 &amp; Final Report
+                                  </p>
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => setShowInternshipDocsModal(false)}
+                                className="bg-white hover:bg-slate-100 p-2 rounded-2xl border border-[#EADBD0] text-slate-500 transition cursor-pointer"
+                              >
+                                <X className="w-5 h-5" />
+                              </button>
+                            </div>
+
+                            <div className="p-6 sm:p-8 overflow-y-auto space-y-5">
+                              {submittedInternshipDocs.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center text-slate-400 opacity-85 py-12 bg-[#FAF2EC]/50 rounded-2xl border-2 border-dashed border-[#EADBD0] p-8">
+                                  <FileText className="w-12 h-12 mb-3 text-slate-300" />
+                                  <h3 className="text-base font-black text-slate-600 mb-1">No Documents Uploaded Yet</h3>
+                                  <p className="text-xs font-medium text-slate-400 text-center max-w-sm">
+                                    Offer letter, Review 1 (Interim Report &amp; PPT), Review 2 (Company Evaluation Sheet, Report &amp; PPT), and Final Report uploaded by {displayName} will appear here.
+                                  </p>
+                                </div>
+                              ) : (
+                                <div className="overflow-x-auto border border-[#EADBD0] rounded-2xl shadow-xs">
+                                  <table className="w-full text-left text-sm border-collapse bg-white">
+                                    <thead>
+                                      <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-black text-[#111827] uppercase tracking-wider">
+                                        <th className="py-3.5 px-5">Document Title &amp; File</th>
+                                        <th className="py-3.5 px-4">Stage / Review</th>
+                                        <th className="py-3.5 px-4">Uploaded Date</th>
+                                        <th className="py-3.5 px-4">File Size</th>
+                                        <th className="py-3.5 px-5 text-right">Action</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-[#EADBD0]">
+                                      {submittedInternshipDocs.map((docItem) => (
+                                        <tr key={docItem.key} className="hover:bg-[#FAF2EC]/40 transition-colors">
+                                          <td className="py-4 px-5">
+                                            <div className="flex items-center gap-3">
+                                              <div className="w-9 h-9 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-center text-[#FF5F38] shrink-0">
+                                                <FileText className="w-4 h-4" />
+                                              </div>
+                                              <div className="min-w-0">
+                                                <p className="font-extrabold text-sm text-[#111827] leading-tight">{docItem.label}</p>
+                                                <p className="text-[11px] text-slate-500 font-mono truncate max-w-[260px] mt-0.5">
+                                                  {docItem.file.name}
+                                                </p>
+                                              </div>
+                                            </div>
+                                          </td>
+                                          <td className="py-4 px-4 whitespace-nowrap text-xs font-semibold text-slate-700">
+                                            <span className="bg-[#0B2E26] text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                                              {docItem.reviewStage}
+                                            </span>
+                                          </td>
+                                          <td className="py-4 px-4 whitespace-nowrap text-xs font-mono font-bold text-slate-600">
+                                            {docItem.file.uploadedAt || 'Uploaded'}
+                                          </td>
+                                          <td className="py-4 px-4 whitespace-nowrap text-xs font-mono text-slate-500">
+                                            {docItem.file.size || '—'}
+                                          </td>
+                                          <td className="py-4 px-5 whitespace-nowrap text-right">
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setShowInternshipDocsModal(false);
+                                                openInternshipDocument(
+                                                  docItem.file,
+                                                  `${docItem.reviewStage} — ${docItem.label}`,
+                                                  selectedSemData,
+                                                  displayName
+                                                );
+                                              }}
+                                              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl transition-all cursor-pointer shadow-sm shadow-[#FF5F38]/20"
+                                            >
+                                              <span>View / Open</span>
+                                              <ExternalLink className="w-3.5 h-3.5" />
+                                            </button>
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              )}
+
+                              {/* Complete Submission Checklist (All 7 Expected Internship Docs) */}
+                              <div className="bg-[#FAF2EC]/60 border border-[#EADBD0] rounded-2xl p-4 space-y-2.5">
+                                <div className="text-[11px] font-black uppercase tracking-wider text-slate-600">
+                                  All Submission Slots ({submittedInternshipDocs.length} / 7 Uploaded)
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+                                  {[
+                                    { label: 'Offer Letter', stage: 'Onboarding', file: selectedSemData.offerLetter },
+                                    { label: 'Interim Report', stage: 'Review 1 (CIA)', file: selectedSemData.review1InterimReportFile },
+                                    { label: 'Review 1 PPT', stage: 'Review 1 (CIA)', file: selectedSemData.review1PptFile },
+                                    { label: 'Company Evaluation Sheet', stage: 'Review 2 (ESE)', file: selectedSemData.review2EvalSheetFile },
+                                    { label: 'Review 2 Report', stage: 'Review 2 (ESE)', file: selectedSemData.review2ReportFile },
+                                    { label: 'Review 2 PPT', stage: 'Review 2 (ESE)', file: selectedSemData.review2PptFile },
+                                    { label: 'Final Internship Report', stage: 'Final Phase', file: selectedSemData.finalReportFile },
+                                  ].map(slot => (
+                                    <div
+                                      key={slot.label}
+                                      className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 ${
+                                        slot.file
+                                          ? 'bg-white border-emerald-200 text-[#111827]'
+                                          : 'bg-white/60 border-[#EADBD0] text-slate-400'
+                                      }`}
+                                    >
+                                      <div className="min-w-0">
+                                        <div className="font-bold truncate">{slot.label}</div>
+                                        <div className="text-[10px] opacity-75">{slot.stage}</div>
+                                      </div>
+                                      <span
+                                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                          slot.file ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
+                                        }`}
+                                      >
+                                        {slot.file ? '✓ Uploaded' : 'Pending'}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="p-4 bg-[#FAF2EC] border-t border-[#EADBD0] flex items-center justify-between">
+                              <span className="text-xs font-mono text-slate-600 font-semibold">
+                                {submittedInternshipDocs.length} of 7 Internship Documents Uploaded
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setShowInternshipDocsModal(false)}
+                                className="px-6 py-2.5 rounded-xl border border-[#EADBD0] bg-white text-slate-700 font-bold hover:bg-slate-100 cursor-pointer text-xs transition"
+                              >
+                                Close
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* INTERNSHIP PROGRESS TRACKER MODAL */}
+                      {showInternshipProgressModal && (
+                        <div className="mentor-portal-content fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl animate-in fade-in duration-150">
+                          <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-4xl overflow-hidden border border-[#EADBD0] flex flex-col max-h-[92vh]">
+                            <div className="bg-[#FAF2EC] px-6 sm:px-8 py-5 flex items-center justify-between border-b border-[#EADBD0]">
+                              <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-2xl bg-[#0A1628] text-[#FF5F38] flex items-center justify-center shadow-xs">
+                                  <Sparkles className="w-5 h-5 text-[#FF5F38]" />
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <h3 className="text-base sm:text-lg font-black text-[#111827]">
+                                      Internship Progress Tracker
+                                    </h3>
+                                    <span className="bg-[#FF5F38] text-white text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full">
+                                      {displayRegNo}
+                                    </span>
+                                    <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                                      {semKey} Semester
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-slate-500 font-medium">
+                                    {displayName} — Real-time 4-Step Internship &amp; Review Completion
+                                  </p>
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => setShowInternshipProgressModal(false)}
+                                className="bg-white hover:bg-slate-100 p-2 rounded-2xl border border-[#EADBD0] text-slate-500 transition cursor-pointer"
+                              >
+                                <X className="w-5 h-5" />
+                              </button>
+                            </div>
+
+                            <div className="p-6 sm:p-8 overflow-y-auto space-y-6">
+                              <div className="bg-white border border-[#EADBD0] shadow-sm p-6 sm:p-8 rounded-3xl space-y-5">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                  <div>
+                                    <h3 className="text-xl font-black text-[#111827] flex items-center gap-2">
+                                      <Sparkles className="w-5 h-5 text-[#FF5F38]" />
+                                      <span>{semKey} Semester Internship Progress</span>
+                                    </h3>
+                                    <p className="text-xs text-slate-500 font-medium mt-0.5">
+                                      Onboarding, Review 1 (CIA), Review 2 (ESE), and Final Report verification for {displayName}
+                                    </p>
+                                  </div>
+                                  <span className="text-3xl font-black text-[#FF5F38] font-mono">
+                                    {progressInfo.percent}%
+                                  </span>
+                                </div>
+
+                                <div className="w-full bg-slate-100 h-4 rounded-full overflow-hidden border border-[#EADBD0]">
+                                  <div
+                                    className="bg-gradient-to-r from-blue-600 via-indigo-600 to-[#FF5F38] h-full transition-all duration-500 rounded-full"
+                                    style={{ width: `${progressInfo.percent}%` }}
+                                  />
+                                </div>
+
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-center text-xs">
+                                  {progressInfo.steps.map(st => (
+                                    <div
+                                      key={st.id}
+                                      className={`p-3.5 rounded-2xl border transition-all ${
+                                        st.isDone
+                                          ? 'bg-[#FAF2EC] border-[#FF5F38]/30 text-[#111827] font-bold shadow-xs'
+                                          : 'bg-slate-50 border-slate-200 text-slate-400'
+                                      }`}
+                                    >
+                                      <div className="text-[10px] text-slate-400 uppercase tracking-wider font-mono">
+                                        Step {st.id}
+                                      </div>
+                                      <div className="text-xs font-black truncate mt-1 text-[#111827]">{st.title}</div>
+                                      <div className={`text-xs mt-1.5 font-bold ${st.isDone ? 'text-emerald-700 font-extrabold' : 'text-slate-400'}`}>
+                                        {st.isDone ? '✓ Done' : '⏳ Pending'}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+                                <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0]">
+                                  <div className="text-lg font-black font-mono text-[#111827]">
+                                    {r1Total !== null ? `${r1Total} / 125` : 'Pending'}
+                                  </div>
+                                  <div className="text-xs font-bold text-slate-500 mt-0.5">Review 1 (CIA)</div>
+                                </div>
+                                <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0]">
+                                  <div className="text-lg font-black font-mono text-[#111827]">
+                                    {r2Total !== null ? `${r2Total} / 125` : 'Pending'}
+                                  </div>
+                                  <div className="text-xs font-bold text-slate-500 mt-0.5">Review 2 (ESE)</div>
+                                </div>
+                                <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0]">
+                                  <div className="text-lg font-black font-mono text-[#FF5F38]">
+                                    {compositeTotal !== null ? `${compositeTotal} / 250` : 'Pending'}
+                                  </div>
+                                  <div className="text-xs font-bold text-slate-500 mt-0.5">Total Score</div>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="p-4 bg-[#FAF2EC] border-t border-[#EADBD0] flex items-center justify-between">
+                              <span className="text-xs font-mono text-slate-600 font-semibold">
+                                {progressInfo.steps.filter(s => s.isDone).length}/4 Internship Milestones • {progressInfo.percent}% Complete
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setShowInternshipProgressModal(false)}
+                                className="px-6 py-2.5 rounded-xl border border-[#EADBD0] bg-white text-slate-700 font-bold hover:bg-slate-100 cursor-pointer text-xs transition"
+                              >
+                                Close
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })() : (

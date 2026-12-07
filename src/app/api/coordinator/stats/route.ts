@@ -1,9 +1,20 @@
 import { NextResponse } from "next/server";
+import { getSessionTokenPayload } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { withTtlCache } from "@/lib/ttlCache";
 
+const COORDINATOR_ROLES = new Set(["COORDINATOR", "INTERNSHIP_COORDINATOR", "HOD"]);
+
 export async function GET() {
   try {
+    const session = getSessionTokenPayload();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized. Coordinator access required." }, { status: 401 });
+    }
+    if (!COORDINATOR_ROLES.has(session.role)) {
+      return NextResponse.json({ error: "Forbidden. Coordinator or HOD access required." }, { status: 403 });
+    }
+
     const data = await withTtlCache("coordinator:stats", 45000, async () => {
       const [
         totalStudents,

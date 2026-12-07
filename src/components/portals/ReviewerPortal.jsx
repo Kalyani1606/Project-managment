@@ -252,8 +252,8 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
   const [internshipTeamFilter, setInternshipTeamFilter] = useState("ALL");
   const [internshipSyncTick, setInternshipSyncTick] = useState(0);
   const [evaluatingInternship, setEvaluatingInternship] = useState(null);
-  const [r1EvalForm, setR1EvalForm] = useState({ scope: 0, onboarding: 0, presentation: 0, remarks: "" });
-  const [r2EvalForm, setR2EvalForm] = useState({ implementation: 0, industryFeedback: 0, viva: 0, remarks: "" });
+  const [r1EvalForm, setR1EvalForm] = useState({ interimReport: 0, industryAssessment: 0, remarks: "" });
+  const [r2EvalForm, setR2EvalForm] = useState({ finalReport: 0, vivaVoce: 0, remarks: "" });
   const [reportRemarksInput, setReportRemarksInput] = useState("");
   const [previewingInternshipDoc, setPreviewingInternshipDoc] = useState(null);
 
@@ -387,54 +387,19 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
       });
     });
 
-    // Also include any student internship uploaded locally on Student Portal not yet mapped via a team
-    if (typeof window !== "undefined") {
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const storageKey = localStorage.key(i);
-          if (!storageKey || !storageKey.startsWith(`${INTERNSHIP_STORAGE_KEY_PREFIX}_`)) continue;
-          const rawEmail = storageKey.slice(INTERNSHIP_STORAGE_KEY_PREFIX.length + 1);
-          if (!rawEmail) continue;
-          const emailKey = rawEmail.trim().toLowerCase();
-          if (seenEmails.has(emailKey)) continue;
-
-          const store = loadStudentInternshipStore(rawEmail);
-          if (!hasAnyInternshipUploads(store)) continue;
-
-          seenEmails.add(emailKey);
-          const activeSem = store["7th"]?.companyName || store["7th"]?.offerLetter ? store["7th"] : store["8th"];
-          list.push({
-            key: `local_${emailKey}`,
-            name: activeSem?.studentName || (rawEmail === "default" ? "Student Intern" : rawEmail.split("@")[0]),
-            email: rawEmail,
-            regNo: activeSem?.registerNo || "N/A",
-            phone: activeSem?.mobileNumber || "",
-            role: "Individual",
-            team: { id: "INDIVIDUAL", name: "Individual Student Submission" },
-            formattedTeamId: "INDIVIDUAL",
-            store,
-          });
-        }
-      } catch {
-        // ignore storage access issues
-      }
-    }
-
     return list;
   }, [reviewerInternshipTeams, internshipSyncTick]);
 
   const openInternshipEvalModal = (studentEntry, semKey, phase = null) => {
     const semData = studentEntry.store[semKey];
     setR1EvalForm({
-      scope: semData.review1Scores?.scope ?? 0,
-      onboarding: semData.review1Scores?.onboarding ?? 0,
-      presentation: semData.review1Scores?.presentation ?? 0,
+      interimReport: semData.review1Scores?.interimReport ?? 0,
+      industryAssessment: semData.review1Scores?.industryAssessment ?? 0,
       remarks: semData.review1MentorRemarks || "",
     });
     setR2EvalForm({
-      implementation: semData.review2Scores?.implementation ?? 0,
-      industryFeedback: semData.review2Scores?.industryFeedback ?? 0,
-      viva: semData.review2Scores?.viva ?? 0,
+      finalReport: semData.review2Scores?.finalReport ?? 0,
+      vivaVoce: semData.review2Scores?.vivaVoce ?? 0,
       remarks: semData.review2MentorRemarks || "",
     });
     setReportRemarksInput(semData.finalReportMentorRemarks || "");
@@ -449,13 +414,12 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     const reviewerDisplayName = user?.name || profileForm?.name || "External Reviewer";
 
     if (reviewNum === 1) {
-      const scope = Math.min(15, Math.max(0, Number(r1EvalForm.scope) || 0));
-      const onboarding = Math.min(15, Math.max(0, Number(r1EvalForm.onboarding) || 0));
-      const presentation = Math.min(20, Math.max(0, Number(r1EvalForm.presentation) || 0));
-      const total = scope + onboarding + presentation;
+      const interimReport = Math.min(50, Math.max(0, Number(r1EvalForm.interimReport) || 0));
+      const industryAssessment = Math.min(75, Math.max(0, Number(r1EvalForm.industryAssessment) || 0));
+      const total = interimReport + industryAssessment;
       latestStore[sem] = {
         ...latestStore[sem],
-        review1Scores: { scope, onboarding, presentation },
+        review1Scores: { interimReport, industryAssessment },
         review1Total: total,
         review1MentorRemarks: r1EvalForm.remarks,
         review1Completed: true,
@@ -471,16 +435,15 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
         setEvaluatingInternship((prev) => ({ ...(prev || {}), student: { ...student, store: latestStore }, sem }));
       }
       if (showToast) {
-        showToast(`Saved Review 1 marks (${total}/50) for ${student.name}!`, "success");
+        showToast(`Saved Review 1 marks (${total}/125) for ${student.name}!`, "success");
       }
     } else {
-      const implementation = Math.min(20, Math.max(0, Number(r2EvalForm.implementation) || 0));
-      const industryFeedback = Math.min(15, Math.max(0, Number(r2EvalForm.industryFeedback) || 0));
-      const viva = Math.min(15, Math.max(0, Number(r2EvalForm.viva) || 0));
-      const total = implementation + industryFeedback + viva;
+      const finalReport = Math.min(75, Math.max(0, Number(r2EvalForm.finalReport) || 0));
+      const vivaVoce = Math.min(50, Math.max(0, Number(r2EvalForm.vivaVoce) || 0));
+      const total = finalReport + vivaVoce;
       latestStore[sem] = {
         ...latestStore[sem],
-        review2Scores: { implementation, industryFeedback, viva },
+        review2Scores: { finalReport, vivaVoce },
         review2Total: total,
         review2MentorRemarks: r2EvalForm.remarks,
         review2Completed: true,
@@ -498,7 +461,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
         setEvaluatingInternship((prev) => ({ ...(prev || {}), student: { ...student, store: latestStore }, sem }));
       }
       if (showToast) {
-        showToast(`Saved Review 2 marks (${total}/50) for ${student.name}!`, "success");
+        showToast(`Saved Review 2 marks (${total}/125) for ${student.name}!`, "success");
       }
     }
   };
@@ -2502,7 +2465,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 title: "7th Semester Internships",
                 subtitle: "Offer Verification, Review 1 & 2, Final Report",
                 description:
-                  "Inspect student company details & offer letters, evaluate Review 1 (50M) & Review 2 (50M), and verify final internship project reports.",
+                  "Inspect student company details & offer letters, evaluate Review 1 (125M) & Review 2 (125M), and verify final internship project reports.",
                 cta: "Open 7th Sem Internship Evaluation",
                 ctaClass: "",
               },
@@ -2515,7 +2478,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 title: "8th Semester Internships",
                 subtitle: "Final Semester Internship Assessment",
                 description:
-                  "Evaluate individual 8th semester student internships across your assigned teams — 2 mandatory reviews (100 Marks) and final project report verification.",
+                  "Evaluate individual 8th semester student internships across your assigned teams — 2 mandatory reviews (250 Marks) and final project report verification.",
                 cta: "Open 8th Sem Internship Evaluation",
                 ctaClass: "opacity-90 hover:opacity-100",
               },
@@ -2565,13 +2528,13 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                   Select Internship Review Phase
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1 max-w-2xl">
-                  Choose <strong>Review 1 (CIA · 50M)</strong> or <strong>Review 2 (ESE · 50M + Final Report)</strong> to evaluate all {reviewerInternshipStudents.length} students across your {reviewerInternshipTeams.length} assigned teams.
+                  Choose <strong>Review 1 (CIA · 125M)</strong> or <strong>Review 2 (ESE · 125M + Final Report)</strong> to evaluate all {reviewerInternshipStudents.length} students across your {reviewerInternshipTeams.length} assigned teams.
                 </p>
               </div>
             </div>
 
             <div className="px-4 py-2 rounded-2xl bg-white/85 border border-[#EADBD0] text-xs font-bold text-[#111827] shadow-2xs shrink-0 self-start lg:self-auto">
-              100 Total Marks · 2 Reviews
+              250 Total Marks · 2 Reviews
             </div>
           </div>
 
@@ -2585,9 +2548,9 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 glowBg: "bg-yellow-400/20",
                 emoji: "📝",
                 title: "Review 1 (CIA)",
-                subtitle: "Offer Verification, Onboarding & Scope",
+                subtitle: "Interim Report & Industry Assessment",
                 description:
-                  "Verify student company details & uploaded Offer Letters, review initial internship scope, and grade Review 1 (Scope 15M, Onboarding 15M, Presentation 20M).",
+                  "Verify student company details & uploaded Offer Letters, review initial internship progress, and grade Review 1 (Interim Report 50M, Industry Assessment 75M).",
                 cta: "Start Evaluating Review 1",
                 ctaClass: "",
               },
@@ -2598,9 +2561,9 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 glowBg: "bg-slate-400/10",
                 emoji: "🎓",
                 title: "Review 2 (ESE) & Final Report",
-                subtitle: "Technical Demo, Viva & Report Verification",
+                subtitle: "Internship Final Report & Viva Voce",
                 description:
-                  "Assess technical implementation, industry supervisor feedback & viva (50 Marks total) and verify the student’s submitted Final Internship Project Report.",
+                  "Assess Internship Final Report (75M) & Viva Voce (50M) for 125 Marks total and verify the student’s submitted Final Internship Project Report.",
                 cta: "Start Evaluating Review 2",
                 ctaClass: "opacity-90 hover:opacity-100",
               },
@@ -2632,7 +2595,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#EADBD0] pb-4">
               <div>
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
-                  {internshipSem} Semester • Review {internshipReviewPhase} Evaluation ({internshipReviewPhase === 1 ? "CIA · 50 Marks" : "ESE · 50 Marks & Final Report"})
+                  {internshipSem} Semester • Review {internshipReviewPhase} Evaluation ({internshipReviewPhase === 1 ? "CIA · 125 Marks" : "ESE · 125 Marks & Final Report"})
                 </span>
                 <h3 className="text-lg font-black text-[#111827] mt-0.5">
                   {internshipReviewPhase === 1
@@ -2683,7 +2646,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                       <th className="py-3 px-3 w-[15%]">Mobile Number</th>
                       <th className="py-3 px-3 w-[14%]">Team ID</th>
                       <th className="py-3 px-3 w-[26%]">Company &amp; Offer Letter</th>
-                      <th className="py-3 px-3 w-[13%]">Review 1 (50M)</th>
+                      <th className="py-3 px-3 w-[13%]">Review 1 (125M)</th>
                       <th className="py-3 px-4 w-[12%] text-right">Action</th>
                     </tr>
                   ) : (
@@ -2693,7 +2656,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                       <th className="py-3 px-3 w-[12%]">Team ID</th>
                       <th className="py-3 px-3 w-[21%]">Company, Offer Letter &amp; R1</th>
                       <th className="py-3 px-3 w-[13%]">Final Project Report</th>
-                      <th className="py-3 px-3 w-[10%]">Review 2 (50M)</th>
+                      <th className="py-3 px-3 w-[10%]">Review 2 (125M)</th>
                       <th className="py-3 px-4 w-[11%] text-right">Action</th>
                     </tr>
                   )}
@@ -2847,7 +2810,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                                 {semData?.review1Total !== null && semData?.review1Total !== undefined ? (
                                   <div>
                                     <span className="font-black text-emerald-700 text-xs">
-                                      {semData.review1Total} / 50
+                                      {semData.review1Total} / 125
                                     </span>
                                     <div className="text-[10px] font-bold text-emerald-600">✓ Graded</div>
                                   </div>
@@ -2888,7 +2851,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
 
                                   {semData?.review1Total !== null && semData?.review1Total !== undefined ? (
                                     <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                      R1: {semData.review1Total} / 50
+                                      R1: {semData.review1Total} / 125
                                     </span>
                                   ) : (
                                     <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">
@@ -2981,7 +2944,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                                 {semData?.review2Total !== null && semData?.review2Total !== undefined ? (
                                   <div>
                                     <span className="font-black text-emerald-700 text-xs">
-                                      {semData.review2Total} / 50
+                                      {semData.review2Total} / 125
                                     </span>
                                     <div className="text-[10px] font-bold text-emerald-600">✓ Graded</div>
                                   </div>
@@ -3030,13 +2993,11 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     const activePhase = phase || null;
     const semData = student.store[sem];
     const r1Total =
-      (Number(r1EvalForm.scope) || 0) +
-      (Number(r1EvalForm.onboarding) || 0) +
-      (Number(r1EvalForm.presentation) || 0);
+      (Number(r1EvalForm.interimReport) || 0) +
+      (Number(r1EvalForm.industryAssessment) || 0);
     const r2Total =
-      (Number(r2EvalForm.implementation) || 0) +
-      (Number(r2EvalForm.industryFeedback) || 0) +
-      (Number(r2EvalForm.viva) || 0);
+      (Number(r2EvalForm.finalReport) || 0) +
+      (Number(r2EvalForm.vivaVoce) || 0);
 
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
@@ -3134,16 +3095,16 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
 
             {/* Review 1 & Review 2 Evaluation Cards */}
             <div className={`grid grid-cols-1 ${activePhase ? "" : "md:grid-cols-2"} gap-6`}>
-              {/* Review 1 (CIA - 50 Marks) */}
+              {/* Review 1 (CIA - 125 Marks) */}
               {(activePhase === null || activePhase === 1) && (
                 <div className="rounded-2xl border border-[#EADBD0] bg-white overflow-hidden flex flex-col">
                   <div className="px-5 py-4 bg-[#FFF8F4] border-b border-[#FADCC7] flex items-center justify-between">
                     <div>
                       <h4 className="text-sm font-black text-[#111827]">Review 1 (CIA)</h4>
-                      <p className="text-[11px] text-slate-500">Onboarding &amp; Offer Scope</p>
+                      <p className="text-[11px] text-slate-500">Interim Report &amp; Industry Assessment</p>
                     </div>
                     <span className="px-3 py-1 rounded-full bg-[#FFDAC5] text-[#D94625] font-black text-xs">
-                      {r1Total} / 50
+                      {r1Total} / 125
                     </span>
                   </div>
 
@@ -3226,7 +3187,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
 
                     {semData?.review1Total !== null && semData?.review1Total !== undefined && (
                       <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-[11px] font-bold text-emerald-800">
-                        <span>✓ Graded: {semData.review1Total} / 50</span>
+                        <span>✓ Graded: {semData.review1Total} / 125</span>
                         <span className="text-[10px] font-medium text-emerald-700">
                           {semData.review1EvaluatedBy || "Reviewer"} {semData.review1EvaluatedAt ? `• ${semData.review1EvaluatedAt}` : ""}
                         </span>
@@ -3239,23 +3200,23 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                       className="w-full py-2.5 bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-xs font-extrabold rounded-xl transition cursor-pointer"
                     >
                       {semData?.review1Total !== null && semData?.review1Total !== undefined
-                        ? `Update Review 1 Evaluation (${r1Total}/50)`
-                        : `Submit Review 1 Evaluation (${r1Total}/50)`}
+                        ? `Update Review 1 Evaluation (${r1Total}/125)`
+                        : `Submit Review 1 Evaluation (${r1Total}/125)`}
                     </button>
                   </div>
                 </div>
               )}
 
-              {/* Review 2 (ESE - 50 Marks) */}
+              {/* Review 2 (ESE - 125 Marks) */}
               {(activePhase === null || activePhase === 2) && (
                 <div className="rounded-2xl border border-[#EADBD0] bg-white overflow-hidden flex flex-col">
                   <div className="px-5 py-4 bg-[#FFF8F4] border-b border-[#FADCC7] flex items-center justify-between">
                     <div>
                       <h4 className="text-sm font-black text-[#111827]">Review 2 (ESE)</h4>
-                      <p className="text-[11px] text-slate-500">Technical Demo &amp; Viva</p>
+                      <p className="text-[11px] text-slate-500">Internship Final Report &amp; Viva Voce</p>
                     </div>
                     <span className="px-3 py-1 rounded-full bg-[#FFDAC5] text-[#D94625] font-black text-xs">
-                      {r2Total} / 50
+                      {r2Total} / 125
                     </span>
                   </div>
 
@@ -3339,7 +3300,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
 
                     {semData?.review2Total !== null && semData?.review2Total !== undefined && (
                       <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-[11px] font-bold text-emerald-800">
-                        <span>✓ Graded: {semData.review2Total} / 50</span>
+                        <span>✓ Graded: {semData.review2Total} / 125</span>
                         <span className="text-[10px] font-medium text-emerald-700">
                           {semData.review2EvaluatedBy || "Reviewer"} {semData.review2EvaluatedAt ? `• ${semData.review2EvaluatedAt}` : ""}
                         </span>
@@ -3352,8 +3313,8 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                       className="w-full py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl transition cursor-pointer"
                     >
                       {semData?.review2Total !== null && semData?.review2Total !== undefined
-                        ? `Update Review 2 Evaluation (${r2Total}/50)`
-                        : `Submit Review 2 Evaluation (${r2Total}/50)`}
+                        ? `Update Review 2 Evaluation (${r2Total}/125)`
+                        : `Submit Review 2 Evaluation (${r2Total}/125)`}
                     </button>
                   </div>
                 </div>
@@ -3373,7 +3334,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                     </h4>
                   </div>
                   <span className="px-3 py-1 rounded-full bg-white border border-[#EADBD0] font-black text-xs text-[#111827]">
-                    Composite: {r1Total + r2Total} / 100
+                    Composite: {r1Total + r2Total} / 250
                   </span>
                 </div>
 

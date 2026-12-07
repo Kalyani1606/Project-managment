@@ -8,21 +8,12 @@ import { invalidateTtlCache } from "@/lib/ttlCache";
 // Allows coordinator to manually assign a faculty mentor to a project team
 export async function POST(req: Request) {
   try {
-    let session = await getSessionUser();
-    if (!session || (session.role !== "COORDINATOR" && session.role !== "HOD")) {
-      const defaultCoordinator = await prisma.user.findFirst({
-        where: { role: "COORDINATOR" },
-      });
-      if (defaultCoordinator) {
-        session = {
-          id: defaultCoordinator.id,
-          name: defaultCoordinator.name,
-          email: defaultCoordinator.email,
-          role: defaultCoordinator.role,
-        } as any;
-      } else {
-        return NextResponse.json({ error: "Unauthorized. Coordinator or HOD access required." }, { status: 401 });
-      }
+    const session = await getSessionUser();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized. Coordinator or HOD access required." }, { status: 401 });
+    }
+    if (!["COORDINATOR", "INTERNSHIP_COORDINATOR", "HOD"].includes(session.role)) {
+      return NextResponse.json({ error: "Forbidden. Coordinator or HOD access required." }, { status: 403 });
     }
 
     const body = await req.json();

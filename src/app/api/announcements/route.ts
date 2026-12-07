@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getSessionTokenPayload } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
@@ -26,6 +27,14 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const session = getSessionTokenPayload();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized. Coordinator login required." }, { status: 401 });
+    }
+    if (!["COORDINATOR", "INTERNSHIP_COORDINATOR", "HOD"].includes(session.role)) {
+      return NextResponse.json({ error: "Forbidden. Coordinator access required to broadcast announcements." }, { status: 403 });
+    }
+
     const body = await request.json();
     const { title, message, recipients, sendEmail = true, sendInApp = true, scheduledAt, files = [] } = body;
 

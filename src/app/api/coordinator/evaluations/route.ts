@@ -5,21 +5,12 @@ import { prisma } from "@/lib/prisma";
 // GET all evaluations visible to coordinator
 export async function GET() {
   try {
-    let user = await getSessionUser();
-    if (!user || (user.role !== "COORDINATOR" && user.role !== "HOD")) {
-      const defaultCoordinator = await prisma.user.findFirst({
-        where: { role: "COORDINATOR" },
-      });
-      if (defaultCoordinator) {
-        user = {
-          id: defaultCoordinator.id,
-          name: defaultCoordinator.name,
-          email: defaultCoordinator.email,
-          role: defaultCoordinator.role,
-        } as any;
-      } else {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (!["COORDINATOR", "INTERNSHIP_COORDINATOR", "HOD"].includes(user.role)) {
+      return NextResponse.json({ error: "Forbidden. Coordinator or HOD access required." }, { status: 403 });
     }
 
     const evaluations = await prisma.reviewerEvaluation.findMany({

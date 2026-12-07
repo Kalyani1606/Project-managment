@@ -72,7 +72,9 @@ export default function AppPortalLayout({
       const isDeepLink = Boolean(search) || (pathname && pathname !== "/student");
       router.push(isDeepLink ? `/login?tab=login&redirect=${encodeURIComponent(target)}` : "/login?tab=login");
     } else if (!loading && user && user.role !== "STUDENT") {
-      if (user.role === "REVIEWER") {
+      if (user.role === "INTERNSHIP_COORDINATOR") {
+        router.push("/internship-coordinator");
+      } else if (user.role === "REVIEWER") {
         router.push("/reviewer");
       } else if (user.role === "TEACHER") {
         router.push("/mentor");

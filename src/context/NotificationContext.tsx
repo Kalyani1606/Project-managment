@@ -35,7 +35,15 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     }, 4500);
   };
 
-  const refreshNotifications = useCallback(async () => {
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const refreshNotifications = useCallback(async (signal?: AbortSignal) => {
     if (!user) {
       setNotifications([]);
       setUnreadCount(0);
@@ -44,16 +52,25 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
     try {
       setLoading(true);
-      const res = await fetch("/api/notifications");
-      if (res.ok) {
+      const res = await fetch("/api/notifications", signal ? { signal } : undefined);
+      if (res.ok && mountedRef.current) {
         const data = await res.json();
         setNotifications(data.notifications || []);
         setUnreadCount(data.unreadCount || 0);
       }
-    } catch (err) {
+    } catch (err: any) {
+      if (
+        err?.name === "AbortError" ||
+        !mountedRef.current ||
+        (err instanceof TypeError && err.message === "Failed to fetch")
+      ) {
+        return;
+      }
       console.error("Error loading notifications:", err);
     } finally {
-      setLoading(false);
+      if (mountedRef.current) {
+        setLoading(false);
+      }
     }
   }, [user]);
 
@@ -65,24 +82,26 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       setUnreadCount(0);
       return;
     }
+    const controller = new AbortController();
     lastNotifSyncRef.current = Date.now();
-    refreshNotifications();
+    refreshNotifications(controller.signal);
     const interval = setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       lastNotifSyncRef.current = Date.now();
-      refreshNotifications();
+      refreshNotifications(controller.signal);
     }, 45000);
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === "visible") {
         const now = Date.now();
         if (now - lastNotifSyncRef.current < 15000) return;
         lastNotifSyncRef.current = now;
-        refreshNotifications();
+        refreshNotifications(controller.signal);
       }
     };
     window.addEventListener("focus", handleVisibilityOrFocus);
     document.addEventListener("visibilitychange", handleVisibilityOrFocus);
     return () => {
+      controller.abort();
       clearInterval(interval);
       window.removeEventListener("focus", handleVisibilityOrFocus);
       document.removeEventListener("visibilitychange", handleVisibilityOrFocus);

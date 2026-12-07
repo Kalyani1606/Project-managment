@@ -391,7 +391,7 @@ export default function StudentInternshipsPage() {
           <div className="relative z-10 shrink-0 self-start lg:self-auto">
             <div className="px-5 py-3 rounded-2xl bg-white/90 border border-[#EADBD0] text-xs sm:text-sm font-extrabold text-[#111827] shadow-2xs flex items-center gap-2">
               <Award className="w-4 h-4 text-[#FF5F38]" />
-              <span>2 Reviews • 100 Marks</span>
+              <span>2 Reviews • 250 Marks</span>
             </div>
           </div>
         </div>
@@ -487,7 +487,7 @@ export default function StudentInternshipsPage() {
           </div>
           <div className="bg-white/90 px-5 py-3.5 rounded-2xl border border-[#EADBD0] shrink-0 shadow-2xs self-start md:self-auto">
             <p className="text-[11px] font-bold text-[#FF5F38] uppercase tracking-wider">Evaluation Pattern</p>
-            <p className="text-lg font-black text-[#111827]">2 Reviews • 100 Marks</p>
+            <p className="text-lg font-black text-[#111827]">2 Reviews • 250 Marks</p>
           </div>
         </div>
       </div>

@@ -82,7 +82,7 @@ export async function GET(request: Request) {
       }
     }
 
-    return NextResponse.json({ authenticated: false, user: null }, { status: 401 });
+    return NextResponse.json({ authenticated: false, user: null }, { status: 200 });
   } catch (error) {
     return NextResponse.json({ authenticated: false, user: null }, { status: 500 });
   }

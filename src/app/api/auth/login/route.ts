@@ -50,40 +50,41 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Validate against selectedRole if provided
-    if (selectedRole === "STUDENT" && user.role !== "STUDENT") {
-      return NextResponse.json(
-        { error: "This email is registered as a Faculty/Coordinator account. Please select your role above to sign in." },
-        { status: 400 }
-      );
-    }
+    // 3. Validate against selectedRole strictly so roles cannot silently cross-login
+    if (selectedRole) {
+      const normalizedSelected = String(selectedRole).trim().toUpperCase();
+      const roleErrorForAccount = () => {
+        if (user.role === "STUDENT") {
+          return "This email is registered as a Student account. Please select 'Student' above to sign in.";
+        }
+        if (user.role === "REVIEWER") {
+          return "This email is registered as a Reviewer account. Please select 'Reviewer' above to sign in.";
+        }
+        if (user.role === "TEACHER" || user.role === "MENTOR") {
+          return "This email is registered as a Faculty Mentor account. Please select 'Mentor' above to sign in.";
+        }
+        if (user.role === "INTERNSHIP_COORDINATOR") {
+          return "This email is registered as an Internship Coordinator account. Please select 'Intern Coord.' above to sign in.";
+        }
+        if (user.role === "COORDINATOR" || user.role === "HOD") {
+          return "This email is registered as a Coordinator account. Please select 'Coordinator' above to sign in.";
+        }
+        return "Selected role does not match your registered account role.";
+      };
 
-    if ((selectedRole === "MENTOR" || selectedRole === "TEACHER") && user.role === "STUDENT") {
-      return NextResponse.json(
-        { error: "This email is registered as a Student account. Please select 'Student' above to sign in." },
-        { status: 400 }
-      );
-    }
+      const roleMatchesSelection =
+        (normalizedSelected === "STUDENT" && user.role === "STUDENT") ||
+        ((normalizedSelected === "MENTOR" || normalizedSelected === "TEACHER") &&
+          ["TEACHER", "HOD", "MENTOR"].includes(user.role)) ||
+        (normalizedSelected === "COORDINATOR" &&
+          ["COORDINATOR", "HOD"].includes(user.role)) ||
+        (normalizedSelected === "INTERNSHIP_COORDINATOR" &&
+          ["INTERNSHIP_COORDINATOR", "COORDINATOR", "HOD"].includes(user.role)) ||
+        (normalizedSelected === "REVIEWER" && user.role === "REVIEWER");
 
-    if ((selectedRole === "COORDINATOR" || selectedRole === "INTERNSHIP_COORDINATOR") && user.role === "STUDENT") {
-      return NextResponse.json(
-        { error: "This email is registered as a Student account. Please select 'Student' above to sign in." },
-        { status: 400 }
-      );
-    }
-
-    if (selectedRole === "REVIEWER" && user.role !== "REVIEWER") {
-      return NextResponse.json(
-        { error: "This email is not registered as a Reviewer account. Please select your correct role." },
-        { status: 400 }
-      );
-    }
-
-    if (user.role === "REVIEWER" && selectedRole && selectedRole !== "REVIEWER") {
-      return NextResponse.json(
-        { error: "This email is registered as a Reviewer account. Please select 'Reviewer' above to sign in." },
-        { status: 400 }
-      );
+      if (!roleMatchesSelection) {
+        return NextResponse.json({ error: roleErrorForAccount() }, { status: 400 });
+      }
     }
 
     // 4. Generate JWT

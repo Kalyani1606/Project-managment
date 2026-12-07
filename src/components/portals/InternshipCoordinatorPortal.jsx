@@ -372,9 +372,9 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
     },
     {
       id: "INT-ANN-102",
-      title: "📅 Internship Review 1 (CIA - 50 Marks) Evaluation Schedule",
+      title: "📅 Internship Review 1 (CIA - 125 Marks) Evaluation Schedule",
       message:
-        "Review 1 evaluations covering Offer Scope (15M), Company Onboarding (15M), and Weekly Log & Presentation (20M) will take place on October 12th. Ensure your weekly logbooks are signed by your industry mentor.",
+        "Review 1 evaluations covering Interim Report (50M) and Industry Assessment (75M) will take place on October 12th. Ensure your weekly logbooks are signed by your industry mentor.",
       recipients: "7th Semester Internship Cohort",
       sentAt: "Sep 05, 2026 • 02:15 PM",
       emailCount: 38,
@@ -615,7 +615,7 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
       name: "7th Semester Internships",
       shortName: "7th Sem",
       subtitle: "Offer Verification, Onboarding & 2 Reviews",
-      focus: "Review 1 (CIA - 50M) & Review 2 (ESE - 50M) Internship Rubrics",
+      focus: "Review 1 (CIA - 125M) & Review 2 (ESE - 125M) Internship Rubrics",
       icon: "💼",
       numberBadgeClass: "bg-[#FF5F38]/10 text-[#FF5F38]",
       glowClass: "bg-yellow-400/20",
@@ -667,32 +667,30 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
 
     return rows.map((ir, idx) => {
       if (isPhase1) {
-        const s = ir.review1Scores || { scope: 0, onboarding: 0, presentation: 0 };
-        const total = (Number(s.scope) || 0) + (Number(s.onboarding) || 0) + (Number(s.presentation) || 0);
+        const s = ir.review1Scores || { interimReport: 0, industryAssessment: 0 };
+        const total = (Number(s.interimReport) || 0) + (Number(s.industryAssessment) || 0);
         return {
           ...ir,
           slNo: idx + 1,
-          c1: Number(s.scope) || 0,
-          c2: Number(s.onboarding) || 0,
-          c3: Number(s.presentation) || 0,
+          c1: Number(s.interimReport) || 0,
+          c2: Number(s.industryAssessment) || 0,
           totalMarks: total,
-          maxMarks: 50,
-          percentage: `${((total / 50) * 100).toFixed(1)}%`,
+          maxMarks: 125,
+          percentage: `${((total / 125) * 100).toFixed(1)}%`,
           status: ir.review1Completed ? "Submitted" : "Pending",
           remarks: ir.review1MentorRemarks || "Awaiting Review 1 evaluation remarks.",
         };
       } else {
-        const s = ir.review2Scores || { implementation: 0, industryFeedback: 0, viva: 0 };
-        const total = (Number(s.implementation) || 0) + (Number(s.industryFeedback) || 0) + (Number(s.viva) || 0);
+        const s = ir.review2Scores || { finalReport: 0, vivaVoce: 0 };
+        const total = (Number(s.finalReport) || 0) + (Number(s.vivaVoce) || 0);
         return {
           ...ir,
           slNo: idx + 1,
-          c1: Number(s.implementation) || 0,
-          c2: Number(s.industryFeedback) || 0,
-          c3: Number(s.viva) || 0,
+          c1: Number(s.finalReport) || 0,
+          c2: Number(s.vivaVoce) || 0,
           totalMarks: total,
-          maxMarks: 50,
-          percentage: `${((total / 50) * 100).toFixed(1)}%`,
+          maxMarks: 125,
+          percentage: `${((total / 125) * 100).toFixed(1)}%`,
           status: ir.review2Completed ? "Submitted" : "Pending",
           remarks: ir.review2MentorRemarks || "Awaiting Review 2 evaluation remarks.",
         };
@@ -704,8 +702,8 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
     const sheetRows = getInternshipSheetData(semName, mentor, phaseName);
     const isPhase1 = phaseName === "Review 1";
     const cHeaders = isPhase1
-      ? ["Offer Scope (15)", "Onboarding & Study (15)", "Weekly Log & Pres (20)"]
-      : ["Implementation (20)", "Industry Feedback (15)", "Final Viva (15)"];
+      ? ["Interim Report (50)", "Industry Assessment (75)"]
+      : ["Internship Final Report (75)", "Viva Voce (50)"];
 
     let csv = "\uFEFF";
     csv += `INTERNSHIP EVALUATION MARKS SHEET (${semName.toUpperCase()} — ${phaseName.toUpperCase()})\r\n`;
@@ -721,7 +719,7 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
       "Work Mode",
       "Faculty Mentor",
       ...cHeaders,
-      "Total (50)",
+      "Total (125)",
       "Percentage",
       "Status",
       "Remarks",
@@ -742,7 +740,6 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
           r.mentorName,
           r.c1,
           r.c2,
-          r.c3,
           r.totalMarks,
           r.percentage,
           r.status,
@@ -897,7 +894,7 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
                 title: "7th Semester Internships",
                 subtitle: "Industry Onboarding & Offer Verification",
                 description:
-                  "Company details, offer letter verification, Review 1 (CIA - 50M) and Review 2 (ESE - 50M) tracking.",
+                  "Company details, offer letter verification, Review 1 (CIA - 125M) and Review 2 (ESE - 125M) tracking.",
                 ctaLabel: "View 7th Sem Interns",
                 ctaClass: "",
               },
@@ -1136,9 +1133,9 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
                             </td>
 
                             <td className="py-4 px-4 align-top whitespace-nowrap font-mono">
-                              <div className="text-xs font-black text-[#111827]">{totalComposite} / 100</div>
+                              <div className="text-xs font-black text-[#111827]">{totalComposite} / 250</div>
                               <div className="text-[10px] text-slate-500 mt-0.5">
-                                R1: {intern.review1Total ?? "—"}/50 • R2: {intern.review2Total ?? "—"}/50
+                                R1: {intern.review1Total ?? "—"}/125 • R2: {intern.review2Total ?? "—"}/125
                               </div>
                             </td>
 
@@ -1202,7 +1199,7 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
                         <span>
                           <strong className="text-slate-400">Industry Mentor:</strong> {intern.industryMentor}
                         </span>
-                        <span className="font-mono font-bold text-indigo-700">Score: {totalComposite}/100</span>
+                        <span className="font-mono font-bold text-indigo-700">Score: {totalComposite}/250</span>
                       </div>
                     </div>
 
@@ -1864,7 +1861,7 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
                     <BarChart3 className="w-6 h-6 text-[#FF5F38]" /> Internship Reviews &amp; Evaluation Marks
                   </h2>
                   <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                    Select an internship semester below to inspect faculty mentors, Review 1 (50M) &amp; Review 2 (50M) internship rubrics, and export official marksheets.
+                    Select an internship semester below to inspect faculty mentors, Review 1 (125M) &amp; Review 2 (125M) internship rubrics, and export official marksheets.
                   </p>
                 </div>
 
@@ -1982,7 +1979,7 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
                               {selectedMarksSem}
                             </span>
                             <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-[#FF5F38]/10 text-[#FF5F38] border border-[#FF5F38]/20">
-                              {selectedMarksReviewPhase} ({isPhase1 ? "CIA • 50M" : "ESE • 50M"})
+                              {selectedMarksReviewPhase} ({isPhase1 ? "CIA • 125M" : "ESE • 125M"})
                             </span>
                           </div>
                           <h2 className="text-xl font-extrabold text-[#111827] mt-1">{selectedMarksMentor.name}</h2>
@@ -2013,15 +2010,15 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
                           <div className="text-[11px] font-bold text-slate-500">Evaluated Interns</div>
                         </div>
                         <div className="bg-white p-3 rounded-2xl border border-[#EADBD0] text-center">
-                          <div className="text-xl font-black font-mono text-indigo-700">{avgScore} / 50</div>
+                          <div className="text-xl font-black font-mono text-indigo-700">{avgScore} / 125</div>
                           <div className="text-[11px] font-bold text-slate-500">Cohort Average</div>
                         </div>
                         <div className="bg-white p-3 rounded-2xl border border-[#EADBD0] text-center">
-                          <div className="text-xl font-black font-mono text-emerald-700">{highestScore} / 50</div>
+                          <div className="text-xl font-black font-mono text-emerald-700">{highestScore} / 125</div>
                           <div className="text-[11px] font-bold text-slate-500">Highest Score</div>
                         </div>
                         <div className="bg-white p-3 rounded-2xl border border-[#EADBD0] text-center">
-                          <div className="text-xl font-black font-mono text-amber-700">50 Marks</div>
+                          <div className="text-xl font-black font-mono text-amber-700">125 Marks</div>
                           <div className="text-[11px] font-bold text-slate-500">Phase Max</div>
                         </div>
                       </div>
@@ -2040,7 +2037,7 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
                                 {c.title.split(" ")[0]} ({c.maxMarks})
                               </th>
                             ))}
-                            <th className="py-3 px-3 text-center">Total (50)</th>
+                            <th className="py-3 px-3 text-center">Total (125)</th>
                             <th className="py-3 px-3 text-center">Status</th>
                             <th className="py-3 px-3">Remarks</th>
                           </tr>
@@ -2064,7 +2061,6 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
                               <td className="py-3.5 px-3 whitespace-nowrap text-slate-700">{row.mentorName}</td>
                               <td className="py-3.5 px-2 text-center font-mono font-bold">{row.c1}</td>
                               <td className="py-3.5 px-2 text-center font-mono font-bold">{row.c2}</td>
-                              <td className="py-3.5 px-2 text-center font-mono font-bold">{row.c3}</td>
                               <td className="py-3.5 px-3 text-center">
                                 <span className="font-mono font-black text-sm text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-xl border border-indigo-200">
                                   {row.totalMarks}
@@ -2096,14 +2092,14 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
                 {[
                   {
                     phase: "Review 1",
-                    title: "Review 1 (CIA — 50 Marks)",
-                    subtitle: "Offer Letter Verification, Company Onboarding & Weekly Log",
+                    title: "Review 1 (CIA — 125 Marks)",
+                    subtitle: "Interim Report & Industry Assessment",
                     criteria: INTERNSHIP_REVIEW1_CRITERIA,
                   },
                   {
                     phase: "Review 2",
-                    title: "Review 2 (ESE — 50 Marks)",
-                    subtitle: "Technical Deliverables, Industry Mentor Feedback & Final Viva",
+                    title: "Review 2 (ESE — 125 Marks)",
+                    subtitle: "Internship Final Report & Viva Voce",
                     criteria: INTERNSHIP_REVIEW2_CRITERIA,
                   },
                 ].map((card) => (
@@ -2116,7 +2112,7 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
                       <span className="px-3 py-1 rounded-full bg-[#FF5F38]/10 text-[#FF5F38] text-xs font-extrabold">
                         {card.phase}
                       </span>
-                      <span className="text-xs font-mono font-bold text-slate-500">Max: 50 Marks</span>
+                      <span className="text-xs font-mono font-bold text-slate-500">Max: 125 Marks</span>
                     </div>
                     <div>
                       <h3 className="text-lg font-black text-[#111827] group-hover:text-[#FF5F38] transition">
@@ -2166,8 +2162,8 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
                         <th className="py-3 px-4">Faculty Mentor</th>
                         <th className="py-3 px-3">Department</th>
                         <th className="py-3 px-3">Interns</th>
-                        <th className="py-3 px-3">Review 1 (50M)</th>
-                        <th className="py-3 px-3">Review 2 (50M)</th>
+                        <th className="py-3 px-3">Review 1 (125M)</th>
+                        <th className="py-3 px-3">Review 2 (125M)</th>
                         <th className="py-3 px-4 text-right">Action</th>
                       </tr>
                     </thead>
@@ -2481,16 +2477,16 @@ export default function InternshipCoordinatorPortal({ initialTab = undefined } =
               {/* Review 1 & Review 2 Summary */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
                 <div className="p-3 rounded-2xl bg-emerald-50 text-emerald-800 border border-emerald-100">
-                  <div className="text-base font-extrabold font-mono">{selectedInternModal.review1Total ?? 0} / 50</div>
+                  <div className="text-base font-extrabold font-mono">{selectedInternModal.review1Total ?? 0} / 125</div>
                   <div className="text-[10px] font-bold">Review 1 (CIA)</div>
                 </div>
                 <div className="p-3 rounded-2xl bg-indigo-50 text-indigo-800 border border-indigo-100">
-                  <div className="text-base font-extrabold font-mono">{selectedInternModal.review2Total ?? 0} / 50</div>
+                  <div className="text-base font-extrabold font-mono">{selectedInternModal.review2Total ?? 0} / 125</div>
                   <div className="text-[10px] font-bold">Review 2 (ESE)</div>
                 </div>
                 <div className="p-3 rounded-2xl bg-[#FAF2EC] text-[#111827] border border-[#EADBD0]">
                   <div className="text-base font-extrabold font-mono text-[#FF5F38]">
-                    {(selectedInternModal.review1Total ?? 0) + (selectedInternModal.review2Total ?? 0)} / 100
+                    {(selectedInternModal.review1Total ?? 0) + (selectedInternModal.review2Total ?? 0)} / 250
                   </div>
                   <div className="text-[10px] font-bold">Composite Score</div>
                 </div>
