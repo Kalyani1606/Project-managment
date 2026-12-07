@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { invalidateTtlCache } from "@/lib/ttlCache";
 import { hashPassword, generateSecureStudentPassword } from "@/lib/auth";
 import { validateCollegeEmail } from "@/lib/collegeEmailValidator";
 import { sendAcademicEmail } from "@/lib/email";
@@ -170,20 +171,22 @@ export async function POST(request: Request) {
         include: { reviewerProfile: true },
       });
 
-      await prisma.registrationOtp.update({
-        where: { id: otpRecord.id },
-        data: { verifiedAt: new Date() },
-      });
-
-      await prisma.notification.create({
-        data: {
-          userId: user.id,
-          type: "SYSTEM",
-          title: "Welcome to Project Hub!",
-          message: `Your Reviewer account is active. You will be notified when projects are assigned for evaluation.`,
-          link: "/reviewer",
-        },
-      });
+      await Promise.all([
+        prisma.registrationOtp.update({
+          where: { id: otpRecord.id },
+          data: { verifiedAt: new Date() },
+        }),
+        prisma.notification.create({
+          data: {
+            userId: user.id,
+            type: "SYSTEM",
+            title: "Welcome to Project Hub!",
+            message: `Your Reviewer account is active. You will be notified when projects are assigned for evaluation.`,
+            link: "/reviewer",
+          },
+        }),
+      ]);
+      invalidateTtlCache();
 
       return NextResponse.json({
         success: true,
@@ -254,22 +257,24 @@ export async function POST(request: Request) {
         },
       });
 
-      await prisma.registrationOtp.update({
-        where: { id: otpRecord.id },
-        data: { verifiedAt: new Date() },
-      });
-
-      await prisma.notification.create({
-        data: {
-          userId: user.id,
-          type: "SYSTEM",
-          title: "Welcome to Project Hub!",
-          message: isInternshipCoordinator
-            ? "Your Internship Coordinator account is active. Manage 7th & 8th semester internship cohorts, offer letters, reviews, and reports."
-            : "Your Academic Coordinator account is active. Manage students, mentors, reviews, and project progress.",
-          link: isInternshipCoordinator ? "/internship-coordinator" : "/coordinator",
-        },
-      });
+      await Promise.all([
+        prisma.registrationOtp.update({
+          where: { id: otpRecord.id },
+          data: { verifiedAt: new Date() },
+        }),
+        prisma.notification.create({
+          data: {
+            userId: user.id,
+            type: "SYSTEM",
+            title: "Welcome to Project Hub!",
+            message: isInternshipCoordinator
+              ? "Your Internship Coordinator account is active. Manage 7th & 8th semester internship cohorts, offer letters, reviews, and reports."
+              : "Your Academic Coordinator account is active. Manage students, mentors, reviews, and project progress.",
+            link: isInternshipCoordinator ? "/internship-coordinator" : "/coordinator",
+          },
+        }),
+      ]);
+      invalidateTtlCache();
 
       return NextResponse.json({
         success: true,
@@ -331,20 +336,22 @@ export async function POST(request: Request) {
         },
       });
 
-      await prisma.registrationOtp.update({
-        where: { id: otpRecord.id },
-        data: { verifiedAt: new Date() },
-      });
-
-      await prisma.notification.create({
-        data: {
-          userId: user.id,
-          type: "SYSTEM",
-          title: "Welcome to Project Hub!",
-          message: `Your Faculty Mentor account is ready. Review assigned student teams and manage project evaluations.`,
-          link: "/mentor",
-        },
-      });
+      await Promise.all([
+        prisma.registrationOtp.update({
+          where: { id: otpRecord.id },
+          data: { verifiedAt: new Date() },
+        }),
+        prisma.notification.create({
+          data: {
+            userId: user.id,
+            type: "SYSTEM",
+            title: "Welcome to Project Hub!",
+            message: `Your Faculty Mentor account is ready. Review assigned student teams and manage project evaluations.`,
+            link: "/mentor",
+          },
+        }),
+      ]);
+      invalidateTtlCache();
 
       return NextResponse.json({
         success: true,
@@ -431,32 +438,31 @@ export async function POST(request: Request) {
       },
     });
 
-    await prisma.registrationOtp.update({
-      where: { id: otpRecord.id },
-      data: { verifiedAt: new Date() },
-    });
-
-    // 6. Dispatch official credentials email via backend email service
-    await sendAcademicEmail({
-      recipientId: user.id,
-      toEmail: user.email,
-      studentName: user.name,
-      rollNumber: trimmedRoll,
-      password: rawGeneratedPassword,
-      subject: "Your NexusAcademic Project Portal Login Credentials",
-      emailType: "REGISTRATION_CREDENTIALS",
-    });
-
-    // 7. Create welcome notification in student portal
-    await prisma.notification.create({
-      data: {
-        userId: user.id,
-        type: "SYSTEM",
-        title: "Welcome to NexusAcademic!",
-        message: `Your account for Semester ${parsedSemester} is active. Complete your profile and start creating your project team.`,
-        link: "/student/profile",
-      },
-    });
+    await Promise.all([
+      prisma.registrationOtp.update({
+        where: { id: otpRecord.id },
+        data: { verifiedAt: new Date() },
+      }),
+      sendAcademicEmail({
+        recipientId: user.id,
+        toEmail: user.email,
+        studentName: user.name,
+        rollNumber: trimmedRoll,
+        password: rawGeneratedPassword,
+        subject: "Your NexusAcademic Project Portal Login Credentials",
+        emailType: "REGISTRATION_CREDENTIALS",
+      }),
+      prisma.notification.create({
+        data: {
+          userId: user.id,
+          type: "SYSTEM",
+          title: "Welcome to NexusAcademic!",
+          message: `Your account for Semester ${parsedSemester} is active. Complete your profile and start creating your project team.`,
+          link: "/student/profile",
+        },
+      }),
+    ]);
+    invalidateTtlCache();
 
     return NextResponse.json({
       success: true,

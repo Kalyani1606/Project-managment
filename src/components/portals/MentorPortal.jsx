@@ -267,10 +267,19 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   }, []);
 
   useEffect(() => {
+    if (!user?.id || !["TEACHER", "HOD"].includes(user?.role)) return;
+    let lastSync = Date.now();
     fetchMentorApiTeams();
-    const interval = setInterval(fetchMentorApiTeams, 10000);
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      lastSync = Date.now();
+      fetchMentorApiTeams();
+    }, 30000);
     const onFocusOrVis = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastSync < 15000) return;
+      lastSync = now;
       fetchMentorApiTeams();
     };
     if (typeof window !== 'undefined') {
@@ -284,7 +293,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
         document.removeEventListener('visibilitychange', onFocusOrVis);
       }
     };
-  }, [fetchMentorApiTeams, user?.id, user?.email]);
+  }, [fetchMentorApiTeams, user?.id, user?.role, user?.email]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -356,8 +365,9 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       sequenceNumber: item.sequenceNumber,
       projectTitle: item.projectTitle || 'Academic Project Supervision',
       problemStatement: item.problemStatement || '',
-      shortDescription: item.description || '',
+      shortDescription: item.shortDescription || item.description || '',
       domain: item.domain || 'General Engineering',
+      domainReason: item.domainReason || '',
       currentSemester: `${item.semester || 6}th Semester`,
       leaderEmail: teamObj.creatorEmail || '',
       creatorName: teamObj.creatorName || '',
@@ -368,7 +378,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       members: teamObj.members || [],
       progress: 30,
       currentStage: 'Planning & Architecture',
-      researchPapers: [],
+      researchPapers: Array.isArray(item.researchPapers) ? item.researchPapers : [],
+      basePaper: item.basePaper || null,
       isApi: true,
     };
   };
@@ -1638,7 +1649,17 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                    {currentTeam.researchPapers.map((paper, idx) => (
                                      <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
                                        <td className="py-2.5 px-3 font-bold text-[#FF5F38]">{idx + 1}</td>
-                                       <td className="py-2.5 px-3 font-bold text-slate-800">{paper.title}</td>
+                                       <td className="py-2.5 px-3 font-bold text-slate-800">
+                                         <div className="flex flex-wrap items-center gap-1.5">
+                                           <span>{paper.title}</span>
+                                           {((currentTeam.basePaper?.id && paper.id === currentTeam.basePaper.id) ||
+                                             (currentTeam.basePaper?.title && paper.title === currentTeam.basePaper.title)) && (
+                                             <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 font-bold text-[10px] rounded-full">
+                                               Base Paper
+                                             </span>
+                                           )}
+                                         </div>
+                                       </td>
                                        <td className="py-2.5 px-3 text-slate-600">{paper.authors}</td>
                                        <td className="py-2.5 px-3 text-slate-500">{paper.publication}</td>
                                        <td className="py-2.5 px-3 font-mono font-medium text-slate-500">{paper.year}</td>

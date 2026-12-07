@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { NotificationItem } from "@/types";
 import { useAuth } from "./AuthContext";
 
@@ -57,11 +57,26 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     }
   }, [user]);
 
+  const lastNotifSyncRef = useRef<number>(0);
+
   useEffect(() => {
+    if (!user) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+    lastNotifSyncRef.current = Date.now();
     refreshNotifications();
-    const interval = setInterval(refreshNotifications, 15000); // 15s poll
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      lastNotifSyncRef.current = Date.now();
+      refreshNotifications();
+    }, 45000);
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === "visible") {
+        const now = Date.now();
+        if (now - lastNotifSyncRef.current < 15000) return;
+        lastNotifSyncRef.current = now;
         refreshNotifications();
       }
     };
@@ -72,7 +87,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       window.removeEventListener("focus", handleVisibilityOrFocus);
       document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
     };
-  }, [refreshNotifications]);
+  }, [user, refreshNotifications]);
 
   const markAsRead = async (notificationId: string) => {
     try {

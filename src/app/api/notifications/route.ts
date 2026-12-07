@@ -1,42 +1,48 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionTokenPayload } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { invalidateTtlCache, withTtlCache } from "@/lib/ttlCache";
 
 export async function GET() {
   try {
-    const session = await getSessionUser();
+    const session = getSessionTokenPayload();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const notifications = await prisma.notification.findMany({
-      where: { userId: session.id },
-      orderBy: { createdAt: "desc" },
-      take: 50,
+    const data = await withTtlCache(`notifications:${session.userId}`, 20000, async () => {
+      const [notifications, unreadCount] = await Promise.all([
+        prisma.notification.findMany({
+          where: { userId: session.userId },
+          orderBy: { createdAt: "desc" },
+          take: 50,
+        }),
+        prisma.notification.count({
+          where: {
+            userId: session.userId,
+            read: false,
+          },
+        }),
+      ]);
+
+      const formatted = notifications.map((n) => ({
+        id: n.id,
+        type: n.type,
+        title: n.title,
+        message: n.message,
+        link: n.link,
+        metadata: n.metadata ? JSON.parse(n.metadata) : null,
+        read: n.read,
+        createdAt: n.createdAt.toISOString(),
+      }));
+
+      return {
+        notifications: formatted,
+        unreadCount,
+      };
     });
 
-    const unreadCount = await prisma.notification.count({
-      where: {
-        userId: session.id,
-        read: false,
-      },
-    });
-
-    const formatted = notifications.map((n) => ({
-      id: n.id,
-      type: n.type,
-      title: n.title,
-      message: n.message,
-      link: n.link,
-      metadata: n.metadata ? JSON.parse(n.metadata) : null,
-      read: n.read,
-      createdAt: n.createdAt.toISOString(),
-    }));
-
-    return NextResponse.json({
-      notifications: formatted,
-      unreadCount,
-    });
+    return NextResponse.json(data);
   } catch (error: any) {
     console.error("Notifications GET error:", error);
     return NextResponse.json({ error: "Failed to fetch notifications" }, { status: 500 });
@@ -45,7 +51,7 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   try {
-    const session = await getSessionUser();
+    const session = getSessionTokenPayload();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -56,11 +62,12 @@ export async function PATCH(request: Request) {
     if (markAll) {
       await prisma.notification.updateMany({
         where: {
-          userId: session.id,
+          userId: session.userId,
           read: false,
         },
         data: { read: true },
       });
+      invalidateTtlCache(`notifications:${session.userId}`);
       return NextResponse.json({ success: true, message: "All notifications marked as read" });
     }
 
@@ -68,10 +75,11 @@ export async function PATCH(request: Request) {
       await prisma.notification.update({
         where: {
           id: notificationId,
-          userId: session.id,
+          userId: session.userId,
         },
         data: { read: true },
       });
+      invalidateTtlCache(`notifications:${session.userId}`);
       return NextResponse.json({ success: true, message: "Notification marked as read" });
     }
 

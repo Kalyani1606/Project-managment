@@ -101,7 +101,11 @@ export default function CoordinatorPortal({ initialTab } = {}) {
   const [statsLoading, setStatsLoading] = useState(false);
 
   useEffect(() => {
+    let lastStatsSync = 0;
     async function fetchStats() {
+      const now = Date.now();
+      if (now - lastStatsSync < 10000) return;
+      lastStatsSync = now;
       setStatsLoading(true);
       try {
         const res = await fetch('/api/coordinator/stats');
@@ -193,21 +197,24 @@ export default function CoordinatorPortal({ initialTab } = {}) {
   const [reviewerSubTab, setReviewerSubTab] = useState('teams');
   const [studentDirSearch, setStudentDirSearch] = useState('');
   const [studentDirSemFilter, setStudentDirSemFilter] = useState('ALL');
-  const [apiReviewerData, setApiReviewerData] = useState({ reviewers: [], teams: [], students: [] });
+  const [apiReviewerData, setApiReviewerData] = useState({ reviewers: [], mentors: [], teams: [], students: [] });
+  const [reviewerDataLoaded, setReviewerDataLoaded] = useState(false);
   const [reviewerDataLoading, setReviewerDataLoading] = useState(false);
   const [assignSubmitting, setAssignSubmitting] = useState(false);
 
   const fetchReviewersData = async () => {
     setReviewerDataLoading(true);
     try {
-      const res = await fetch('/api/coordinator/reviewers');
+      const res = await fetch('/api/coordinator/reviewers', { cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
         setApiReviewerData({
           reviewers: json.reviewers || [],
+          mentors: json.mentors || [],
           teams: json.teams || [],
           students: json.students || []
         });
+        setReviewerDataLoaded(true);
       }
     } catch (err) {
       console.error('Failed to load reviewers data from API:', err);
@@ -217,13 +224,14 @@ export default function CoordinatorPortal({ initialTab } = {}) {
   };
 
   useEffect(() => {
-    if (activeTab === 'reviewers' || activeTab === 'dashboard' || activeTab === 'marks') {
-      fetchReviewersData();
-    }
+    let lastRevSync = Date.now();
+    fetchReviewersData();
     const syncReviewersOnFocus = () => {
-      if (document.visibilityState === 'visible' && (activeTab === 'reviewers' || activeTab === 'dashboard' || activeTab === 'marks')) {
-        fetchReviewersData();
-      }
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      if (now - lastRevSync < 15000) return;
+      lastRevSync = now;
+      fetchReviewersData();
     };
     window.addEventListener('focus', syncReviewersOnFocus);
     document.addEventListener('visibilitychange', syncReviewersOnFocus);
@@ -231,7 +239,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       window.removeEventListener('focus', syncReviewersOnFocus);
       document.removeEventListener('visibilitychange', syncReviewersOnFocus);
     };
-  }, [activeTab]);
+  }, []);
 
   // Section 4: Announcements State
   const [annTitle, setAnnTitle] = useState('');
@@ -300,47 +308,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
     }
   };
 
-  const [announcementHistory, setAnnouncementHistory] = useState([
-    {
-      id: 'ANN-101',
-      title: '📢 6th Semester Research Paper & Topic Finalization Deadline',
-      message: 'All 6th Semester teams must complete domain selection, problem statement, and 5 research paper entries by September 25th.',
-      recipients: '6th Semester Students',
-      sentAt: 'Sep 08, 2026 • 10:30 AM',
-      emailCount: 45,
-      inAppCount: 45,
-      status: 'Delivered',
-      files: [
-        { name: 'Research_Paper_Format_Rubric.pdf', sizeFormatted: '480 KB' }
-      ]
-    },
-    {
-      id: 'ANN-102',
-      title: '📅 CIA Presentation & Evaluation Schedule Released',
-      message: 'The 6th Semester CIA Review will be held on October 20th in Seminar Hall 2. Check your review schedule tab for venue details.',
-      recipients: 'All Students & Mentors',
-      sentAt: 'Sep 05, 2026 • 02:15 PM',
-      emailCount: 60,
-      inAppCount: 60,
-      status: 'Delivered',
-      files: [
-        { name: 'CIA_Slot_Allocation_Schedule.xlsx', sizeFormatted: '215 KB' }
-      ]
-    },
-    {
-      id: 'ANN-103',
-      title: '📋 Review 1 Rubrics & Project Diary Verification for Mentors',
-      message: 'Faculty mentors are requested to review project diaries before October 15th and sign off on literature survey milestones.',
-      recipients: 'Faculty Mentors',
-      sentAt: 'Aug 28, 2026 • 11:00 AM',
-      emailCount: 18,
-      inAppCount: 18,
-      status: 'Delivered',
-      files: [
-        { name: 'Mentor_Evaluation_Guidelines_V2.pdf', sizeFormatted: '1.2 MB' }
-      ]
-    }
-  ]);
+  const [announcementHistory, setAnnouncementHistory] = useState([]);
 
   const handleSendAnnouncement = async () => {
     if (!annTitle || !annMessage) {
@@ -404,8 +372,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
         message: annMessage,
         recipients: recipientLabels[annRecipients] || annRecipients,
         sentAt: formattedDate,
-        emailCount: resData.stats?.emailCount || (annSendEmail ? (resData.stats?.targetUsersCount || 45) : 0),
-        inAppCount: resData.stats?.notificationCount || (annSendInApp ? (resData.stats?.targetUsersCount || 45) : 0),
+        emailCount: resData.stats?.emailCount || (annSendEmail ? (resData.stats?.targetUsersCount || 0) : 0),
+        inAppCount: resData.stats?.notificationCount || (annSendInApp ? (resData.stats?.targetUsersCount || 0) : 0),
         status: annScheduledAt ? 'Scheduled' : 'Delivered',
         files: [...annFiles]
       };
@@ -568,22 +536,6 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       }
     });
 
-    // 3. Fallback academic reviewers
-    const standardReviewers = [
-      { id: 'rev-langford', name: 'Prof. Robert Langford', department: 'Information Technology', designation: 'Associate Professor & Senior Evaluator', email: 'robert.langford@university.edu' },
-      { id: 'rev-nalini', name: 'Dr. Nalini Patil', department: 'Computer Science & Engineering', designation: 'Professor & Head of Academic Review Panel', email: 'nalini.patil@university.edu' },
-      { id: 'rev-watson', name: 'Dr. Emily Watson', department: 'Software Engineering', designation: 'Associate Professor & Lab Director', email: 'emily.watson@university.edu' },
-      { id: 'rev-iyer', name: 'Dr. Rajesh Iyer', department: 'Computer Science & Engineering', designation: 'Professor & Senior Project Reviewer', email: 'dr.rajesh@engg.college.edu' },
-      { id: 'rev-thorne', name: 'Dr. Aris Thorne', department: 'AI & Security Lab', designation: 'Professor & Lead Evaluator', email: 'dr.aris@engg.college.edu' }
-    ];
-
-    standardReviewers.forEach(sr => {
-      if (!seen.has(sr.name.toLowerCase())) {
-        seen.add(sr.name.toLowerCase());
-        list.push(sr);
-      }
-    });
-
     // Calculate assigned team count and evaluation status per reviewer for this semester
     return list.map(rev => {
       const semMatches = (s) => {
@@ -598,16 +550,16 @@ export default function CoordinatorPortal({ initialTab } = {}) {
         return matchesRev && matchesS;
       });
 
-      const assignedTeams = liveMatching.length > 0 ? liveMatching.length : (semNum === 8 ? 3 : semNum === 7 ? 3 : 3);
-      const evaluatedTeams = assignedTeams;
+      const assignedTeams = liveMatching.length;
+      const evaluatedTeams = liveMatching.filter((e) => !e.isDraft).length;
 
       return {
         ...rev,
         semester: semName,
         assignedTeamsCount: assignedTeams,
         evaluatedTeamsCount: evaluatedTeams,
-        review1Status: 'Submitted',
-        review2Status: 'Submitted'
+        review1Status: evaluatedTeams > 0 ? 'Submitted' : 'Pending',
+        review2Status: evaluatedTeams > 0 ? 'Submitted' : 'Pending'
       };
     });
   };
@@ -677,179 +629,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       });
     }
 
-    // 2. Structured team templates for 6th, 7th, and 8th semester
-    const semTemplates = {
-      6: [
-        {
-          teamId: 'TEAM-01',
-          teamName: 'Neural Vision Squad',
-          projectTitle: 'Autonomous Drone Defect Detection using YOLOv8 & Edge Compute',
-          domain: 'Computer Vision & Robotics',
-          mentorName: 'Dr. Aris Thorne',
-          membersString: 'Priya Patel (1MS21CS045), Aman Verma (1MS21CS012)',
-          members: [
-            { user: { name: 'Priya Patel', studentProfile: { rollNumber: '1MS21CS045' } } },
-            { user: { name: 'Aman Verma', studentProfile: { rollNumber: '1MS21CS012' } } }
-          ],
-          base: { pq: 18, td: 23, doc: 18, pres: 19, ps: 14 },
-          remarks: isPhase1 ? 'Excellent dataset curation and preliminary drone test flight inference.' : 'Outstanding edge model deployment and thesis paper publication.'
-        },
-        {
-          teamId: 'TEAM-02',
-          teamName: 'InnovateX Team',
-          projectTitle: 'Smart Academic & Project Management Hub with Role-Based Access',
-          domain: 'Web Applications & Cloud Platforms',
-          mentorName: 'Prof. Sunita Menon',
-          membersString: 'Kalyani (24BTCE186), Rahul Verma (1MS21CS088)',
-          members: [
-            { user: { name: 'Kalyani', studentProfile: { rollNumber: '24BTCE186' } } },
-            { user: { name: 'Rahul Verma', studentProfile: { rollNumber: '1MS21CS088' } } }
-          ],
-          base: { pq: 17, td: 22, doc: 19, pres: 18, ps: 13 },
-          remarks: isPhase1 ? 'Clear role matrices, robust Next.js server actions, and intuitive schema.' : 'Full live deployment completed with zero security audit warnings.'
-        },
-        {
-          teamId: 'TEAM-06',
-          teamName: 'EdgeRobotics Lab',
-          projectTitle: 'Smart Agriculture LoRaWAN Edge Sensor Mesh for Soil Telemetry',
-          domain: 'Internet of Things (IoT)',
-          mentorName: 'Dr. Rajesh Iyer',
-          membersString: 'Vikram Sen (1MS21CS033), Tanvi Kulkarni (1MS21CS008)',
-          members: [
-            { user: { name: 'Vikram Sen', studentProfile: { rollNumber: '1MS21CS033' } } },
-            { user: { name: 'Tanvi Kulkarni', studentProfile: { rollNumber: '1MS21CS008' } } }
-          ],
-          base: { pq: 16, td: 21, doc: 17, pres: 17, ps: 13 },
-          remarks: isPhase1 ? 'Working LoRa packet transceivers verified under test terrain conditions.' : 'Battery power budget optimizations validated across 72-hour stress run.'
-        }
-      ],
-      7: [
-        {
-          teamId: 'TEAM-03',
-          teamName: 'CodeCrafters Alpha',
-          projectTitle: 'MedScan AI: Automated Radiology Triage System with DICOM Viewer',
-          domain: 'Healthcare AI & Cloud Systems',
-          mentorName: 'Dr. Sarah Jenkins',
-          membersString: 'Alex Vance (1MS21CS001), David Miller (1MS21CS022), Elena Rostova (1MS21CS035)',
-          members: [
-            { user: { name: 'Alex Vance', studentProfile: { rollNumber: '1MS21CS001' } } },
-            { user: { name: 'David Miller', studentProfile: { rollNumber: '1MS21CS022' } } },
-            { user: { name: 'Elena Rostova', studentProfile: { rollNumber: '1MS21CS035' } } }
-          ],
-          base: { pq: 19, td: 24, doc: 19, pres: 20, ps: 14 },
-          remarks: isPhase1 ? 'High accuracy on CheXNet validation set. Triage UI highly praised by doctors.' : 'Sub-second inference demonstrated with automated HL7 PACS export.'
-        },
-        {
-          teamId: 'TEAM-04',
-          teamName: 'CyberVanguard',
-          projectTitle: 'Zero-Trust IoT Device Mutual Authentication via Quantum-Safe Kyber',
-          domain: 'Cybersecurity & Cryptography',
-          mentorName: 'Prof. Devika Nair',
-          membersString: 'Rohan Mehra (1MS21CS067), Sneha Gupta (1MS21CS089)',
-          members: [
-            { user: { name: 'Rohan Mehra', studentProfile: { rollNumber: '1MS21CS067' } } },
-            { user: { name: 'Sneha Gupta', studentProfile: { rollNumber: '1MS21CS089' } } }
-          ],
-          base: { pq: 18, td: 23, doc: 18, pres: 19, ps: 14 },
-          remarks: isPhase1 ? 'Post-quantum cryptographic handshake successfully bench-marked under 15ms.' : 'Formal security proof verified using ProVerif model checker.'
-        },
-        {
-          teamId: 'TEAM-07',
-          teamName: 'DataForge Systems',
-          projectTitle: 'Autonomous Spatial 3D Mapping & Real-time LiDAR SLAM for Indoor Robots',
-          domain: 'Autonomous Systems & Robotics',
-          mentorName: 'Dr. Rajesh Iyer',
-          membersString: 'Arjun Nair (1MS21CS044), Meera Iyer (1MS21CS076)',
-          members: [
-            { user: { name: 'Arjun Nair', studentProfile: { rollNumber: '1MS21CS044' } } },
-            { user: { name: 'Meera Iyer', studentProfile: { rollNumber: '1MS21CS076' } } }
-          ],
-          base: { pq: 17, td: 22, doc: 18, pres: 18, ps: 13 },
-          remarks: isPhase1 ? 'Point-cloud registration drift kept below 2cm over 50-meter loop closure.' : 'Physical robot successfully navigated multi-room obstacle course.'
-        }
-      ],
-      8: [
-        {
-          teamId: 'TEAM-801',
-          teamName: 'GridPulse AI',
-          projectTitle: 'Smart Micro-Grid Energy Load Forecasting using Graph Neural Networks',
-          domain: 'Energy Systems & Graph AI',
-          mentorName: 'Prof. Sunita Menon',
-          membersString: 'Kalyani (24BTCE186), Priya Patel (1MS21CS045)',
-          members: [
-            { user: { name: 'Kalyani', studentProfile: { rollNumber: '24BTCE186' } } },
-            { user: { name: 'Priya Patel', studentProfile: { rollNumber: '1MS21CS045' } } }
-          ],
-          base: { pq: 17, td: 21, doc: 16, pres: 18, ps: 14 },
-          remarks: isPhase1 ? 'GNN topological load flow models validated against benchmark grid logs.' : 'Demonstrated real-time load dispatch control in simulation testbed.'
-        },
-        {
-          teamId: 'TEAM-802',
-          teamName: 'Quantum Shield',
-          projectTitle: 'Quantum-Safe Hybrid Encryption Suite for Enterprise Healthcare Records',
-          domain: 'Healthcare Security & Applied Cryptography',
-          mentorName: 'Prof. Devika Nair',
-          membersString: 'Sneha Rao (1MS21CS099), Kiran Kumar (1MS21IS034)',
-          members: [
-            { user: { name: 'Sneha Rao', studentProfile: { rollNumber: '1MS21CS099' } } },
-            { user: { name: 'Kiran Kumar', studentProfile: { rollNumber: '1MS21IS034' } } }
-          ],
-          base: { pq: 19, td: 24, doc: 18, pres: 19, ps: 14 },
-          remarks: isPhase1 ? 'Hybrid Dilithium-ECDSA signature throughput achieved 2,400 req/sec.' : 'Final thesis approved for publication in IEEE Transactions.'
-        },
-        {
-          teamId: 'TEAM-803',
-          teamName: 'CyberTrust Protocols',
-          projectTitle: 'Decentralized Verifiable Credentials for Academic Transcript Auditing',
-          domain: 'Decentralized Identity & Distributed Ledgers',
-          mentorName: 'Dr. Aris Thorne',
-          membersString: 'Deepak Sharma (1MS21CS028), Pooja Nair (1MS21CS062)',
-          members: [
-            { user: { name: 'Deepak Sharma', studentProfile: { rollNumber: '1MS21CS028' } } },
-            { user: { name: 'Pooja Nair', studentProfile: { rollNumber: '1MS21CS062' } } }
-          ],
-          base: { pq: 18, td: 22, doc: 17, pres: 18, ps: 14 },
-          remarks: isPhase1 ? 'W3C DID compliance and zero-knowledge proof verification implemented.' : 'Full university registrar dashboard integrated and locked for production.'
-        }
-      ]
-    };
-
-    const templates = semTemplates[semNum] || semTemplates[8];
-
-    return templates.map((t, idx) => {
-      const delta = isPhase1 ? 0 : 2;
-      const pq = Math.min(20, t.base.pq + delta);
-      const td = Math.min(25, t.base.td + (isPhase1 ? 0 : 1));
-      const doc = Math.min(20, t.base.doc + delta);
-      const pres = Math.min(20, t.base.pres + delta);
-      const ps = Math.min(15, t.base.ps + delta);
-      const total = pq + td + doc + pres + ps;
-
-      return {
-        id: `EVAL-${semNum}-${reviewer.id?.slice(0, 4) || 'REV'}-${idx + 1}`,
-        slNo: idx + 1,
-        teamId: t.teamId,
-        teamName: t.teamName,
-        projectTitle: t.projectTitle,
-        domain: t.domain,
-        mentorName: t.mentorName,
-        members: t.members,
-        membersString: t.membersString,
-        rubric: {
-          projectQuality: pq,
-          technicalDepth: td,
-          documentation: doc,
-          presentation: pres,
-          problemStatement: ps
-        },
-        totalMarks: total,
-        maxMarks: 100,
-        percentage: `${((total / 100) * 100).toFixed(1)}%`,
-        status: 'Submitted',
-        date: isPhase1 ? '2026-09-28' : '2026-10-10',
-        remarks: t.remarks
-      };
-    });
+    return [];
   };
 
   // CSV download function for coordinator
@@ -1151,6 +931,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
     }).length;
   };
 
+  const availableMentors = apiReviewerData.mentors.length > 0 ? apiReviewerData.mentors : (data.mentors || []);
+
   // Section 3: Handle Mentor Assignment (Persisted & Synced, Max 5 Teams)
   const handleConfirmAssignMentor = async () => {
     if (!assignMentorModalTeam || !selectedMentorIdToAssign) {
@@ -1158,7 +940,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       return;
     }
 
-    const selectedMentor = data.mentors.find((x) => x.id === selectedMentorIdToAssign);
+    const selectedMentor = availableMentors.find((x) => x.id === selectedMentorIdToAssign);
     if (!selectedMentor) {
       showToast('Selected mentor not found.', 'error');
       return;
@@ -1338,8 +1120,35 @@ export default function CoordinatorPortal({ initialTab } = {}) {
     fetchReviewersData();
   };
 
+  const mappedApiTeams = (apiReviewerData.teams || []).map((t) => ({
+    id: t.teamId,
+    teamId: t.teamId,
+    name: t.teamName,
+    teamName: t.teamName,
+    currentSemester: `${t.semester || 6}th Semester`,
+    semester: t.semester || 6,
+    projectTitle: t.project?.title || 'Untitled Project',
+    shortDescription: t.project?.problemStatement || '',
+    domain: t.project?.domain || 'General Track',
+    mentorId: t.mentor?.id || null,
+    mentorName: t.mentor?.name || 'Unassigned',
+    reviewerId: t.assignment?.reviewerId || null,
+    reviewerName: t.assignment?.reviewerName || null,
+    assignment: t.assignment || null,
+    mentor: t.mentor || null,
+    project: t.project || null,
+    status: t.project?.status === 'COMPLETED' ? 'Completed' : (t.mentor ? 'In Development' : 'Pending Approval'),
+    progress: t.project?.status === 'COMPLETED' ? 100 : (t.mentor ? 40 : 10),
+    members: (t.members || []).map((m) => ({
+      ...m,
+      regNo: m.rollNumber || m.regNo || '—',
+      phone: m.phoneNumber || m.phone || '',
+    })),
+  }));
+  const availableTeams = reviewerDataLoaded ? mappedApiTeams : (data.teams || []);
+
   // Filtered Students/Teams list according to active semester tab or search
-  const filteredTeams = data.teams.filter(t => {
+  const filteredTeams = availableTeams.filter(t => {
     const matchesSearch =
       t.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
       t.id.toLowerCase().includes(studentSearch.toLowerCase()) ||
@@ -1357,7 +1166,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
   });
 
   // Filtered Mentors list
-  const filteredMentors = data.mentors.filter(m => {
+  const filteredMentors = availableMentors.filter(m => {
     return (
       m.name.toLowerCase().includes(mentorSearch.toLowerCase()) ||
       m.department.toLowerCase().includes(mentorSearch.toLowerCase()) ||
@@ -1932,9 +1741,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       {/* ========================================================================= */}
       {activeTab === 'reviewers' && (() => {
         // Prepare consolidated team list
-        const consolidatedTeams = (apiReviewerData.teams.length > 0
-          ? apiReviewerData.teams
-          : data.teams.map((t) => ({
+        const rawTeamsSource = reviewerDataLoaded ? apiReviewerData.teams : (data.teams.map((t) => ({
               teamId: t.id,
               teamName: t.name,
               semester: parseInt(t.currentSemester?.replace(/\D/g, '') || '6'),
@@ -1962,8 +1769,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                     status: 'PENDING',
                   }
                 : null,
-            }))
-        ).filter((t) => {
+            })));
+        const consolidatedTeams = rawTeamsSource.filter((t) => {
           const semStr = `${t.semester}th Semester`;
           const matchesSem = reviewerSemFilter === 'ALL' || semStr.includes(reviewerSemFilter) || t.semester.toString() === reviewerSemFilter;
 
@@ -1987,7 +1794,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
           return matchesSem && matchesStatus && matchesSearch;
         });
 
-        const activeReviewers = apiReviewerData.reviewers.length > 0
+        const activeReviewers = reviewerDataLoaded
           ? apiReviewerData.reviewers
           : data.reviewers.map((r) => ({
               id: r.id,
@@ -2004,28 +1811,14 @@ export default function CoordinatorPortal({ initialTab } = {}) {
               })),
             }));
 
-        const totalTeamsCount = apiReviewerData.teams.length > 0 ? apiReviewerData.teams.length : data.teams.length;
-        const totalAssignedCount = (apiReviewerData.teams.length > 0 ? apiReviewerData.teams : data.teams).filter(
+        const totalTeamsCount = rawTeamsSource.length;
+        const totalAssignedCount = rawTeamsSource.filter(
           (t) => !!(t.assignment || t.reviewerName)
         ).length;
         const totalPendingCount = totalTeamsCount - totalAssignedCount;
 
         // Flattened individual Students Directory from all teams
-        const studentDirectorySource = apiReviewerData.teams.length > 0
-          ? apiReviewerData.teams
-          : data.teams.map((t) => ({
-              teamId: t.id,
-              teamName: t.name,
-              semester: parseInt(t.currentSemester?.replace(/\D/g, '') || '6'),
-              members: t.members || [],
-              project: {
-                id: `PROJ-${t.id}`,
-                title: t.title || t.projectTitle || `${t.name} Project`,
-                domain: t.domain || 'General',
-              },
-              mentor: t.mentorName && t.mentorName !== 'Unassigned' ? { name: t.mentorName } : null,
-              assignment: t.reviewerName ? { reviewerName: t.reviewerName } : null,
-            }));
+        const studentDirectorySource = rawTeamsSource;
 
         const studentsDirectoryList = [];
         const seenTeamStudentKeys = new Set();
@@ -2129,7 +1922,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                   <div className="text-[10px] font-bold text-slate-500">Reviewers</div>
                 </div>
                 <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl text-center min-w-[85px]">
-                  <div className="text-base font-black font-mono text-emerald-700">{data.mentors?.length || 6}</div>
+                  <div className="text-base font-black font-mono text-emerald-700">{availableMentors.length}</div>
                   <div className="text-[10px] font-bold text-emerald-600">Mentors</div>
                 </div>
                 <div className="px-3 py-2 bg-sky-50 border border-sky-200 rounded-2xl text-center min-w-[85px]">
@@ -2173,7 +1966,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                       : 'text-slate-600 hover:text-[#111827]'
                   }`}
                 >
-                  <UserPlus className="w-3.5 h-3.5" /> Mentors Directory ({data.mentors?.length || 6})
+                  <UserPlus className="w-3.5 h-3.5" /> Mentors Directory ({availableMentors.length})
                 </button>
                 <button
                   type="button"
@@ -2304,8 +2097,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                                       type="button"
                                       onClick={() => {
                                         setAssignMentorModalTeam(team);
-                                        const eligibleMentors = data.mentors.filter(m => !team.assignment || (m.name !== team.assignment.reviewerName && m.id !== team.assignment.reviewerId));
-                                        setSelectedMentorIdToAssign(mentor.id || eligibleMentors[0]?.id || data.mentors[0]?.id || '');
+                                        const eligibleMentors = availableMentors.filter(m => !team.assignment || (m.name !== team.assignment.reviewerName && m.id !== team.assignment.reviewerId));
+                                        setSelectedMentorIdToAssign(mentor.id || eligibleMentors[0]?.id || availableMentors[0]?.id || '');
                                       }}
                                       title="Change Faculty Mentor"
                                       className="text-[10px] font-bold text-slate-400 hover:text-[#FF5F38] transition px-1 py-0.5 rounded hover:bg-[#FAF2EC] cursor-pointer shrink-0"
@@ -2318,8 +2111,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                                     type="button"
                                     onClick={() => {
                                       setAssignMentorModalTeam(team);
-                                      const eligibleMentors = data.mentors.filter(m => !team.assignment || (m.name !== team.assignment.reviewerName && m.id !== team.assignment.reviewerId));
-                                      setSelectedMentorIdToAssign(eligibleMentors[0]?.id || data.mentors[0]?.id || '');
+                                      const eligibleMentors = availableMentors.filter(m => !team.assignment || (m.name !== team.assignment.reviewerName && m.id !== team.assignment.reviewerId));
+                                      setSelectedMentorIdToAssign(eligibleMentors[0]?.id || availableMentors[0]?.id || '');
                                     }}
                                     className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-[#FF5F38]/10 text-[#FF5F38] hover:bg-[#FF5F38] hover:text-white border border-[#FF5F38]/30 transition shadow-2xs cursor-pointer"
                                   >
@@ -2361,8 +2154,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                                       type="button"
                                       onClick={() => {
                                         setAssignMentorModalTeam(team);
-                                        const eligibleMentors = data.mentors.filter(m => !team.assignment || (m.name !== team.assignment.reviewerName && m.id !== team.assignment.reviewerId));
-                                        setSelectedMentorIdToAssign(eligibleMentors[0]?.id || data.mentors[0]?.id || '');
+                                        const eligibleMentors = availableMentors.filter(m => !team.assignment || (m.name !== team.assignment.reviewerName && m.id !== team.assignment.reviewerId));
+                                        setSelectedMentorIdToAssign(eligibleMentors[0]?.id || availableMentors[0]?.id || '');
                                       }}
                                       className="px-2 py-1 rounded-lg text-[11px] font-bold bg-[#0A1628] hover:bg-[#1E293B] text-white transition inline-flex items-center gap-1 shadow-2xs cursor-pointer"
                                     >
@@ -2529,7 +2322,13 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#EADBD0]/60">
-                      {data.mentors.map((m) => {
+                      {availableMentors.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="py-10 text-center text-slate-400 text-xs font-semibold">
+                            No faculty mentors registered yet.
+                          </td>
+                        </tr>
+                      ) : availableMentors.map((m) => {
                         const mentorTeams = consolidatedTeams.filter((t) => {
                           const tm = getTeamMentor(t);
                           return tm && (tm.id === m.id || tm.name?.trim().toLowerCase() === m.name?.trim().toLowerCase());
@@ -2832,13 +2631,13 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                 </div>
                 <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl text-center min-w-[85px]">
                   <div className="text-base font-black font-mono text-emerald-700">
-                    {data.teams.filter(t => t.mentorName && t.mentorName !== 'Unassigned').length}
+                    {availableTeams.filter(t => t.mentorName && t.mentorName !== 'Unassigned').length}
                   </div>
                   <div className="text-[10px] font-bold text-emerald-600">Assigned</div>
                 </div>
                 <div className="px-3 py-2 bg-amber-50 border border-amber-200 rounded-2xl text-center min-w-[85px]">
                   <div className="text-base font-black font-mono text-amber-700">
-                    {data.teams.filter(t => !t.mentorName || t.mentorName === 'Unassigned').length}
+                    {availableTeams.filter(t => !t.mentorName || t.mentorName === 'Unassigned').length}
                   </div>
                   <div className="text-[10px] font-bold text-amber-600">Unassigned</div>
                 </div>
@@ -2865,7 +2664,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
             {/* Mentors Cards Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {filteredMentors.map((m) => {
-                const assignedTeams = data.teams.filter(t => t.mentorId === m.id || t.mentorName === m.name);
+                const assignedTeams = availableTeams.filter(t => t.mentorId === m.id || t.mentorName === m.name);
                 const maxCapacity = MAX_MENTOR_TEAMS;
                 const workloadPercent = Math.min(100, Math.round((assignedTeams.length / maxCapacity) * 100));
 
@@ -2933,13 +2732,13 @@ export default function CoordinatorPortal({ initialTab } = {}) {
             </h3>
 
             <div className="space-y-3">
-              {data.teams.filter(t => !t.mentorName || t.mentorName === 'Unassigned').length === 0 ? (
+              {availableTeams.filter(t => !t.mentorName || t.mentorName === 'Unassigned').length === 0 ? (
                 <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100 text-xs font-semibold text-emerald-800 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                   <span>All project teams currently have an assigned faculty mentor!</span>
                 </div>
               ) : (
-                data.teams.filter(t => !t.mentorName || t.mentorName === 'Unassigned').map(t => (
+                availableTeams.filter(t => !t.mentorName || t.mentorName === 'Unassigned').map(t => (
                   <div key={t.id} className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 flex items-center justify-between">
                     <div>
                       <h4 className="text-xs font-bold text-amber-900">{t.id}</h4>
@@ -2949,7 +2748,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                     <button
                       onClick={() => {
                         setAssignMentorModalTeam(t);
-                        setSelectedMentorIdToAssign(data.mentors[0]?.id || '');
+                        setSelectedMentorIdToAssign(availableMentors[0]?.id || '');
                       }}
                       className="px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer"
                     >
@@ -3142,11 +2941,11 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                           <div className="flex flex-col gap-1">
                             <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-md w-fit">
                               <BellRing className="w-3 h-3 text-emerald-600" />
-                              <span>In-App ({item.inAppCount || 45})</span>
+                              <span>In-App ({item.inAppCount || 0})</span>
                             </span>
                             <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200/60 px-2 py-0.5 rounded-md w-fit">
                               <Mail className="w-3 h-3 text-blue-600" />
-                              <span>Gmail ({item.emailCount || 45})</span>
+                              <span>Gmail ({item.emailCount || 0})</span>
                             </span>
                           </div>
                         </td>
@@ -3232,11 +3031,11 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                     <div className="text-[10px] font-bold text-slate-500">Semesters</div>
                   </div>
                   <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl text-center min-w-[75px]">
-                    <div className="text-base font-black font-mono text-emerald-700">{data.reviewers?.length || 3}</div>
+                    <div className="text-base font-black font-mono text-emerald-700">{apiReviewerData.reviewers?.length ?? data.reviewers?.length ?? 0}</div>
                     <div className="text-[10px] font-bold text-emerald-600">Reviewers</div>
                   </div>
                   <div className="px-3 py-2 bg-amber-50 border border-amber-200 rounded-2xl text-center min-w-[75px]">
-                    <div className="text-base font-black font-mono text-amber-700">{data.teams?.length || 11}</div>
+                    <div className="text-base font-black font-mono text-amber-700">{apiReviewerData.teams?.length ?? data.teams?.length ?? 0}</div>
                     <div className="text-[10px] font-bold text-amber-600">Teams</div>
                   </div>
                 </div>
@@ -3785,7 +3584,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                         <div className="flex justify-between items-center text-xs">
                           <span className="text-slate-600 font-semibold">Teams Evaluated:</span>
                           <span className="font-mono font-black text-[#111827]">
-                            {selectedMarksReviewer.assignedTeamsCount || 3} of {selectedMarksReviewer.assignedTeamsCount || 3} Completed
+                            {selectedMarksReviewer.evaluatedTeamsCount ?? 0} of {selectedMarksReviewer.assignedTeamsCount ?? 0} Completed
                           </span>
                         </div>
                         <div className="flex justify-between items-center text-xs">
@@ -3843,7 +3642,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                         <div className="flex justify-between items-center text-xs">
                           <span className="text-slate-600 font-semibold">Teams Evaluated:</span>
                           <span className="font-mono font-black text-[#111827]">
-                            {selectedMarksReviewer.assignedTeamsCount || 3} of {selectedMarksReviewer.assignedTeamsCount || 3} Completed
+                            {selectedMarksReviewer.evaluatedTeamsCount ?? 0} of {selectedMarksReviewer.assignedTeamsCount ?? 0} Completed
                           </span>
                         </div>
                         <div className="flex justify-between items-center text-xs">
@@ -3983,7 +3782,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                               <td className="py-3.5 px-3">
                                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FAF2EC] border border-[#EADBD0] text-[#111827] font-mono font-bold text-xs">
                                   <Users className="w-3.5 h-3.5 text-[#FF5F38]" />
-                                  <span>{rev.assignedTeamsCount || 3} Teams</span>
+                                  <span>{rev.assignedTeamsCount ?? 0} Teams</span>
                                 </div>
                               </td>
 
@@ -4060,12 +3859,12 @@ export default function CoordinatorPortal({ initialTab } = {}) {
             {/* Stats badges */}
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-center min-w-[85px]">
-                <div className="text-base font-black font-mono text-[#111827]">{data.teams.length}</div>
+                <div className="text-base font-black font-mono text-[#111827]">{availableTeams.length}</div>
                 <div className="text-[10px] font-bold text-slate-500">Teams</div>
               </div>
               <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl text-center min-w-[85px]">
                 <div className="text-base font-black font-mono text-emerald-700">
-                  {Math.round(data.teams.reduce((acc, t) => acc + (t.progress || 60), 0) / (data.teams.length || 1))}%
+                  {availableTeams.length > 0 ? Math.round(availableTeams.reduce((acc, t) => acc + (t.progress || 0), 0) / availableTeams.length) : 0}%
                 </div>
                 <div className="text-[10px] font-bold text-emerald-600">Avg Progress</div>
               </div>
@@ -4073,7 +3872,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
           </div>
 
           <div className="space-y-4">
-            {data.teams.map((team) => (
+            {availableTeams.map((team) => (
               <div key={team.id} className="p-5 rounded-3xl bg-[#FAF2EC]/60 border border-[#EADBD0] space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
@@ -4135,7 +3934,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
               {/* Stats badges & Download CTA */}
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="px-3 py-2 bg-[#FAF2EC] border border-[#EADBD0] rounded-2xl text-center min-w-[85px]">
-                  <div className="text-base font-black font-mono text-[#111827]">{data.teams.length}</div>
+                  <div className="text-base font-black font-mono text-[#111827]">{availableTeams.length}</div>
                   <div className="text-[10px] font-bold text-slate-500">Teams</div>
                 </div>
                 <button
@@ -4182,7 +3981,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                 <div className="text-[10px] font-bold text-slate-500">Activities</div>
               </div>
               <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl text-center min-w-[85px]">
-                <div className="text-base font-black font-mono text-emerald-700">{data.teams.length}</div>
+                <div className="text-base font-black font-mono text-emerald-700">{availableTeams.length}</div>
                 <div className="text-[10px] font-bold text-emerald-600">Active Teams</div>
               </div>
             </div>
@@ -4609,11 +4408,11 @@ export default function CoordinatorPortal({ initialTab } = {}) {
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold">
                 <BellRing className="w-3.5 h-3.5 text-emerald-600" />
-                In-App Notification: {selectedAnnouncementModal.inAppCount || 45} Delivered
+                In-App Notification: {selectedAnnouncementModal.inAppCount || 0} Delivered
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-800 border border-blue-200 rounded-xl text-xs font-bold">
                 <Mail className="w-3.5 h-3.5 text-blue-600" />
-                Gmail / Email: {selectedAnnouncementModal.emailCount || 45} Dispatched
+                Gmail / Email: {selectedAnnouncementModal.emailCount || 0} Dispatched
               </span>
             </div>
 
@@ -4834,7 +4633,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       {/* ========================================================================= */}
       {assignMentorModalTeam && (() => {
         const currentAssignedReviewer = assignMentorModalTeam.assignment;
-        const mentorsList = data.mentors || [];
+        const mentorsList = availableMentors;
         const selectedMentor = mentorsList.find((m) => m.id === selectedMentorIdToAssign);
         const hasConflict = currentAssignedReviewer && selectedMentor && (
           (selectedMentor.name && selectedMentor.name.trim().toLowerCase() === currentAssignedReviewer.reviewerName?.trim().toLowerCase()) ||
@@ -5092,10 +4891,10 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                         const currentTeam = assignReviewerModalTeam;
                         setAssignReviewerModalTeam(null);
                         setAssignMentorModalTeam(currentTeam);
-                        const eligibleMentors = data.mentors.filter(
+                        const eligibleMentors = availableMentors.filter(
                           (m) => !currentTeam.assignment || (m.name !== currentTeam.assignment.reviewerName && m.id !== currentTeam.assignment.reviewerId)
                         );
-                        setSelectedMentorIdToAssign(eligibleMentors[0]?.id || data.mentors[0]?.id || '');
+                        setSelectedMentorIdToAssign(eligibleMentors[0]?.id || availableMentors[0]?.id || '');
                       }}
                       className="text-[11px] font-bold text-[#FF5F38] hover:underline cursor-pointer"
                     >

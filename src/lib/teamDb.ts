@@ -95,8 +95,148 @@ export async function findTeamByKey(teamKey: string) {
   });
 }
 
-export function formatTeamPayload(team: any) {
+export interface TeamLiteratureMeta {
+  teamId: string;
+  domainReason: string;
+  shortDescription: string;
+  researchPapers: any[];
+  basePaper: any | null;
+}
+
+let ensureLiteratureTablePromise: Promise<void> | null = null;
+
+export async function ensureTeamLiteratureTable() {
+  if (!ensureLiteratureTablePromise) {
+    ensureLiteratureTablePromise = prisma
+      .$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS "TeamLiteratureMeta" (
+          "teamId" TEXT PRIMARY KEY,
+          "domainReason" TEXT NOT NULL DEFAULT '',
+          "shortDescription" TEXT NOT NULL DEFAULT '',
+          "researchPapers" TEXT NOT NULL DEFAULT '[]',
+          "basePaper" TEXT,
+          "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `)
+      .then(() => undefined)
+      .catch((err) => {
+        ensureLiteratureTablePromise = null;
+        throw err;
+      });
+  }
+  return ensureLiteratureTablePromise;
+}
+
+export async function getTeamLiteratureMetaMap(teamIds: string[]): Promise<Map<string, TeamLiteratureMeta>> {
+  const uniqueIds = Array.from(new Set(teamIds.filter(Boolean)));
+  const map = new Map<string, TeamLiteratureMeta>();
+  if (uniqueIds.length === 0) return map;
+
+  try {
+    await ensureTeamLiteratureTable();
+    const rows = await prisma.$queryRawUnsafe<
+      Array<{
+        teamId: string;
+        domainReason: string | null;
+        shortDescription: string | null;
+        researchPapers: string | null;
+        basePaper: string | null;
+      }>
+    >(
+      `SELECT "teamId", "domainReason", "shortDescription", "researchPapers", "basePaper" FROM "TeamLiteratureMeta" WHERE "teamId" = ANY($1::text[])`,
+      uniqueIds
+    );
+
+    for (const row of rows) {
+      let parsedPapers: any[] = [];
+      let parsedBase: any | null = null;
+      try {
+        parsedPapers = JSON.parse(row.researchPapers || "[]");
+        if (!Array.isArray(parsedPapers)) parsedPapers = [];
+      } catch {
+        parsedPapers = [];
+      }
+      try {
+        parsedBase = row.basePaper ? JSON.parse(row.basePaper) : null;
+      } catch {
+        parsedBase = null;
+      }
+      map.set(row.teamId, {
+        teamId: row.teamId,
+        domainReason: row.domainReason || "",
+        shortDescription: row.shortDescription || "",
+        researchPapers: parsedPapers,
+        basePaper: parsedBase,
+      });
+    }
+  } catch (err) {
+    console.warn("Unable to read TeamLiteratureMeta:", err);
+  }
+
+  return map;
+}
+
+export async function upsertTeamLiteratureMeta(
+  teamId: string,
+  updates: Partial<Omit<TeamLiteratureMeta, "teamId">>
+): Promise<TeamLiteratureMeta> {
+  await ensureTeamLiteratureTable();
+  const existingMap = await getTeamLiteratureMetaMap([teamId]);
+  const current = existingMap.get(teamId) || {
+    teamId,
+    domainReason: "",
+    shortDescription: "",
+    researchPapers: [],
+    basePaper: null,
+  };
+
+  const next: TeamLiteratureMeta = {
+    teamId,
+    domainReason: updates.domainReason !== undefined ? updates.domainReason : current.domainReason,
+    shortDescription:
+      updates.shortDescription !== undefined ? updates.shortDescription : current.shortDescription,
+    researchPapers: Array.isArray(updates.researchPapers)
+      ? updates.researchPapers
+      : current.researchPapers,
+    basePaper: updates.basePaper !== undefined ? updates.basePaper : current.basePaper,
+  };
+
+  await prisma.$executeRawUnsafe(
+    `
+      INSERT INTO "TeamLiteratureMeta" ("teamId", "domainReason", "shortDescription", "researchPapers", "basePaper", "updatedAt")
+      VALUES ($1, $2, $3, $4, $5, NOW())
+      ON CONFLICT ("teamId") DO UPDATE SET
+        "domainReason" = EXCLUDED."domainReason",
+        "shortDescription" = EXCLUDED."shortDescription",
+        "researchPapers" = EXCLUDED."researchPapers",
+        "basePaper" = EXCLUDED."basePaper",
+        "updatedAt" = NOW()
+    `,
+    teamId,
+    next.domainReason,
+    next.shortDescription,
+    JSON.stringify(next.researchPapers),
+    next.basePaper ? JSON.stringify(next.basePaper) : null
+  );
+
+  return next;
+}
+
+export function formatTeamPayload(team: any, literatureMeta?: TeamLiteratureMeta | null) {
   const latestProject = Array.isArray(team.projects) ? team.projects[0] : null;
+  const rawDomain = latestProject?.domain || "";
+  const resolvedDomain = rawDomain === "Pending Selection" ? "" : rawDomain;
+  const rawTitle = latestProject?.projectTitle || "";
+  const isPlaceholderTitle =
+    rawTitle === `${team.teamName} Project` &&
+    (!resolvedDomain || latestProject?.description === "Project created upon faculty mentor request");
+  const resolvedTitle = isPlaceholderTitle ? "" : rawTitle;
+  const rawProblem = latestProject?.problemStatement || "";
+  const resolvedProblem =
+    rawProblem === "Mentor supervision requested prior to topic lock." ? "" : rawProblem;
+  const rawDesc = latestProject?.description || "";
+  const resolvedDesc =
+    rawDesc === "Project created upon faculty mentor request" ? "" : rawDesc;
   const guideRequests = latestProject?.guideRequests || [];
   const acceptedGuide = guideRequests.find((g: any) => g.status === "ACCEPTED");
   const pendingGuide = guideRequests.find((g: any) => g.status === "PENDING");
@@ -151,6 +291,14 @@ export function formatTeamPayload(team: any) {
     mentorEmail,
     mentorStatus: mentorStatus || "Pending",
     reviewerName,
+    domain: resolvedDomain,
+    domainReason: literatureMeta?.domainReason || "",
+    projectTitle: resolvedTitle,
+    problemStatement: resolvedProblem,
+    shortDescription: literatureMeta?.shortDescription || resolvedDesc,
+    researchPapers: literatureMeta?.researchPapers || [],
+    basePaper: literatureMeta?.basePaper || null,
+    hasLiteratureMeta: Boolean(literatureMeta),
     createdAt: team.createdAt instanceof Date ? team.createdAt.toISOString() : team.createdAt,
     projects: team.projects || [],
     members: (team.members || []).map((m: any) => ({

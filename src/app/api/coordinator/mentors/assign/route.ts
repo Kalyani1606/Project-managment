@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { MAX_MENTOR_TEAMS, formatAssignedTeamId } from "@/lib/teamCode";
+import { invalidateTtlCache } from "@/lib/ttlCache";
 
 // POST /api/coordinator/mentors/assign
 // Allows coordinator to manually assign a faculty mentor to a project team
@@ -247,6 +248,8 @@ export async function POST(req: Request) {
     } catch (e) {
       console.warn("Could not create student notification:", e);
     }
+
+    invalidateTtlCache();
 
     return NextResponse.json({
       success: true,

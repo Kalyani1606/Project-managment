@@ -1,94 +1,86 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionTokenPayload } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { withTtlCache } from "@/lib/ttlCache";
 
 // GET /api/coordinator/reviewers
-// Returns all reviewers with their assignments, and all teams with projects, mentors, and reviewer assignments
+// Returns all reviewers with their assignments, mentors, students, and teams
 export async function GET() {
   try {
-    let user = await getSessionUser();
-    if (!user || (user.role !== "COORDINATOR" && user.role !== "HOD")) {
+    const payload = getSessionTokenPayload();
+    if (!payload || (payload.role !== "COORDINATOR" && payload.role !== "HOD")) {
       const defaultCoordinator = await prisma.user.findFirst({
         where: { role: "COORDINATOR" },
+        select: { id: true },
       });
-      if (defaultCoordinator) {
-        user = {
-          id: defaultCoordinator.id,
-          name: defaultCoordinator.name,
-          email: defaultCoordinator.email,
-          role: defaultCoordinator.role,
-        } as any;
-      } else {
+      if (!defaultCoordinator) {
         return NextResponse.json({ error: "Unauthorized. Coordinator or HOD access required." }, { status: 401 });
       }
     }
 
-    // 1. Fetch all reviewers
-    const reviewers = await prisma.user.findMany({
-      where: { role: "REVIEWER" },
-      orderBy: { name: "asc" },
-      include: {
-        reviewerProfile: true,
-        reviewAssignments: {
+    const result = await withTtlCache("coordinator:reviewers", 45000, async () => {
+      const [allUsers, teams] = await Promise.all([
+        prisma.user.findMany({
+          where: { role: { in: ["REVIEWER", "TEACHER", "HOD", "MENTOR", "STUDENT"] } },
+          orderBy: { name: "asc" },
           include: {
-            project: {
-              include: {
-                team: true,
-              },
-            },
-            evaluation: true,
-          },
-        },
-      },
-    });
-
-    // 1b. Fetch all student users (to capture unassigned students as well)
-    const allStudentUsers = await prisma.user.findMany({
-      where: { role: "STUDENT" },
-      orderBy: { name: "asc" },
-      include: {
-        studentProfile: true,
-      },
-    });
-
-    // 2. Fetch all teams with projects, members, mentors and review assignments
-    const teams = await prisma.team.findMany({
-      orderBy: [{ semester: "asc" }, { teamName: "asc" }],
-      include: {
-        members: {
-          where: { status: "ACCEPTED" },
-          include: {
-            user: {
-              include: { studentProfile: true },
-            },
-          },
-        },
-        projects: {
-          include: {
-            guideRequests: {
-              where: { status: "ACCEPTED" },
-              include: {
-                teacher: {
-                  include: {
-                    user: true,
-                  },
-                },
-              },
-            },
+            studentProfile: true,
+            teacherProfile: true,
+            reviewerProfile: true,
             reviewAssignments: {
               include: {
-                reviewer: {
+                project: {
                   include: {
-                    reviewerProfile: true,
+                    team: true,
                   },
                 },
                 evaluation: true,
               },
             },
           },
-        },
-      },
-    });
+        }),
+        prisma.team.findMany({
+          orderBy: [{ semester: "asc" }, { teamName: "asc" }],
+          include: {
+            members: {
+              where: { status: "ACCEPTED" },
+              include: {
+                user: {
+                  include: { studentProfile: true },
+                },
+              },
+            },
+            projects: {
+              include: {
+                guideRequests: {
+                  where: { status: "ACCEPTED" },
+                  include: {
+                    teacher: {
+                      include: {
+                        user: true,
+                      },
+                    },
+                  },
+                },
+                reviewAssignments: {
+                  include: {
+                    reviewer: {
+                      include: {
+                        reviewerProfile: true,
+                      },
+                    },
+                    evaluation: true,
+                  },
+                },
+              },
+            },
+          },
+        }),
+      ]);
+
+      const reviewers = allUsers.filter((u) => u.role === "REVIEWER");
+      const mentors = allUsers.filter((u) => ["TEACHER", "HOD", "MENTOR"].includes(u.role));
+      const allStudentUsers = allUsers.filter((u) => u.role === "STUDENT");
 
     // 3. Transform data for easy client consumption
     const formattedTeams = teams.map((t) => {
@@ -173,12 +165,33 @@ export async function GET() {
       semester: s.studentProfile?.semester || 6,
     }));
 
-    return NextResponse.json({
-      success: true,
-      reviewers: formattedReviewers,
-      teams: formattedTeams,
-      students: formattedStudents,
+    const formattedMentors = mentors.map((m) => ({
+      id: m.id,
+      name: m.name,
+      email: m.email,
+      phone: (m as any).phoneNumber || "",
+      department: m.teacherProfile?.department || "Computer Science & Engineering",
+      designation: m.teacherProfile?.designation || "Faculty Mentor",
+      maxTeams: m.teacherProfile?.maxProjects || 5,
+      expertise: (() => {
+        try {
+          return JSON.parse(m.teacherProfile?.areasOfExpertise || "[]");
+        } catch {
+          return [];
+        }
+      })(),
+    }));
+
+      return {
+        success: true,
+        reviewers: formattedReviewers,
+        mentors: formattedMentors,
+        teams: formattedTeams,
+        students: formattedStudents,
+      };
     });
+
+    return NextResponse.json(result);
   } catch (error: any) {
     console.error("Error fetching coordinator reviewers:", error);
     return NextResponse.json({ error: error.message || "Failed to fetch reviewers." }, { status: 500 });

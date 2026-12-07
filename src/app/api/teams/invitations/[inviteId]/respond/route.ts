@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionTokenPayload } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { invalidateTtlCache } from "@/lib/ttlCache";
 
 export async function POST(
   request: Request,
   { params }: { params: { inviteId: string } }
 ) {
   try {
-    const session = await getSessionUser();
+    const session = getSessionTokenPayload();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -24,8 +25,7 @@ export async function POST(
     const invitation = await prisma.teamInvitation.findUnique({
       where: { id: inviteId },
       include: {
-        team: true,
-        sender: true,
+        team: { select: { teamName: true } },
       },
     });
 
@@ -33,7 +33,7 @@ export async function POST(
       return NextResponse.json({ error: "Invitation not found" }, { status: 404 });
     }
 
-    if (invitation.receiverId !== session.id) {
+    if (invitation.receiverId !== session.userId) {
       return NextResponse.json({ error: "You are not authorized to respond to this invitation." }, { status: 403 });
     }
 
@@ -45,64 +45,62 @@ export async function POST(
     }
 
     if (action === "ACCEPT") {
-      // Update invitation status
-      await prisma.teamInvitation.update({
-        where: { id: invitation.id },
-        data: { status: "ACCEPTED" },
-      });
-
-      // Add student to TeamMember table
-      await prisma.teamMember.upsert({
-        where: {
-          teamId_userId: {
-            teamId: invitation.teamId,
-            userId: session.id,
+      await Promise.all([
+        prisma.teamInvitation.update({
+          where: { id: invitation.id },
+          data: { status: "ACCEPTED" },
+        }),
+        prisma.teamMember.upsert({
+          where: {
+            teamId_userId: {
+              teamId: invitation.teamId,
+              userId: session.userId,
+            },
           },
-        },
-        update: {
-          status: "ACCEPTED",
-          role: "Team Member",
-        },
-        create: {
-          teamId: invitation.teamId,
-          userId: session.id,
-          role: "Team Member",
-          status: "ACCEPTED",
-        },
-      });
-
-      // Notify team creator
-      await prisma.notification.create({
-        data: {
-          userId: invitation.senderId,
-          type: "INVITE_ACCEPTED",
-          title: "Team Invitation Accepted!",
-          message: `${session.name} accepted your invitation to join team "${invitation.team.teamName}".`,
-          link: "/student/projects",
-        },
-      });
+          update: {
+            status: "ACCEPTED",
+            role: "Team Member",
+          },
+          create: {
+            teamId: invitation.teamId,
+            userId: session.userId,
+            role: "Team Member",
+            status: "ACCEPTED",
+          },
+        }),
+        prisma.notification.create({
+          data: {
+            userId: invitation.senderId,
+            type: "INVITE_ACCEPTED",
+            title: "Team Invitation Accepted!",
+            message: `${session.name} accepted your invitation to join team "${invitation.team.teamName}".`,
+            link: "/student/projects",
+          },
+        }),
+      ]);
+      invalidateTtlCache();
 
       return NextResponse.json({
         success: true,
         message: `You have successfully joined "${invitation.team.teamName}"!`,
       });
     } else {
-      // Update invitation status to REJECTED
-      await prisma.teamInvitation.update({
-        where: { id: invitation.id },
-        data: { status: "REJECTED" },
-      });
-
-      // Notify team creator
-      await prisma.notification.create({
-        data: {
-          userId: invitation.senderId,
-          type: "INVITE_REJECTED",
-          title: "Team Invitation Declined",
-          message: `${session.name} declined the invitation to join team "${invitation.team.teamName}".`,
-          link: "/student/projects",
-        },
-      });
+      await Promise.all([
+        prisma.teamInvitation.update({
+          where: { id: invitation.id },
+          data: { status: "REJECTED" },
+        }),
+        prisma.notification.create({
+          data: {
+            userId: invitation.senderId,
+            type: "INVITE_REJECTED",
+            title: "Team Invitation Declined",
+            message: `${session.name} declined the invitation to join team "${invitation.team.teamName}".`,
+            link: "/student/projects",
+          },
+        }),
+      ]);
+      invalidateTtlCache();
 
       return NextResponse.json({
         success: true,

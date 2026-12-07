@@ -147,7 +147,7 @@ export function resolvePortalContext(portalHint?: PortalKey | null): PortalKey |
   return null;
 }
 
-export async function getSessionUser(portalHint?: PortalKey | null) {
+export function getSessionTokenPayload(portalHint?: PortalKey | null): TokenPayload | null {
   try {
     const cookieStore = cookies();
     const portal = resolvePortalContext(portalHint);
@@ -194,15 +194,33 @@ export async function getSessionUser(portalHint?: PortalKey | null) {
       }
     }
 
+    return payload?.userId ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getProfileIncludeForRole(role?: string | null) {
+  if (role === "STUDENT") return { studentProfile: true } as const;
+  if (role === "REVIEWER") return { reviewerProfile: true } as const;
+  if (role === "TEACHER" || role === "HOD" || role === "MENTOR" || role === "COORDINATOR" || role === "INTERNSHIP_COORDINATOR") {
+    return { teacherProfile: true } as const;
+  }
+  return {
+    studentProfile: true,
+    teacherProfile: true,
+    reviewerProfile: true,
+  } as const;
+}
+
+export async function getSessionUser(portalHint?: PortalKey | null) {
+  try {
+    const payload = getSessionTokenPayload(portalHint);
     if (!payload?.userId) return null;
 
     const user = await prisma.user.findUnique({
       where: { id: payload.userId },
-      include: {
-        studentProfile: true,
-        teacherProfile: true,
-        reviewerProfile: true,
-      },
+      include: getProfileIncludeForRole(payload.role),
     });
 
     if (!user) return null;

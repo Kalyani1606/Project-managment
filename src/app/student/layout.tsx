@@ -25,7 +25,6 @@ import {
 } from "lucide-react";
 import { NotificationDrawer } from "@/components/common/NotificationDrawer";
 import { DevMailboxModal } from "@/components/common/DevMailboxModal";
-import StudentProfilePage from "./profile/page";
 import StudentQueryChatbot from "@/components/chat/StudentQueryChatbot";
 
 export default function AppPortalLayout({
@@ -70,7 +69,8 @@ export default function AppPortalLayout({
     if (!loading && !user) {
       const search = typeof window !== "undefined" ? window.location.search : "";
       const target = `${pathname || "/student"}${search}`;
-      router.push(`/login?tab=login&redirect=${encodeURIComponent(target)}`);
+      const isDeepLink = Boolean(search) || (pathname && pathname !== "/student");
+      router.push(isDeepLink ? `/login?tab=login&redirect=${encodeURIComponent(target)}` : "/login?tab=login");
     } else if (!loading && user && user.role !== "STUDENT") {
       if (user.role === "REVIEWER") {
         router.push("/reviewer");

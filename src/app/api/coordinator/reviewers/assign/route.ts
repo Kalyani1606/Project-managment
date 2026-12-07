@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatAssignedTeamId } from "@/lib/teamCode";
+import { invalidateTtlCache } from "@/lib/ttlCache";
 
 // POST /api/coordinator/reviewers/assign
 // Assign a reviewer to a team/project with strict mentor-reviewer conflict prevention
@@ -211,6 +212,8 @@ export async function POST(req: Request) {
       }
     }
 
+    invalidateTtlCache("coordinator:");
+
     return NextResponse.json({
       success: true,
       formattedTeamId,
@@ -274,6 +277,8 @@ export async function DELETE(req: Request) {
     await prisma.reviewAssignment.delete({
       where: { id: targetId },
     });
+
+    invalidateTtlCache("coordinator:");
 
     return NextResponse.json({
       success: true,

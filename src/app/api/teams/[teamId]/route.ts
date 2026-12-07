@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { findTeamByKey } from "@/lib/teamDb";
+import { invalidateTtlCache } from "@/lib/ttlCache";
 
 export async function DELETE(
   _request: Request,
@@ -49,6 +50,10 @@ export async function DELETE(
     await prisma.team.delete({
       where: { id: team.id },
     });
+
+    invalidateTtlCache("teams:");
+    invalidateTtlCache("coordinator:");
+    invalidateTtlCache("mentor:");
 
     return NextResponse.json({
       success: true,

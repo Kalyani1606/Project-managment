@@ -1,17 +1,19 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionTokenPayload } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { invalidateTtlCache, withTtlCache } from "@/lib/ttlCache";
 import {
   TEAM_DETAIL_INCLUDE,
   ensureTeamJoinCode,
   formatTeamPayload,
   generateNextDbTeamId,
   generateUniqueDbTeamJoinCode,
+  getTeamLiteratureMetaMap,
 } from "@/lib/teamDb";
 
 export async function GET(request: Request) {
   try {
-    const session = await getSessionUser();
+    const session = getSessionTokenPayload();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -20,25 +22,28 @@ export async function GET(request: Request) {
     const semesterParam = searchParams.get("semester");
     const semester = semesterParam ? parseInt(semesterParam, 10) : undefined;
 
-    // Find all teams where user is either creator or a member
-    const teams = await prisma.team.findMany({
-      where: {
-        OR: [
-          { creatorId: session.id },
-          { members: { some: { userId: session.id } } },
-        ],
-        ...(semester ? { semester } : {}),
-      },
-      include: TEAM_DETAIL_INCLUDE,
-      orderBy: { createdAt: "desc" },
-    });
+    const formatted = await withTtlCache(`teams:${session.userId}:${semester || "all"}`, 15000, async () => {
+      const teams = await prisma.team.findMany({
+        where: {
+          OR: [
+            { creatorId: session.userId },
+            { members: { some: { userId: session.userId } } },
+          ],
+          ...(semester ? { semester } : {}),
+        },
+        include: TEAM_DETAIL_INCLUDE,
+        orderBy: { createdAt: "desc" },
+      });
 
-    const formatted = await Promise.all(
-      teams.map(async (team) => {
-        const joinCode = await ensureTeamJoinCode(team);
-        return formatTeamPayload({ ...team, joinCode });
-      })
-    );
+      const literatureMap = await getTeamLiteratureMetaMap(teams.map((t) => t.id));
+
+      return Promise.all(
+        teams.map(async (team) => {
+          const joinCode = await ensureTeamJoinCode(team);
+          return formatTeamPayload({ ...team, joinCode }, literatureMap.get(team.id) || null);
+        })
+      );
+    });
 
     return NextResponse.json({ teams: formatted });
   } catch (error: any) {
@@ -49,7 +54,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const session = await getSessionUser();
+    const session = getSessionTokenPayload();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -76,9 +81,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const { formattedId } = await generateNextDbTeamId();
+    const [{ formattedId }, joinCode] = await Promise.all([
+      generateNextDbTeamId(),
+      generateUniqueDbTeamJoinCode(),
+    ]);
     const resolvedTeamName = rawTeamName || formattedId;
-    const joinCode = await generateUniqueDbTeamJoinCode();
 
     // Create team with auto-assigned 2026/NNN team ID and unique join code
     const team = await prisma.team.create({
@@ -86,10 +93,10 @@ export async function POST(request: Request) {
         teamName: resolvedTeamName,
         joinCode,
         semester: parsedSemester,
-        creatorId: session.id,
+        creatorId: session.userId,
         members: {
           create: {
-            userId: session.id,
+            userId: session.userId,
             role: "Team Creator",
             status: "ACCEPTED",
           },
@@ -97,6 +104,8 @@ export async function POST(request: Request) {
       },
       include: TEAM_DETAIL_INCLUDE,
     });
+
+    invalidateTtlCache();
 
     return NextResponse.json({
       success: true,

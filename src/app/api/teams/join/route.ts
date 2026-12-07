@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { normalizeTeamJoinCode } from "@/lib/teamCode";
-import { TEAM_DETAIL_INCLUDE, formatTeamPayload } from "@/lib/teamDb";
+import { TEAM_DETAIL_INCLUDE, formatTeamPayload, getTeamLiteratureMetaMap } from "@/lib/teamDb";
+import { invalidateTtlCache } from "@/lib/ttlCache";
 
 export async function POST(request: Request) {
   try {
@@ -98,15 +99,22 @@ export async function POST(request: Request) {
       },
     });
 
-    const refreshedTeam = await prisma.team.findUnique({
-      where: { id: team.id },
-      include: TEAM_DETAIL_INCLUDE,
-    });
+    const [refreshedTeam, metaMap] = await Promise.all([
+      prisma.team.findUnique({
+        where: { id: team.id },
+        include: TEAM_DETAIL_INCLUDE,
+      }),
+      getTeamLiteratureMetaMap([team.id]),
+    ]);
+
+    invalidateTtlCache("teams:");
+    invalidateTtlCache("coordinator:");
+    invalidateTtlCache("notifications:");
 
     return NextResponse.json({
       success: true,
       message: `Successfully joined team "${team.teamName}"!`,
-      team: formatTeamPayload(refreshedTeam || team),
+      team: formatTeamPayload(refreshedTeam || team, metaMap.get(team.id) || null),
     });
   } catch (error: any) {
     console.error("Join team by code error:", error);

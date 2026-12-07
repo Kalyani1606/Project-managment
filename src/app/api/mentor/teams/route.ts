@@ -1,18 +1,20 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionTokenPayload } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { MAX_MENTOR_TEAMS, formatAssignedTeamId, parseTeamSequenceFromLabel } from "@/lib/teamCode";
+import { getTeamLiteratureMetaMap } from "@/lib/teamDb";
+import { invalidateTtlCache } from "@/lib/ttlCache";
 
 // GET /api/mentor/teams - Get all student teams and guide requests for logged-in teacher
 export async function GET() {
   try {
-    const session = await getSessionUser();
+    const session = getSessionTokenPayload();
     if (!session || !["TEACHER", "HOD"].includes(session.role)) {
       return NextResponse.json({ error: "Unauthorized. Teacher access required." }, { status: 401 });
     }
 
     const teacherProfile = await prisma.teacherProfile.findUnique({
-      where: { userId: session.id },
+      where: { userId: session.userId },
     });
 
     if (!teacherProfile) {
@@ -48,20 +50,30 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
     });
 
-    const teams = guideRequests.map((gr) => ({
-      requestId: gr.id,
-      roleType: gr.roleType,
-      mentorStatus: gr.status,
-      projectId: gr.project.id,
-      projectTitle: gr.project.projectTitle,
-      problemStatement: gr.project.problemStatement,
-      description: gr.project.description,
-      domain: gr.project.domain,
-      technologies: JSON.parse(gr.project.technologies || "[]"),
-      projectStatus: gr.project.status,
-      semester: gr.project.semester,
-      createdAt: gr.createdAt.toISOString(),
-      team: {
+    const literatureMap = await getTeamLiteratureMetaMap(
+      guideRequests.map((gr) => gr.project.team.id)
+    );
+
+    const teams = guideRequests.map((gr) => {
+      const litMeta = literatureMap.get(gr.project.team.id);
+      return {
+        requestId: gr.id,
+        roleType: gr.roleType,
+        mentorStatus: gr.status,
+        projectId: gr.project.id,
+        projectTitle: gr.project.projectTitle,
+        problemStatement: gr.project.problemStatement,
+        description: gr.project.description,
+        shortDescription: litMeta?.shortDescription || gr.project.description || "",
+        domainReason: litMeta?.domainReason || "",
+        domain: gr.project.domain,
+        technologies: JSON.parse(gr.project.technologies || "[]"),
+        researchPapers: litMeta?.researchPapers || [],
+        basePaper: litMeta?.basePaper || null,
+        projectStatus: gr.project.status,
+        semester: gr.project.semester,
+        createdAt: gr.createdAt.toISOString(),
+        team: {
         id: gr.project.team.id,
         teamName: gr.project.team.teamName,
         creatorName: gr.project.team.creator.name,
@@ -80,7 +92,8 @@ export async function GET() {
           role: m.role,
         })),
       },
-    }));
+    };
+    });
 
     const assignedCount = teams.filter((t) => t.mentorStatus === "ACCEPTED").length;
 
@@ -105,7 +118,7 @@ export async function GET() {
     return NextResponse.json({
       teacher: {
         id: teacherProfile.id,
-        userId: session.id,
+        userId: session.userId,
         name: session.name,
         email: session.email,
         department: teacherProfile.department,
@@ -126,7 +139,7 @@ export async function GET() {
 // POST /api/mentor/teams - Accept or Reject a guide request
 export async function POST(request: Request) {
   try {
-    const session = await getSessionUser();
+    const session = getSessionTokenPayload();
     if (!session || !["TEACHER", "HOD"].includes(session.role)) {
       return NextResponse.json({ error: "Unauthorized. Teacher access required." }, { status: 401 });
     }
@@ -140,14 +153,15 @@ export async function POST(request: Request) {
 
     const newStatus = action === "ACCEPT" ? "ACCEPTED" : "REJECTED";
 
-    const teacherProfile = await prisma.teacherProfile.findUnique({
-      where: { userId: session.id },
-    });
-
-    const targetRequest = await prisma.guideRequest.findUnique({
-      where: { id: requestId },
-      select: { id: true, teacherId: true, projectId: true, status: true },
-    });
+    const [teacherProfile, targetRequest] = await Promise.all([
+      prisma.teacherProfile.findUnique({
+        where: { userId: session.userId },
+      }),
+      prisma.guideRequest.findUnique({
+        where: { id: requestId },
+        select: { id: true, teacherId: true, projectId: true, status: true },
+      }),
+    ]);
 
     if (!targetRequest) {
       return NextResponse.json({ error: "Guide request not found." }, { status: 404 });
@@ -193,18 +207,23 @@ export async function POST(request: Request) {
       },
     });
 
-    // Send notifications to team members
-    for (const member of updatedRequest.project.team.members) {
-      await prisma.notification.create({
-        data: {
+    // Send notifications to team members in one batch
+    if (updatedRequest.project.team.members.length > 0) {
+      await prisma.notification.createMany({
+        data: updatedRequest.project.team.members.map((member) => ({
           userId: member.userId,
           type: "GUIDE_REQUEST",
           title: `Guide Request ${action === "ACCEPT" ? "Accepted" : "Declined"}`,
           message: `${session.name} ${action === "ACCEPT" ? "accepted" : "declined"} the request to guide project "${updatedRequest.project.projectTitle}".`,
           link: `/student/projects/${updatedRequest.project.id}`,
-        },
+        })),
       });
     }
+
+    invalidateTtlCache("teams:");
+    invalidateTtlCache("coordinator:");
+    invalidateTtlCache("mentor:");
+    invalidateTtlCache("notifications:");
 
     return NextResponse.json({
       success: true,

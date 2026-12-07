@@ -3,7 +3,8 @@ import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sendAcademicEmail } from "@/lib/email";
 import { MAX_MENTOR_TEAMS } from "@/lib/teamCode";
-import { TEAM_DETAIL_INCLUDE, findTeamByKey, formatTeamPayload } from "@/lib/teamDb";
+import { TEAM_DETAIL_INCLUDE, findTeamByKey, formatTeamPayload, getTeamLiteratureMetaMap } from "@/lib/teamDb";
+import { invalidateTtlCache } from "@/lib/ttlCache";
 
 export async function POST(
   request: Request,
@@ -178,10 +179,19 @@ export async function POST(
       emailType: "GUIDE_REQUEST_SUBMITTED",
     });
 
-    const refreshedTeam = await prisma.team.findUnique({
-      where: { id: team.id },
-      include: TEAM_DETAIL_INCLUDE,
-    });
+    const [refreshedTeam, metaMap] = await Promise.all([
+      prisma.team.findUnique({
+        where: { id: team.id },
+        include: TEAM_DETAIL_INCLUDE,
+      }),
+      getTeamLiteratureMetaMap([team.id]),
+    ]);
+
+    invalidateTtlCache("teams:");
+    invalidateTtlCache("coordinator:");
+    invalidateTtlCache("mentor:");
+    invalidateTtlCache("notifications:");
+    invalidateTtlCache("staff:");
 
     return NextResponse.json({
       success: true,
@@ -195,7 +205,7 @@ export async function POST(
         activeTeamsCount: acceptedForMentor.length,
         maxTeams: MAX_MENTOR_TEAMS,
       },
-      team: formatTeamPayload(refreshedTeam || team),
+      team: formatTeamPayload(refreshedTeam || team, metaMap.get(team.id) || null),
       message: `Supervision request & email sent to ${mentorUser.name} (${mentorUser.email})! They currently guide ${acceptedForMentor.length}/${MAX_MENTOR_TEAMS} teams.`,
     });
   } catch (error: any) {

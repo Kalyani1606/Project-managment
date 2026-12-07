@@ -10,11 +10,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && !user) {
-      const fullPath =
-        typeof window !== "undefined"
-          ? `${window.location.pathname}${window.location.search}`
-          : "/mentor";
-      router.push(`/login?tab=login&redirect=${encodeURIComponent(fullPath)}`);
+      const search = typeof window !== "undefined" ? window.location.search : "";
+      const pathname = typeof window !== "undefined" ? window.location.pathname : "/mentor";
+      const fullPath = `${pathname}${search}`;
+      const isDeepLink = Boolean(search) || pathname !== "/mentor";
+      router.push(isDeepLink ? `/login?tab=login&redirect=${encodeURIComponent(fullPath)}` : "/login?tab=login");
     }
   }, [user, loading, router]);
 

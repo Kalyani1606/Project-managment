@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
-import { useRouter } from "next/navigation";
 import {
   User,
   Mail,
@@ -152,7 +151,6 @@ export function AnimatedAuthCard({
   isModal = false,
   onCloseModal
 }: AnimatedAuthCardProps) {
-  const router = useRouter();
   const { login } = useAuth();
   const { showToast, openDevMailbox } = useNotification();
 
@@ -236,19 +234,6 @@ export function AnimatedAuthCard({
       showToast(`Welcome back, ${data.user.name}!`, "success");
       login(data.user, data.sessionToken, safeRedirect);
       if (onCloseModal) onCloseModal();
-      if (safeRedirect) {
-        router.push(safeRedirect);
-      } else if (data.user.role === "INTERNSHIP_COORDINATOR" || role === "INTERNSHIP_COORDINATOR") {
-        router.push("/internship-coordinator");
-      } else if (data.user.role === "COORDINATOR" || role === "COORDINATOR") {
-        router.push("/coordinator");
-      } else if (data.user.role === "REVIEWER" || role === "REVIEWER") {
-        router.push("/reviewer");
-      } else if (data.user.role === "TEACHER" || data.user.role === "HOD" || role === "MENTOR") {
-        router.push("/mentor");
-      } else {
-        router.push("/student");
-      }
     } catch (err: any) {
       setError(err.message);
     } finally {

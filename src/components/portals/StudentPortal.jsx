@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '@/context/AuthContext';
@@ -191,6 +191,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   const [isCreatingTeam, setIsCreatingTeam] = useState(false);
   const [isInviting, setIsInviting] = useState(false);
   const [isJoiningByCode, setIsJoiningByCode] = useState(false);
+  const [respondingInviteId, setRespondingInviteId] = useState(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [confirmDeleteTeam, setConfirmDeleteTeam] = useState(false);
   const [isDeletingTeam, setIsDeletingTeam] = useState(false);
@@ -253,9 +254,36 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   }, []);
 
   useEffect(() => {
-    if (user?.id) {
+    if (!user?.id) return;
+    let lastSync = Date.now();
+    refreshServerTeamState();
+
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      lastSync = Date.now();
       refreshServerTeamState();
+    }, 30000);
+
+    const onFocusOrVis = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastSync < 15000) return;
+      lastSync = now;
+      refreshServerTeamState();
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', onFocusOrVis);
+      document.addEventListener('visibilitychange', onFocusOrVis);
     }
+
+    return () => {
+      clearInterval(interval);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('focus', onFocusOrVis);
+        document.removeEventListener('visibilitychange', onFocusOrVis);
+      }
+    };
   }, [user?.id, user?.email]);
 
   const [domain, setDomain] = useState(() => {
@@ -289,7 +317,76 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       if (userTeam.problemStatement) setProblemStatement(userTeam.problemStatement);
       if (userTeam.shortDescription) setShortDescription(userTeam.shortDescription);
     }
-  }, [userTeam?.id, activeSection]);
+  }, [
+    userTeam?.id,
+    userTeam?.domain,
+    userTeam?.domainReason,
+    userTeam?.projectTitle,
+    userTeam?.problemStatement,
+    userTeam?.shortDescription,
+    activeSection,
+  ]);
+
+  const syncTeamProjectToServer = async (teamObj, projectPayload) => {
+    if (!user?.id || !teamObj) return null;
+    const teamKey = teamObj.dbId || teamObj.id || teamObj.teamName || teamObj.name;
+    if (!teamKey) return null;
+    const res = await fetch(`/api/teams/${encodeURIComponent(teamKey)}/project`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        expectedEmail: profile.email || '',
+        ...projectPayload,
+      }),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (res.status === 409 && payload?.sessionMismatch) {
+      await refreshUser();
+      await refreshServerTeamState();
+      return null;
+    }
+    if (res.ok && payload?.team) {
+      upsertTeamFromServer(payload.team);
+      return payload.team;
+    }
+    return null;
+  };
+
+  // Backfill any previously local-only domain/papers from this browser into Supabase once
+  const autoSyncedProjectKeyRef = useRef('');
+  useEffect(() => {
+    if (!user?.id || !userTeam?.dbId) return;
+    const hasLocalDomain = Boolean(userTeam.domain && userTeam.projectTitle);
+    const hasLocalPapers = Array.isArray(userTeam.researchPapers) && userTeam.researchPapers.length > 0;
+    const needsBackfill = (hasLocalDomain || hasLocalPapers) && !userTeam.hasLiteratureMeta;
+    const syncKey = `${userTeam.dbId}:${userTeam.domain || ''}:${userTeam.projectTitle || ''}:${(userTeam.researchPapers || []).length}`;
+    if (!needsBackfill || autoSyncedProjectKeyRef.current === syncKey) return;
+    autoSyncedProjectKeyRef.current = syncKey;
+    syncTeamProjectToServer(userTeam, {
+      ...(hasLocalDomain
+        ? {
+            domain: userTeam.domain,
+            domainReason: userTeam.domainReason || '',
+            projectTitle: userTeam.projectTitle,
+            problemStatement: userTeam.problemStatement || '',
+            shortDescription: userTeam.shortDescription || '',
+          }
+        : {}),
+      ...(hasLocalPapers
+        ? {
+            researchPapers: userTeam.researchPapers,
+            basePaper: userTeam.basePaper || null,
+          }
+        : {}),
+    }).catch(() => {});
+  }, [
+    user?.id,
+    userTeam?.dbId,
+    userTeam?.domain,
+    userTeam?.projectTitle,
+    userTeam?.hasLiteratureMeta,
+    userTeam?.researchPapers?.length,
+  ]);
 
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const [isExtracting, setIsExtracting] = useState(false);
@@ -612,6 +709,8 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   };
 
   const handleRespondDbInvitation = async (inviteId, decision) => {
+    if (!inviteId || respondingInviteId) return;
+    setRespondingInviteId(inviteId);
     setTeamActionStatus(null);
     try {
       const res = await fetch(`/api/teams/invitations/${encodeURIComponent(inviteId)}/respond`, {
@@ -637,6 +736,8 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
         type: 'error',
         message: 'Network error responding to invitation.',
       });
+    } finally {
+      setRespondingInviteId(null);
     }
   };
 
@@ -690,7 +791,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     }
   };
 
-  const handleDomainTopicSubmit = (e) => {
+  const handleDomainTopicSubmit = async (e) => {
     if (e) e.preventDefault();
     if (!userTeam) {
       setSaveStatus('error');
@@ -699,6 +800,17 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     }
     const finalDomain = domain === 'Others' ? customDomain : domain;
     setDomainAndTopic(userTeam.id, finalDomain, domainReason, projectTitle, problemStatement, shortDescription);
+    try {
+      await syncTeamProjectToServer(userTeam, {
+        domain: finalDomain,
+        domainReason,
+        projectTitle,
+        problemStatement,
+        shortDescription,
+      });
+    } catch (err) {
+      console.warn('Unable to sync domain/topic to server:', err);
+    }
     setSaveStatus('success');
     setTimeout(() => setSaveStatus(''), 4000);
   };
@@ -726,7 +838,8 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       return;
     }
     setIsExtracting(true);
-    setTimeout(() => {
+    setTimeout(async () => {
+      const existingCount = (userTeam.researchPapers || []).length;
       const aiMockExtracts = [
         { title: "Deep Residual Learning for Image Recognition", authors: "He, K., Zhang, X.", publication: "IEEE CVPR", year: "2016" },
         { title: "Attention Is All You Need", authors: "Vaswani, A., et al.", publication: "NeurIPS", year: "2017" },
@@ -735,9 +848,48 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
         { title: "Adam: A Method for Stochastic Optimization", authors: "Kingma, D. P., Ba, J.", publication: "ICLR", year: "2015" }
       ];
       aiMockExtracts.forEach(paper => addResearchPaper(userTeam.id, paper));
+      const nextPapers = [
+        ...(userTeam.researchPapers || []),
+        ...aiMockExtracts.map((paper, idx) => ({ id: existingCount + idx + 1, ...paper })),
+      ];
+      try {
+        await syncTeamProjectToServer(userTeam, {
+          researchPapers: nextPapers,
+          basePaper: userTeam.basePaper || null,
+        });
+      } catch (err) {
+        console.warn('Unable to sync research papers to server:', err);
+      }
       setIsExtracting(false);
       setUploadedFiles([]);
-    }, 2500);
+    }, 1200);
+  };
+
+  const handleClearResearchPapers = async () => {
+    if (!userTeam) return;
+    clearResearchPapers(userTeam.id);
+    try {
+      await syncTeamProjectToServer(userTeam, {
+        researchPapers: [],
+        basePaper: null,
+      });
+    } catch (err) {
+      console.warn('Unable to clear research papers on server:', err);
+    }
+  };
+
+  const handleSelectBasePaper = async (paperId) => {
+    if (!userTeam) return;
+    const selected = (userTeam.researchPapers || []).find((p) => p.id === paperId) || null;
+    setBasePaper(userTeam.id, paperId);
+    try {
+      await syncTeamProjectToServer(userTeam, {
+        researchPapers: userTeam.researchPapers || [],
+        basePaper: selected,
+      });
+    } catch (err) {
+      console.warn('Unable to save base paper on server:', err);
+    }
   };
 
   const handleReviewSubmit = (e) => {
@@ -1353,15 +1505,17 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                                   <div className="flex items-center gap-2">
                                     <button
                                       type="button"
+                                      disabled={Boolean(respondingInviteId)}
                                       onClick={() => handleRespondDbInvitation(inv.id, 'Accepted')}
-                                      className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
+                                      className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
                                     >
-                                      <Check className="w-3.5 h-3.5" /> Accept
+                                      <Check className="w-3.5 h-3.5" /> {respondingInviteId === inv.id ? 'Processing...' : 'Accept'}
                                     </button>
                                     <button
                                       type="button"
+                                      disabled={Boolean(respondingInviteId)}
                                       onClick={() => handleRespondDbInvitation(inv.id, 'Rejected')}
-                                      className="px-3 py-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                                      className="px-3 py-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60 text-slate-600 font-bold text-xs rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed"
                                     >
                                       Reject
                                     </button>
@@ -1913,7 +2067,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                 </div>
               </div>
               <button
-                onClick={() => clearResearchPapers(userTeam.id)}
+                onClick={handleClearResearchPapers}
                 className="px-4 py-2 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[13px] rounded-xl transition-colors shrink-0"
               >
                 Clear Papers
@@ -1949,7 +2103,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                           </span>
                         ) : (
                           <button
-                            onClick={() => setBasePaper(userTeam.id, p.id)}
+                            onClick={() => handleSelectBasePaper(p.id)}
                             className="px-3 py-1 bg-slate-100 hover:bg-[#FF5F38] text-slate-600 hover:text-white font-bold text-xs rounded-full transition-colors"
                           >
                             Select

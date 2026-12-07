@@ -42,6 +42,53 @@ function mapServerTeamToAppTeam(serverTeam, existingTeam = null) {
     status: inv.status === 'PENDING' || inv.status === 'Pending' ? 'Pending' : (inv.status || 'Pending'),
   }));
 
+  const latestServerProject = Array.isArray(serverTeam.projects) ? serverTeam.projects[0] : null;
+  const serverDomain =
+    serverTeam.domain && serverTeam.domain !== 'Pending Selection'
+      ? serverTeam.domain
+      : latestServerProject?.domain && latestServerProject.domain !== 'Pending Selection'
+      ? latestServerProject.domain
+      : '';
+  const rawServerTitle = serverTeam.projectTitle || latestServerProject?.projectTitle || latestServerProject?.title || '';
+  const serverTitle =
+    rawServerTitle === `${serverTeam.teamName} Project` && !serverDomain
+      ? ''
+      : rawServerTitle;
+  const serverProblem =
+    serverTeam.problemStatement ||
+    (latestServerProject?.problemStatement &&
+    latestServerProject.problemStatement !== 'Mentor supervision requested prior to topic lock.'
+      ? latestServerProject.problemStatement
+      : '') ||
+    '';
+  const serverShortDesc =
+    serverTeam.shortDescription ||
+    (latestServerProject?.description &&
+    latestServerProject.description !== 'Project created upon faculty mentor request'
+      ? latestServerProject.description
+      : '') ||
+    latestServerProject?.abstract ||
+    '';
+  const resolvedDomain = serverDomain || existingTeam?.domain || '';
+  const resolvedProjectTitle = serverTitle || existingTeam?.projectTitle || '';
+  const resolvedPapers =
+    Array.isArray(serverTeam.researchPapers) && serverTeam.researchPapers.length > 0
+      ? serverTeam.researchPapers
+      : serverTeam.hasLiteratureMeta
+      ? serverTeam.researchPapers || []
+      : existingTeam?.researchPapers || [];
+  const resolvedBasePaper =
+    serverTeam.hasLiteratureMeta
+      ? serverTeam.basePaper || null
+      : serverTeam.basePaper || existingTeam?.basePaper || null;
+  const existingCia = existingTeam?.marks?.cia || {};
+  const ciaResearch =
+    resolvedPapers.length >= 5
+      ? 5
+      : resolvedPapers.length > 0
+      ? Math.floor((resolvedPapers.length / 5) * 5)
+      : existingCia.researchReview || 0;
+
   return {
     ...(existingTeam || {}),
     id: existingTeam?.id || serverTeam.id,
@@ -59,20 +106,29 @@ function mapServerTeamToAppTeam(serverTeam, existingTeam = null) {
     mentorEmail: serverTeam.mentorEmail ?? existingTeam?.mentorEmail ?? null,
     mentorStatus: serverTeam.mentorStatus || existingTeam?.mentorStatus || 'Pending',
     reviewerName: serverTeam.reviewerName ?? existingTeam?.reviewerName ?? null,
-    domain: existingTeam?.domain || '',
-    domainReason: existingTeam?.domainReason || '',
-    projectTitle: serverTeam.projects?.[0]?.title || existingTeam?.projectTitle || '',
-    problemStatement: serverTeam.projects?.[0]?.problemStatement || existingTeam?.problemStatement || '',
-    shortDescription: serverTeam.projects?.[0]?.abstract || existingTeam?.shortDescription || '',
+    hasLiteratureMeta: Boolean(serverTeam.hasLiteratureMeta),
+    domain: resolvedDomain,
+    domainReason: serverTeam.domainReason || existingTeam?.domainReason || '',
+    projectTitle: resolvedProjectTitle,
+    problemStatement: serverProblem || existingTeam?.problemStatement || '',
+    shortDescription: serverShortDesc || existingTeam?.shortDescription || '',
     currentSemester: serverTeam.semester ? `${serverTeam.semester}th Semester` : (existingTeam?.currentSemester || '6th Semester'),
     members: mappedMembers.length > 0 ? mappedMembers : (existingTeam?.members || []),
     invitations: mappedInvites,
-    researchPapers: existingTeam?.researchPapers || [],
-    marks: existingTeam?.marks || {
-      cia: { teamFormation: 5, mentorSelection: 0, domainSelection: 0, problemIdentification: 0, researchReview: 0, total: 5 },
-      endSem: { presentation: 0, finalReport: 0, total: 0 },
-      totalMarks: 5,
-      status: 'Draft',
+    researchPapers: resolvedPapers,
+    basePaper: resolvedBasePaper,
+    marks: {
+      cia: {
+        teamFormation: existingCia.teamFormation ?? 5,
+        mentorSelection: (serverTeam.mentorId ?? existingTeam?.mentorId) ? 5 : (existingCia.mentorSelection ?? 0),
+        domainSelection: resolvedDomain ? 5 : (existingCia.domainSelection ?? 0),
+        problemIdentification: resolvedProjectTitle ? 5 : (existingCia.problemIdentification ?? 0),
+        researchReview: ciaResearch,
+        total: existingCia.total ?? 5,
+      },
+      endSem: existingTeam?.marks?.endSem || { presentation: 0, finalReport: 0, total: 0 },
+      totalMarks: existingTeam?.marks?.totalMarks ?? 5,
+      status: existingTeam?.marks?.status || 'Draft',
     },
   };
 }
@@ -84,16 +140,16 @@ export const initialData = {
   currentUser: null, // null when logged out, or user object when logged in
   activeRole: 'student', // 'student' | 'mentor' | 'reviewer' | 'coordinator'
   
-  // User profiles per role
+  // User profiles per role (populated dynamically from authenticated session)
   studentProfile: {
-    photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    fullName: 'Alex Vance',
-    registerNo: '21BCA042',
-    registerNoLocked: true,
-    email: 'alex.vance@university.edu',
-    phone: '+91 98765 43210',
-    department: 'Department of Computer Applications',
-    programme: 'B.C.A',
+    photo: '',
+    fullName: 'Student',
+    registerNo: '',
+    registerNoLocked: false,
+    email: '',
+    phone: '',
+    department: 'Department of Computer Science & Engineering',
+    programme: 'B.Tech',
     course: 'Project Work & Viva-Voce',
     semester: '6th Semester',
     academicYear: '2025 - 2026',
@@ -101,648 +157,42 @@ export const initialData = {
   },
 
   mentorProfile: {
-    fullName: 'Dr. Sarah Jenkins',
-    employeeId: 'EMP-8042',
-    email: 's.jenkins@university.edu',
-    phone: '+91 98450 12345',
+    fullName: 'Faculty Mentor',
+    employeeId: 'EMP-FACULTY',
+    email: '',
+    phone: '',
     department: 'Department of Computer Science & Engineering',
-    designation: 'Professor & Head of AI Supervision Lab',
-    areaOfExpertise: 'Artificial Intelligence, Deep Learning, Computer Vision, Cloud Systems'
+    designation: 'Assistant Professor',
+    areaOfExpertise: ''
   },
 
   reviewerProfile: {
-    fullName: 'Prof. Robert Langford',
-    employeeId: 'EMP-7109',
-    department: 'Department of Information Technology',
-    designation: 'Senior Reviewer & Professor',
-    email: 'r.langford@university.edu'
+    fullName: 'External Reviewer',
+    employeeId: 'EMP-REVIEWER',
+    department: 'Computer Science & Engineering',
+    designation: 'External Reviewer',
+    email: ''
   },
 
   coordinatorProfile: {
     fullName: 'Dr. Marcus Sterling',
     employeeId: 'EMP-1001',
-    email: 'm.sterling@university.edu',
-    department: 'Department of Computer Applications',
+    email: 'coordinator@college.edu',
+    department: 'Department of Computer Science & Engineering',
     designation: 'Head of Department & Project Coordinator'
   },
 
-  // Teams list (Unified Canonical Teams Across 6th, 7th & 8th Semesters)
-  teams: [
-    {
-      id: 'TEAM-601',
-      alias: 'TEAM-02',
-      teamNumber: '601',
-      name: 'TEAM-601',
-      projectTitle: 'Smart Academic & Project Management Hub',
-      problemStatement: 'Manual management of engineering projects leads to submission delays and lack of guide visibility.',
-      objectives: '1. Build automated team registration.\n2. Faculty mentor approval workflow.\n3. Digital review diary logging.',
-      shortDescription: 'An integrated web portal for automated team formation, project tracking, and mentor evaluations.',
-      domain: 'Web Applications & Cloud Platforms',
-      domainReason: 'Full-stack engineering expertise.',
-      technologies: ['Next.js', 'React', 'TypeScript', 'SQLite', 'Prisma', 'TailwindCSS'],
-      expectedOutcome: 'Fully functional academic project evaluation hub.',
-      startDate: '2026-08-05',
-      expectedCompletionDate: '2026-11-28',
-      status: 'In Development',
-      currentStage: 'Development',
-      progress: 75,
-      lastReviewDate: '2026-09-25',
-      nextReviewDate: '2026-10-08',
-      leaderEmail: '24btice186@gcu.edu.in',
-      mentorId: 'MENTOR-02',
-      mentorName: 'Prof. Kalyani',
-      mentorEmail: 'kalyanivilas990@gcu.edu.in',
-      mentorStatus: 'Accepted',
-      reviewerId: 'REV-01',
-      reviewerName: 'kal',
-      currentSemester: '6th Semester',
-      members: [
-        { name: 'Kalyani', email: '24btice186@gcu.edu.in', phone: '+91 98765 43210', phoneNumber: '+91 98765 43210', regNo: '24BTCE186', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Priya Patel', email: 'priya.patel@engg.college.edu', phone: '+91 97410 65839', phoneNumber: '+91 97410 65839', regNo: '1MS21CS045', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Aman Verma', email: 'aman.verma@engg.college.edu', phone: '+91 98450 99821', phoneNumber: '+91 98450 99821', regNo: '1MS21CS012', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Rahul Sharma', email: 'rahul.sharma@engg.college.edu', phone: '+91 98860 12944', phoneNumber: '+91 98860 12944', regNo: '1MS21CS078', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
-      ],
-      tasks: [
-        { id: 'TASK-201', description: 'Implement digital diary review modal UI', assignedStudent: 'Kalyani', dateAssigned: '2026-09-25', deadline: '2026-10-04', status: 'In Progress', mentorRemarks: 'Keep clean typography.' }
-      ],
-      documents: [
-        { id: 'DOC-02', title: 'Project Management SRS Document', type: 'SRS', date: '2026-08-25', size: '1.8 MB', url: '#', reviewId: 'Review 01' }
-      ],
-      invitations: [],
-      researchPapers: [],
-      marks: {
-        cia: { teamFormation: 5, mentorSelection: 5, domainSelection: 5, problemIdentification: 5, researchReview: 5, total: 25 },
-        endSem: { presentation: 19, finalReport: 23, total: 42 },
-        totalMarks: 67,
-        status: 'Approved'
-      }
-    },
-    {
-      id: 'TEAM-602',
-      alias: 'TEAM-01',
-      teamNumber: '602',
-      name: 'TEAM-602',
-      projectTitle: 'Autonomous Drone Defect Detection using YOLOv9',
-      problemStatement: 'Inspecting solar panel arrays manually on large solar farms is hazardous and time-consuming.',
-      objectives: '1. Build autonomous drone path planning.\n2. Thermal camera anomaly inference.\n3. Real-time operator dashboard.',
-      shortDescription: 'Computer vision pipeline deployed on autonomous drones for thermal anomaly identification.',
-      domain: 'Computer Vision & Edge AI',
-      domainReason: 'Priya and Aman have published work on Object Detection models.',
-      technologies: ['Python', 'PyTorch', 'YOLOv9', 'OpenCV', 'ROS2'],
-      expectedOutcome: 'Drone analytics dashboard with real-time thermal anomaly bounding boxes.',
-      startDate: '2026-08-01',
-      expectedCompletionDate: '2026-11-30',
-      status: 'In Development',
-      currentStage: 'Development',
-      progress: 68,
-      lastReviewDate: '2026-09-30',
-      nextReviewDate: '2026-10-07',
-      leaderEmail: 'priya.patel@engg.college.edu',
-      mentorId: 'MENTOR-01',
-      mentorName: 'Dr. Aris Thorne',
-      mentorEmail: 'dr.aris@engg.college.edu',
-      mentorStatus: 'Accepted',
-      reviewerId: 'REV-02',
-      reviewerName: 'Dr. Nalini Patil',
-      currentSemester: '6th Semester',
-      members: [
-        { name: 'Priya Patel', email: 'priya.patel@engg.college.edu', phone: '+91 97410 65839', phoneNumber: '+91 97410 65839', regNo: '1MS21CS045', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Aman Verma', email: 'aman.verma@engg.college.edu', phone: '+91 98450 99821', phoneNumber: '+91 98450 99821', regNo: '1MS21CS012', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Rahul Sharma', email: 'rahul.sharma@engg.college.edu', phone: '+91 98860 12944', phoneNumber: '+91 98860 12944', regNo: '1MS21CS078', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Sneha Rao', email: 'sneha.rao@engg.college.edu', phone: '+91 99001 54322', phoneNumber: '+91 99001 54322', regNo: '1MS21CS099', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
-      ],
-      tasks: [
-        { id: 'TASK-101', description: 'Train YOLOv9 model on solar panel thermal dataset', assignedStudent: 'Priya Patel', dateAssigned: '2026-09-30', deadline: '2026-10-07', status: 'In Progress', mentorRemarks: 'Target mAP@0.5 above 90%.' },
-        { id: 'TASK-102', description: 'Setup ROS2 node for drone telemetry streaming', assignedStudent: 'Aman Verma', dateAssigned: '2026-09-30', deadline: '2026-10-05', status: 'In Progress', mentorRemarks: 'Ensure low latency web socket stream.' }
-      ],
-      documents: [
-        { id: 'DOC-01', title: 'Thermal Anomaly Detection System Architecture', type: 'SRS', date: '2026-08-20', size: '2.4 MB', url: '#', reviewId: 'Review 01' }
-      ],
-      invitations: [],
-      researchPapers: [],
-      marks: {
-        cia: { teamFormation: 5, mentorSelection: 5, domainSelection: 5, problemIdentification: 5, researchReview: 5, total: 25 },
-        endSem: { presentation: 18, finalReport: 22, total: 40 },
-        totalMarks: 65,
-        status: 'Approved'
-      }
-    },
-    {
-      id: 'TEAM-603',
-      teamNumber: '603',
-      name: 'CodeCrafters Alpha',
-      projectTitle: 'MedScan AI: Automated Radiology Triage System',
-      problemStatement: 'High clinical backlog in emergency triage due to manual chest X-ray review bottlenecks.',
-      objectives: '1. Fast DICOM triage pipeline.\n2. CheXNet deep learning inference under 2 seconds.\n3. Doctor dashboard for triage priority.',
-      shortDescription: 'AI-assisted chest radiography triage platform prioritizing acute findings for emergency radiologists.',
-      domain: 'AI / Healthcare',
-      domainReason: 'Biomedical image processing and clinical workflow integration.',
-      technologies: ['Python', 'PyTorch', 'FastAPI', 'React', 'Docker'],
-      expectedOutcome: 'Working prototype desktop and web interface for automated radiography triage.',
-      startDate: '2026-08-01',
-      expectedCompletionDate: '2026-11-20',
-      status: 'In Development',
-      currentStage: 'Development',
-      progress: 62,
-      lastReviewDate: '2026-09-28',
-      nextReviewDate: '2026-10-08',
-      leaderEmail: 'aman.verma@engg.college.edu',
-      mentorId: 'MENTOR-03',
-      mentorName: 'Prof. Sunita Menon',
-      mentorEmail: 'prof.sunita@engg.college.edu',
-      mentorStatus: 'Accepted',
-      reviewerId: 'REV-03',
-      reviewerName: 'Prof. Robert Langford',
-      currentSemester: '6th Semester',
-      members: [
-        { name: 'Aman Verma', email: 'aman.verma@engg.college.edu', phone: '+91 98450 99821', phoneNumber: '+91 98450 99821', regNo: '1MS21CS012', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Rahul Sharma', email: 'rahul.sharma@engg.college.edu', phone: '+91 98860 12944', phoneNumber: '+91 98860 12944', regNo: '1MS21CS078', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
-      ],
-      tasks: [],
-      documents: [],
-      invitations: [],
-      researchPapers: [],
-      marks: {
-        cia: { teamFormation: 5, mentorSelection: 5, domainSelection: 5, problemIdentification: 5, researchReview: 4, total: 24 },
-        endSem: { presentation: 17, finalReport: 20, total: 37 },
-        totalMarks: 61,
-        status: 'Approved'
-      }
-    },
-    {
-      id: 'TEAM-604',
-      teamNumber: '604',
-      name: 'AeroDefect AI',
-      projectTitle: 'Autonomous Aircraft Fuselage Rivet Defect Scanning',
-      problemStatement: 'Manual visual inspection of commercial aircraft fuselage rivets is prone to human fatigue.',
-      objectives: '1. High-resolution surface scanning crawler.\n2. Computer vision crack & shear detection.\n3. FAA compliance audit report generation.',
-      shortDescription: 'Crawler robot with edge vision scanning aircraft fuselage rivets for stress micro-fractures.',
-      domain: 'Computer Vision & Robotics',
-      domainReason: 'Aviation safety robotics and non-destructive testing.',
-      technologies: ['C++', 'OpenCV', 'ROS2', 'Raspberry Pi', 'Python'],
-      expectedOutcome: 'Functional crawler prototype with automated inspection heatmaps.',
-      startDate: '2026-08-10',
-      expectedCompletionDate: '2026-11-25',
-      status: 'In Development',
-      currentStage: 'Development',
-      progress: 60,
-      lastReviewDate: '2026-09-25',
-      nextReviewDate: '2026-10-09',
-      leaderEmail: 'kiran.kumar@engg.college.edu',
-      mentorId: 'MENTOR-01',
-      mentorName: 'Dr. Aris Thorne',
-      mentorEmail: 'dr.aris@engg.college.edu',
-      mentorStatus: 'Accepted',
-      reviewerId: 'REV-02',
-      reviewerName: 'Dr. Nalini Patil',
-      currentSemester: '6th Semester',
-      members: [
-        { name: 'Kiran Kumar', email: 'kiran.kumar@engg.college.edu', phone: '+91 98451 22341', phoneNumber: '+91 98451 22341', regNo: '1MS21IS034', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Priya Patel', email: 'priya.patel@engg.college.edu', phone: '+91 97410 65839', phoneNumber: '+91 97410 65839', regNo: '1MS21CS045', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
-      ],
-      tasks: [],
-      documents: [],
-      invitations: [],
-      researchPapers: [],
-      marks: {
-        cia: { teamFormation: 5, mentorSelection: 5, domainSelection: 5, problemIdentification: 5, researchReview: 5, total: 25 },
-        endSem: { presentation: 18, finalReport: 21, total: 39 },
-        totalMarks: 64,
-        status: 'Approved'
-      }
-    },
-    {
-      id: 'TEAM-701',
-      teamNumber: '701',
-      name: 'EV-PowerPulse',
-      projectTitle: 'Smart Micro-Grid Energy Load Forecasting & Dynamic EV Charging',
-      problemStatement: 'Uncoordinated EV charging overloads campus transformers during peak afternoon lecture hours.',
-      objectives: '1. Real-time transformer load forecasting using LSTMs.\n2. Dynamic priority queuing for EV charging stalls.\n3. Solar PV generation balancing.',
-      shortDescription: 'Smart campus EV charging scheduler balancing transformer capacity with rooftop solar output.',
-      domain: 'CleanTech & Smart Grid',
-      domainReason: 'Clean tech sustainability project with embedded hardware integration.',
-      technologies: ['Python', 'FastAPI', 'MQTT', 'InfluxDB', 'Next.js', 'PyTorch'],
-      expectedOutcome: 'Campus charging station management software with real-time grid telemetry.',
-      startDate: '2026-08-01',
-      expectedCompletionDate: '2026-11-20',
-      status: 'In Development',
-      currentStage: 'System Design',
-      progress: 64,
-      lastReviewDate: '2026-09-24',
-      nextReviewDate: '2026-10-10',
-      leaderEmail: 'priya.patel@engg.college.edu',
-      mentorId: 'MENTOR-04',
-      mentorName: 'Dr. Rajesh Iyer',
-      mentorEmail: 'dr.rajesh@engg.college.edu',
-      mentorStatus: 'Accepted',
-      reviewerId: 'REV-03',
-      reviewerName: 'Prof. Robert Langford',
-      currentSemester: '7th Semester',
-      members: [
-        { name: 'Priya Patel', email: 'priya.patel@engg.college.edu', phone: '+91 97410 65839', phoneNumber: '+91 97410 65839', regNo: '1MS21CS045', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Rahul Sharma', email: 'rahul.sharma@engg.college.edu', phone: '+91 98860 12944', phoneNumber: '+91 98860 12944', regNo: '1MS21CS078', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
-      ],
-      tasks: [],
-      documents: [],
-      invitations: [],
-      researchPapers: [],
-      marks: {
-        cia: { teamFormation: 5, mentorSelection: 5, domainSelection: 5, problemIdentification: 5, researchReview: 5, total: 25 },
-        endSem: { presentation: 18, finalReport: 22, total: 40 },
-        totalMarks: 65,
-        status: 'Approved'
-      }
-    },
-    {
-      id: 'TEAM-702',
-      teamNumber: '702',
-      name: 'SolarLedger Microgrid',
-      projectTitle: 'Decentralized Peer-to-Peer Rooftop Solar Power Trading',
-      problemStatement: 'Distributed solar rooftop producers face high transaction friction and grid instability when selling surplus power.',
-      objectives: '1. Create private ledger smart contracts for peer-to-peer kWh settlement.\n2. Deploy IoT energy meters with automated cutoff relays.\n3. Integrate predictive solar forecast.',
-      shortDescription: 'Decentralized peer-to-peer campus energy distribution system balancing dynamic battery storage with automated smart contracts.',
-      domain: 'Blockchain & CleanTech',
-      domainReason: 'Clean tech sustainability project with embedded hardware integration.',
-      technologies: ['Solidity', 'Polygon', 'Node.js', 'MQTT', 'ESP32', 'Next.js'],
-      expectedOutcome: 'Campus pilot prototype enabling 10 student labs to bid and consume decentralized green energy.',
-      startDate: '2026-08-10',
-      expectedCompletionDate: '2026-11-20',
-      status: 'In Development',
-      currentStage: 'Development',
-      progress: 62,
-      lastReviewDate: '2026-09-25',
-      nextReviewDate: '2026-10-09',
-      leaderEmail: 'aman.verma@engg.college.edu',
-      mentorId: 'MENTOR-05',
-      mentorName: 'Prof. Devika Nair',
-      mentorEmail: 'prof.devika@engg.college.edu',
-      mentorStatus: 'Accepted',
-      reviewerId: 'REV-02',
-      reviewerName: 'Dr. Nalini Patil',
-      currentSemester: '7th Semester',
-      members: [
-        { name: 'Aman Verma', email: 'aman.verma@engg.college.edu', phone: '+91 98450 99821', phoneNumber: '+91 98450 99821', regNo: '1MS21CS012', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Sneha Rao', email: 'sneha.rao@engg.college.edu', phone: '+91 99001 54322', phoneNumber: '+91 99001 54322', regNo: '1MS21CS099', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
-      ],
-      tasks: [],
-      documents: [],
-      invitations: [],
-      researchPapers: [],
-      marks: {
-        cia: { teamFormation: 5, mentorSelection: 5, domainSelection: 5, problemIdentification: 5, researchReview: 4, total: 24 },
-        endSem: { presentation: 17, finalReport: 20, total: 37 },
-        totalMarks: 61,
-        status: 'Approved'
-      }
-    },
-    {
-      id: 'TEAM-703',
-      teamNumber: '703',
-      name: 'CyberVanguard',
-      projectTitle: 'AI-Powered Adaptive Honeynet for Zero-Day Threat Mitigation',
-      problemStatement: 'Conventional intrusion detection systems fail against low-and-slow zero-day payload executions.',
-      objectives: '1. Dynamic honeypot container instantiation.\n2. LLM-based behavioral payload analysis.\n3. Automated IP firewall blacklisting orchestration.',
-      shortDescription: 'Autonomous cyber defense mesh dynamically trapping malicious network scanners in isolated sandbox containers.',
-      domain: 'Cybersecurity & Threat Intel',
-      domainReason: 'Network security and offensive-defensive cyber operations.',
-      technologies: ['Rust', 'Python', 'Docker', 'eBPF', 'FastAPI', 'Elasticsearch'],
-      expectedOutcome: 'Live honeynet telemetry dashboard analyzing real attack signatures.',
-      startDate: '2026-08-05',
-      expectedCompletionDate: '2026-11-28',
-      status: 'In Development',
-      currentStage: 'Prototype Testing',
-      progress: 66,
-      lastReviewDate: '2026-09-26',
-      nextReviewDate: '2026-10-10',
-      leaderEmail: 'rahul.sharma@engg.college.edu',
-      mentorId: 'MENTOR-03',
-      mentorName: 'Prof. Sunita Menon',
-      mentorEmail: 'prof.sunita@engg.college.edu',
-      mentorStatus: 'Accepted',
-      reviewerId: 'REV-03',
-      reviewerName: 'Prof. Robert Langford',
-      currentSemester: '7th Semester',
-      members: [
-        { name: 'Rahul Sharma', email: 'rahul.sharma@engg.college.edu', phone: '+91 98860 12944', phoneNumber: '+91 98860 12944', regNo: '1MS21CS078', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Kiran Kumar', email: 'kiran.kumar@engg.college.edu', phone: '+91 98451 22341', phoneNumber: '+91 98451 22341', regNo: '1MS21IS034', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
-      ],
-      tasks: [],
-      documents: [],
-      invitations: [],
-      researchPapers: [],
-      marks: {
-        cia: { teamFormation: 5, mentorSelection: 5, domainSelection: 5, problemIdentification: 5, researchReview: 5, total: 25 },
-        endSem: { presentation: 19, finalReport: 22, total: 41 },
-        totalMarks: 66,
-        status: 'Approved'
-      }
-    },
-    {
-      id: 'TEAM-704',
-      teamNumber: '704',
-      name: 'EdgeRobotics Lab',
-      projectTitle: 'Autonomous Warehouse Mobile Robots with SLAM Navigation',
-      problemStatement: 'E-commerce fulfillment centers experience throughput loss due to rigid automated guided vehicles (AGVs).',
-      objectives: '1. Visual LiDAR SLAM mapping.\n2. Decentralized collision avoidance protocol.\n3. Autonomous pallet docking.',
-      shortDescription: 'Mobile robot fleet navigating dynamic warehouse environments with distributed spatial mapping.',
-      domain: 'Robotics & Edge Computing',
-      domainReason: 'Autonomous vehicle systems and industrial robotics.',
-      technologies: ['ROS2', 'C++', 'Python', 'Nvidia Isaac SIM', 'Nav2'],
-      expectedOutcome: 'Multi-robot indoor navigation demo with simulated pallet picking.',
-      startDate: '2026-08-01',
-      expectedCompletionDate: '2026-11-30',
-      status: 'In Development',
-      currentStage: 'System Architecture',
-      progress: 60,
-      lastReviewDate: '2026-09-22',
-      nextReviewDate: '2026-10-08',
-      leaderEmail: 'aman.verma@engg.college.edu',
-      mentorId: 'MENTOR-04',
-      mentorName: 'Dr. Rajesh Iyer',
-      mentorEmail: 'dr.rajesh@engg.college.edu',
-      mentorStatus: 'Accepted',
-      reviewerId: 'REV-02',
-      reviewerName: 'Dr. Nalini Patil',
-      currentSemester: '7th Semester',
-      members: [
-        { name: 'Aman Verma', email: 'aman.verma@engg.college.edu', phone: '+91 98450 99821', phoneNumber: '+91 98450 99821', regNo: '1MS21CS012', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Priya Patel', email: 'priya.patel@engg.college.edu', phone: '+91 97410 65839', phoneNumber: '+91 97410 65839', regNo: '1MS21CS045', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
-      ],
-      tasks: [],
-      documents: [],
-      invitations: [],
-      researchPapers: [],
-      marks: {
-        cia: { teamFormation: 5, mentorSelection: 5, domainSelection: 5, problemIdentification: 5, researchReview: 4, total: 24 },
-        endSem: { presentation: 18, finalReport: 20, total: 38 },
-        totalMarks: 62,
-        status: 'Approved'
-      }
-    },
-    {
-      id: 'TEAM-801',
-      teamNumber: '801',
-      name: 'CyberTrust Protocols',
-      projectTitle: 'Decentralized Verifiable Credentials for Academic Records',
-      problemStatement: 'Fraudulent paper marksheets and cumbersome university transcript verification cycles.',
-      objectives: '1. W3C compliant Verifiable Credentials on Polygon.\n2. Zero-Knowledge Proofs for GPA range verification without disclosing full marks.\n3. Instant employer verification QR portal.',
-      shortDescription: 'Decentralized university transcript issuance system using Zero-Knowledge cryptography and Polygon DID.',
-      domain: 'Blockchain & Cybersecurity',
-      domainReason: 'Identity protocols and cryptography.',
-      technologies: ['Solidity', 'Polygon ID', 'Next.js', 'Ethers.js', 'ZKP', 'Node.js'],
-      expectedOutcome: 'Working academic credential issuance and verification portal.',
-      startDate: '2026-08-01',
-      expectedCompletionDate: '2026-12-10',
-      status: 'Final Submission',
-      currentStage: 'Final Presentation',
-      progress: 90,
-      lastReviewDate: '2026-09-29',
-      nextReviewDate: '2026-10-12',
-      leaderEmail: 'rahul.sharma@engg.college.edu',
-      mentorId: 'MENTOR-03',
-      mentorName: 'Prof. Sunita Menon',
-      mentorEmail: 'prof.sunita@engg.college.edu',
-      mentorStatus: 'Accepted',
-      reviewerId: 'REV-01',
-      reviewerName: 'kal',
-      currentSemester: '8th Semester',
-      members: [
-        { name: 'Rahul Sharma', email: 'rahul.sharma@engg.college.edu', phone: '+91 98860 12944', phoneNumber: '+91 98860 12944', regNo: '1MS21CS078', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Priya Patel', email: 'priya.patel@engg.college.edu', phone: '+91 97410 65839', phoneNumber: '+91 97410 65839', regNo: '1MS21CS045', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
-      ],
-      tasks: [],
-      documents: [],
-      invitations: [],
-      researchPapers: [],
-      marks: {
-        cia: { teamFormation: 5, mentorSelection: 5, domainSelection: 5, problemIdentification: 5, researchReview: 5, total: 25 },
-        endSem: { presentation: 20, finalReport: 24, total: 44 },
-        totalMarks: 69,
-        status: 'Approved'
-      }
-    },
-    {
-      id: 'TEAM-802',
-      teamNumber: '802',
-      name: 'Quantum Shield',
-      projectTitle: 'Quantum-Safe Hybrid Encryption Suite for Enterprise Healthcare',
-      problemStatement: 'Harvest-now-decrypt-later attacks threaten long-term patient genomic and clinical records.',
-      objectives: '1. Implement NIST FIPS 203 Kyber-1024 Post-Quantum key exchange.\n2. Hybrid TLS 1.3 wrapper.\n3. Benchmark encryption throughput on hospital DICOM PAC servers.',
-      shortDescription: 'Post-Quantum cryptography suite securing enterprise hospital data against quantum decryption.',
-      domain: 'Post-Quantum Cryptography & Healthcare',
-      domainReason: 'Quantum-safe cryptographic primitives and healthcare compliance.',
-      technologies: ['C++20', 'Python', 'Kyber-1024', 'OpenSSL', 'Rust', 'FastAPI'],
-      expectedOutcome: 'Enterprise cryptographic library with hospital PACS server integration benchmarks.',
-      startDate: '2026-08-01',
-      expectedCompletionDate: '2026-12-10',
-      status: 'Final Submission',
-      currentStage: 'Final Presentation',
-      progress: 94,
-      lastReviewDate: '2026-09-30',
-      nextReviewDate: '2026-10-14',
-      leaderEmail: 'sneha.rao@engg.college.edu',
-      mentorId: 'MENTOR-01',
-      mentorName: 'Dr. Aris Thorne',
-      mentorEmail: 'dr.aris@engg.college.edu',
-      mentorStatus: 'Accepted',
-      reviewerId: 'REV-01',
-      reviewerName: 'kal',
-      currentSemester: '8th Semester',
-      members: [
-        { name: 'Sneha Rao', email: 'sneha.rao@engg.college.edu', phone: '+91 99001 54322', phoneNumber: '+91 99001 54322', regNo: '1MS21CS099', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Kiran Kumar', email: 'kiran.kumar@engg.college.edu', phone: '+91 98451 22341', phoneNumber: '+91 98451 22341', regNo: '1MS21IS034', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
-      ],
-      tasks: [],
-      documents: [],
-      invitations: [],
-      researchPapers: [],
-      marks: {
-        cia: { teamFormation: 5, mentorSelection: 5, domainSelection: 5, problemIdentification: 5, researchReview: 5, total: 25 },
-        endSem: { presentation: 20, finalReport: 25, total: 45 },
-        totalMarks: 70,
-        status: 'Approved'
-      }
-    },
-    {
-      id: 'TEAM-803',
-      teamNumber: '803',
-      name: 'GridPulse AI',
-      projectTitle: 'Smart Micro-Grid Energy Load Forecasting using Graph Neural Networks',
-      problemStatement: 'Traditional time-series models fail to capture spatial energy transfer correlations across interconnected micro-grids.',
-      objectives: '1. Spatio-temporal Graph Neural Network architecture.\n2. Multi-node edge inference on sub-stations.\n3. Peak load automated demand-response triggers.',
-      shortDescription: 'Graph Neural Network predicting multi-nodal campus microgrid energy demand with 96.4% precision.',
-      domain: 'CleanTech & Spatial AI',
-      domainReason: 'Clean tech spatial energy models.',
-      technologies: ['PyTorch Geometric', 'Python', 'InfluxDB', 'Grafana', 'Docker'],
-      expectedOutcome: 'Real-time telemetry dashboard forecasting micro-grid load with sub-1% MAPE error.',
-      startDate: '2026-08-05',
-      expectedCompletionDate: '2026-12-12',
-      status: 'Final Submission',
-      currentStage: 'Final Presentation',
-      progress: 92,
-      lastReviewDate: '2026-09-28',
-      nextReviewDate: '2026-10-15',
-      leaderEmail: '24btice186@gcu.edu.in',
-      mentorId: 'MENTOR-06',
-      mentorName: 'Dr. Marcus Sterling',
-      mentorEmail: 'coordinator@college.edu',
-      mentorStatus: 'Accepted',
-      reviewerId: 'REV-01',
-      reviewerName: 'kal',
-      currentSemester: '8th Semester',
-      members: [
-        { name: 'Kalyani', email: '24btice186@gcu.edu.in', phone: '+91 98765 43210', phoneNumber: '+91 98765 43210', regNo: '24BTCE186', role: 'Team Leader', status: 'Accepted', attendanceRate: '100%' },
-        { name: 'Priya Patel', email: 'priya.patel@engg.college.edu', phone: '+91 97410 65839', phoneNumber: '+91 97410 65839', regNo: '1MS21CS045', role: 'Team Member', status: 'Accepted', attendanceRate: '100%' }
-      ],
-      tasks: [],
-      documents: [],
-      invitations: [],
-      researchPapers: [],
-      marks: {
-        cia: { teamFormation: 5, mentorSelection: 5, domainSelection: 5, problemIdentification: 5, researchReview: 5, total: 25 },
-        endSem: { presentation: 19, finalReport: 24, total: 43 },
-        totalMarks: 68,
-        status: 'Approved'
-      }
-    }
-  ],
+  // Teams list (starts empty; synced from live PostgreSQL API & user actions)
+  teams: [],
 
-  // Mentors list
-  mentors: [
-    { id: 'MENTOR-01', name: 'Dr. Aris Thorne', email: 'dr.aris@engg.college.edu', department: 'Computer Science & Engineering', designation: 'Professor & Head of AI Lab', maxTeams: 5, assignedTeamsCount: 3, expertise: ['Artificial Intelligence', 'Deep Learning', 'Computer Vision', 'Neural Networks'] },
-    { id: 'MENTOR-02', name: 'Prof. Kalyani', email: 'kalyanivilas990@gcu.edu.in', department: 'Computer Science & Engineering', designation: 'Assistant Professor', maxTeams: 5, assignedTeamsCount: 1, expertise: ['Project Mentorship', 'Software Engineering', 'Web Technologies', 'Database Systems'] },
-    { id: 'MENTOR-03', name: 'Prof. Sunita Menon', email: 'prof.sunita@engg.college.edu', department: 'Computer Science & Engineering', designation: 'Associate Professor', maxTeams: 5, assignedTeamsCount: 3, expertise: ['Full Stack Web Systems', 'Cloud Computing', 'Distributed Systems', 'Microservices'] },
-    { id: 'MENTOR-04', name: 'Dr. Rajesh Iyer', email: 'dr.rajesh@engg.college.edu', department: 'Information Science & Engineering', designation: 'Professor', maxTeams: 5, assignedTeamsCount: 2, expertise: ['Internet of Things (IoT)', 'Embedded Systems', 'Edge Computing', 'Smart Sensors'] },
-    { id: 'MENTOR-05', name: 'Prof. Devika Nair', email: 'prof.devika@engg.college.edu', department: 'Cybersecurity & Systems', designation: 'Assistant Professor', maxTeams: 5, assignedTeamsCount: 1, expertise: ['Network Security', 'Blockchain', 'Cryptography', 'Ethical Hacking'] },
-    { id: 'MENTOR-06', name: 'Dr. Marcus Sterling', email: 'coordinator@college.edu', department: 'Computer Science & Engineering', designation: 'Head of Department & Project Coordinator', maxTeams: 5, assignedTeamsCount: 1, expertise: ['Academic Leadership', 'Software Engineering', 'Cloud Platforms'] }
-  ],
+  // Mentors list (synced from live PostgreSQL)
+  mentors: [],
 
-  // Reviewers list
-  reviewers: [
-    { id: 'REV-01', name: 'kal', email: '455btit@gcu.edu.in', department: 'Computer Science & Engineering', designation: 'External Reviewer', assignedTeams: ['TEAM-601', 'TEAM-801', 'TEAM-802', 'TEAM-803'] },
-    { id: 'REV-02', name: 'Dr. Nalini Patil', email: 'reviewer@college.edu', department: 'Computer Science & Engineering', designation: 'External Reviewer', assignedTeams: ['TEAM-602', 'TEAM-604', 'TEAM-702', 'TEAM-704'] },
-    { id: 'REV-03', name: 'Prof. Robert Langford', email: 'robert.langford@review.college.edu', department: 'Information Technology', designation: 'Senior Reviewer', assignedTeams: ['TEAM-603', 'TEAM-701', 'TEAM-703'] }
-  ],
+  // Reviewers list (synced from live PostgreSQL)
+  reviewers: [],
 
   // Private Project Diary entries
-  projectDiary: [
-    {
-      id: 'DIARY-04',
-      teamId: 'TEAM-01',
-      teamName: 'CodeCrafters Alpha',
-      reviewNumber: 'Review 04',
-      date: '2026-09-30',
-      studentsPresent: ['Alex Vance', 'David Miller', 'Elena Rostova', 'Siddharth Rao'],
-      attendanceMap: {
-        'Alex Vance': 'Present',
-        'David Miller': 'Present',
-        'Elena Rostova': 'Present',
-        'Siddharth Rao': 'Present'
-      },
-      workCompleted: 'Students completed the login system and connected the project PostgreSQL database.',
-      workDemonstrated: 'Students demonstrated registration, JWT login, and role-based authentication.',
-      progressPercent: 65,
-      stage: 'Development',
-      problemsFaced: 'Students are facing issues with API response handling and exception catching during model inference.',
-      mentorObservations: 'The authentication module is working properly, but API error handling needs immediate improvement.',
-      mentorFeedback: 'Complete the main doctor triage dashboard and improve API error handling before the next review.',
-      improvementsSuggested: 'Implement standardized JSON error responses and retry logic for DICOM file processing.',
-      tasksGivenList: [
-        { task: 'Complete dashboard', student: 'Alex Vance', deadline: '2026-10-07' },
-        { task: 'Fix API issues', student: 'David Miller', deadline: '2026-10-05' },
-        { task: 'Add validation', student: 'Elena Rostova', deadline: '2026-10-06' },
-        { task: 'Update GitHub repository', student: 'Siddharth Rao', deadline: '2026-10-07' }
-      ],
-      nextReviewDate: '2026-10-07',
-      remarks: 'Team is showing steady progress and maintaining clean code structure.',
-      mentorName: 'Dr. Sarah Jenkins'
-    },
-    {
-      id: 'DIARY-03',
-      teamId: 'TEAM-01',
-      teamName: 'CodeCrafters Alpha',
-      reviewNumber: 'Review 03',
-      date: '2026-09-15',
-      studentsPresent: ['Alex Vance', 'David Miller', 'Siddharth Rao'],
-      attendanceMap: {
-        'Alex Vance': 'Present',
-        'David Miller': 'Present',
-        'Elena Rostova': 'Absent',
-        'Siddharth Rao': 'Present'
-      },
-      workCompleted: 'PyTorch deep learning model trained on CheXNet dataset with 94.2% sensitivity.',
-      workDemonstrated: 'Demonstrated model inference on 20 sample test X-ray DICOM images.',
-      progressPercent: 45,
-      stage: 'Development',
-      problemsFaced: 'Training time was high due to GPU memory constraints.',
-      mentorObservations: 'Model accuracy is satisfactory. Focus now shifts to full-stack integration.',
-      mentorFeedback: 'Prepare API endpoints for backend integration.',
-      improvementsSuggested: 'Quantize PyTorch model weights to reduce RAM memory footprint.',
-      tasksGivenList: [
-        { task: 'Setup FastAPI REST endpoints', student: 'David Miller', deadline: '2026-09-22' },
-        { task: 'Create database schema', student: 'Alex Vance', deadline: '2026-09-22' }
-      ],
-      nextReviewDate: '2026-09-30',
-      remarks: 'Elena Rostova was absent with prior leave permission.',
-      mentorName: 'Dr. Sarah Jenkins'
-    },
-    {
-      id: 'DIARY-02',
-      teamId: 'TEAM-01',
-      teamName: 'CodeCrafters Alpha',
-      reviewNumber: 'Review 02',
-      date: '2026-08-25',
-      studentsPresent: ['Alex Vance', 'David Miller', 'Elena Rostova', 'Siddharth Rao'],
-      attendanceMap: {
-        'Alex Vance': 'Present',
-        'David Miller': 'Present',
-        'Elena Rostova': 'Present',
-        'Siddharth Rao': 'Present'
-      },
-      workCompleted: 'Completed literature survey of 8 research papers and finalized SRS document.',
-      workDemonstrated: 'Presented system architecture diagram and database ER diagram.',
-      progressPercent: 25,
-      stage: 'Research & SRS',
-      problemsFaced: 'Selecting appropriate cloud storage for heavy DICOM files.',
-      mentorObservations: 'Comprehensive literature survey. Architecture diagram is well structured.',
-      mentorFeedback: 'Approved SRS and system architecture. Proceed to dataset preparation.',
-      improvementsSuggested: 'Consider using MinIO local object storage for DICOM files.',
-      tasksGivenList: [
-        { task: 'Download CheXNet dataset', student: 'Elena Rostova', deadline: '2026-09-01' }
-      ],
-      nextReviewDate: '2026-09-15',
-      remarks: 'SRS approved officially.',
-      mentorName: 'Dr. Sarah Jenkins'
-    },
-    {
-      id: 'DIARY-01',
-      teamId: 'TEAM-01',
-      teamName: 'CodeCrafters Alpha',
-      reviewNumber: 'Review 01',
-      date: '2026-08-10',
-      studentsPresent: ['Alex Vance', 'David Miller', 'Elena Rostova', 'Siddharth Rao'],
-      attendanceMap: {
-        'Alex Vance': 'Present',
-        'David Miller': 'Present',
-        'Elena Rostova': 'Present',
-        'Siddharth Rao': 'Present'
-      },
-      workCompleted: 'Team formation and project domain finalization.',
-      workDemonstrated: 'Project proposal presentation deck.',
-      progressPercent: 10,
-      stage: 'Project Selection',
-      problemsFaced: 'Narrowing down domain scope to pulmonary radiology.',
-      mentorObservations: 'Good initiative and high domain enthusiasm.',
-      mentorFeedback: 'Proposal accepted. Begin literature review immediately.',
-      improvementsSuggested: 'Refine problem statement to highlight triage speed metrics.',
-      tasksGivenList: [
-        { task: 'Submit literature review draft', student: 'Alex Vance', deadline: '2026-08-20' }
-      ],
-      nextReviewDate: '2026-08-25',
-      remarks: 'Project topic officially approved by mentor.',
-      mentorName: 'Dr. Sarah Jenkins'
-    }
-  ],
+  projectDiary: [],
 
   // Review Evaluation Rubric Parameters
   rubricParameters: [
@@ -754,25 +204,13 @@ export const initialData = {
   ],
 
   // Evaluation Marks recorded by Reviewers
-  evaluations: [
-    { id: 'EVAL-01', teamId: 'TEAM-01', teamName: 'Neural Vision Squad', reviewerName: 'Prof. Robert Langford', reviewNumber: 'CIA Review 1', date: '2026-09-30', marks: { problemUnderstanding: 9, literatureReview: 8, technicalKnowledge: 9, progress: 8, presentation: 9 }, totalMarks: 43, status: 'Verified' },
-    { id: 'EVAL-02', teamId: 'TEAM-03', teamName: 'CodeCrafters Alpha', reviewerName: 'Dr. Emily Watson', reviewNumber: 'CIA Review 1', date: '2026-09-28', marks: { problemUnderstanding: 10, literatureReview: 9, technicalKnowledge: 10, progress: 9, presentation: 10 }, totalMarks: 48, status: 'Finalized' },
-    { id: 'EVAL-03', teamId: 'TEAM-06', teamName: 'DataForge Alpha', reviewerName: 'Prof. Robert Langford', reviewNumber: 'CIA Review 1', date: '2026-09-27', marks: { problemUnderstanding: 8, literatureReview: 8, technicalKnowledge: 7, progress: 7, presentation: 8 }, totalMarks: 38, status: 'Draft' }
-  ],
+  evaluations: [],
 
   // Scheduled Reviews
-  reviews: [
-    { id: 'REV-SCH-01', title: 'CIA Review 2 — 6th Semester', date: '2026-10-20', time: '10:00 AM', venue: 'Seminar Hall 2', semester: '6th Semester', teams: ['TEAM-01', 'TEAM-02', 'TEAM-03'], reviewer: 'Prof. Robert Langford', status: 'Upcoming' },
-    { id: 'REV-SCH-02', title: 'Progress Demo — 7th Semester', date: '2026-10-25', time: '02:00 PM', venue: 'Lab Block A — Room 301', semester: '7th Semester', teams: ['TEAM-06', 'TEAM-07', 'TEAM-09'], reviewer: 'Dr. Emily Watson', status: 'Upcoming' },
-    { id: 'REV-SCH-03', title: 'Final Viva — 8th Semester', date: '2026-11-05', time: '09:00 AM', venue: 'Conference Hall', semester: '8th Semester', teams: ['TEAM-10', 'TEAM-11', 'TEAM-12'], reviewer: 'Prof. Robert Langford', status: 'Upcoming' }
-  ],
+  reviews: [],
 
   // Coordinator Notice Board
-  notices: [
-    { id: 'NOTE-01', title: '📢 6th Semester Research Paper & Topic Finalization Deadline', date: '2025-09-08', author: 'Dr. Marcus Sterling (Coordinator)', priority: 'high', content: 'All 6th Semester teams must complete domain selection, problem statement, and 5 research paper entries by September 25th, 2025.' },
-    { id: 'NOTE-02', title: '📅 CIA Presentation & Evaluation Schedule Released', date: '2025-09-05', author: 'Dr. Marcus Sterling (Coordinator)', priority: 'normal', content: 'The 6th Semester CIA Review will be held on October 20th, 2025 in Seminar Hall 2. Check your review schedule tab for venue details.' },
-    { id: 'NOTE-03', title: '📄 Official E-Report & PPT Templates Uploaded', date: '2025-09-01', author: 'Dr. Marcus Sterling (Coordinator)', priority: 'normal', content: 'Official project report layout templates and presentation slides have been updated in the Resources & Templates section.' }
-  ],
+  notices: [],
 
   // System Notifications
   notifications: [],
@@ -784,50 +222,7 @@ export const initialData = {
   ],
 
   // Student Doubts & Queries
-  studentQueries: [
-    {
-      id: 'QRY-101',
-      studentName: 'Kalyani',
-      studentEmail: '24btice186@gcu.edu.in',
-      studentPhone: '+91 98765 43210',
-      teamId: 'TEAM-02',
-      teamName: 'InnovateX Team',
-      semester: '6th Semester',
-      targetRole: 'MENTOR',
-      targetName: 'Kalyani',
-      category: 'Research & Literature Survey',
-      subject: 'Clarification regarding Phase 1 Literature Survey formatting',
-      message: 'Hello Professor, our team has shortlisted 5 IEEE papers for the capstone hub. Do we need to summarize the methodology section separately for each paper in the review diary?',
-      status: 'ANSWERED',
-      createdAt: '2026-10-10T09:30:00.000Z',
-      replies: [
-        {
-          id: 'REP-101',
-          responderName: 'Kalyani',
-          responderRole: 'Faculty Mentor',
-          message: 'Yes, please summarize each paper with problem statement, methodology, and key limitations in the project diary table before our weekly review.',
-          createdAt: '2026-10-10T14:15:00.000Z',
-        }
-      ]
-    },
-    {
-      id: 'QRY-102',
-      studentName: 'Priya Patel',
-      studentEmail: 'priya.patel@engg.college.edu',
-      studentPhone: '+91 97410 65839',
-      teamId: 'TEAM-01',
-      teamName: 'Neural Vision Squad',
-      semester: '6th Semester',
-      targetRole: 'COORDINATOR',
-      targetName: 'Dr. Marcus Sterling',
-      category: 'Review Schedule & Guidelines',
-      subject: 'Query on CIA Review 2 Schedule & Hardware Demonstration',
-      message: 'Respected Coordinator, our autonomous drone prototype requires an outdoor flight demo. Can we present a live recorded video during the Seminar Hall 2 presentation?',
-      status: 'PENDING',
-      createdAt: '2026-10-11T11:00:00.000Z',
-      replies: []
-    }
-  ]
+  studentQueries: []
 };
 
 export const AppProvider = ({ children }) => {
@@ -839,28 +234,19 @@ export const AppProvider = ({ children }) => {
     localStorage.removeItem('nexus_academic_data_save');
     localStorage.removeItem('nexus_academic_data_v3');
     localStorage.removeItem('nexus_academic_data_v4');
-    const saved = localStorage.getItem('nexus_academic_data_v6');
+    localStorage.removeItem('nexus_academic_data_v6');
+    localStorage.removeItem('nexus_academic_data_v7');
+    const saved = localStorage.getItem('nexus_academic_data_v8');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        const hasSem7 = parsed.teams?.some(t => t.currentSemester === '7th Semester');
-        const hasSem8 = parsed.teams?.some(t => t.currentSemester === '8th Semester');
-        if (!hasSem7 || !hasSem8) {
-          const missingTeams = initialData.teams.filter(
-            it => !parsed.teams?.some(pt => pt.id === it.id)
-          );
-          parsed.teams = [...(parsed.teams || []), ...missingTeams];
-        }
-        if (!parsed.studentQueries || parsed.studentQueries.length === 0) {
-          parsed.studentQueries = initialData.studentQueries;
-        }
-        parsed.teams = ensureTeamsHaveJoinCodes(parsed.teams || initialData.teams);
+        parsed.teams = ensureTeamsHaveJoinCodes(parsed.teams || []);
         setData(parsed);
       } catch (e) {
-        setData({ ...initialData, teams: ensureTeamsHaveJoinCodes(initialData.teams) });
+        setData(initialData);
       }
     } else {
-      setData({ ...initialData, teams: ensureTeamsHaveJoinCodes(initialData.teams) });
+      setData(initialData);
     }
     setIsLoaded(true);
   }, []);
@@ -868,7 +254,7 @@ export const AppProvider = ({ children }) => {
   // Multi-tab real-time sync
   useEffect(() => {
     const handleStorageChange = (e) => {
-      if (e.key === 'nexus_academic_data_v6' && e.newValue) {
+      if (e.key === 'nexus_academic_data_v8' && e.newValue) {
         try {
           const updated = JSON.parse(e.newValue);
           setData(updated);
@@ -883,7 +269,7 @@ export const AppProvider = ({ children }) => {
 
   useEffect(() => {
     if (isLoaded) {
-      localStorage.setItem('nexus_academic_data_v6', JSON.stringify(data));
+      localStorage.setItem('nexus_academic_data_v8', JSON.stringify(data));
     }
   }, [data, isLoaded]);
 
@@ -1885,7 +1271,7 @@ export const AppProvider = ({ children }) => {
       const updatedData = { ...prev, teams: updatedTeams };
       if (typeof window !== 'undefined') {
         try {
-          localStorage.setItem('nexus_academic_data_v6', JSON.stringify(updatedData));
+          localStorage.setItem('nexus_academic_data_v8', JSON.stringify(updatedData));
           window.dispatchEvent(new Event('storage'));
         } catch (e) {
           console.error('Error saving updated team:', e);

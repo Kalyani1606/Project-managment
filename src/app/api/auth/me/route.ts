@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import {
   getSessionUser,
+  getProfileIncludeForRole,
   normalizePortalKey,
   resolvePortalContext,
   PortalKey,
@@ -38,25 +39,20 @@ export async function GET(request: Request) {
     }
 
     if (portal && auto) {
-      let demoUser = await prisma.user.findUnique({
-        where: { email: DEMO_PORTAL_EMAILS[portal] },
-        include: {
-          studentProfile: true,
-          teacherProfile: true,
-          reviewerProfile: true,
+      const profileInclude = getProfileIncludeForRole(PORTAL_ROLE_FILTERS[portal][0]);
+      const candidates = await prisma.user.findMany({
+        where: {
+          OR: [
+            { email: DEMO_PORTAL_EMAILS[portal] },
+            { role: { in: PORTAL_ROLE_FILTERS[portal] } },
+          ],
         },
+        take: 2,
+        include: profileInclude,
       });
 
-      if (!demoUser) {
-        demoUser = await prisma.user.findFirst({
-          where: { role: { in: PORTAL_ROLE_FILTERS[portal] } },
-          include: {
-            studentProfile: true,
-            teacherProfile: true,
-            reviewerProfile: true,
-          },
-        });
-      }
+      const demoUser =
+        candidates.find((u) => u.email === DEMO_PORTAL_EMAILS[portal]) || candidates[0] || null;
 
       if (demoUser) {
         const token = signToken({

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { SafeUser } from "@/types";
 
@@ -138,16 +138,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [currentPortal]);
 
+  const lastAuthSyncRef = useRef<number>(0);
+
   useEffect(() => {
-    setLoading(true);
+    const hasMatchingUser = Boolean(user && (!currentPortal || doesRoleMatchPortal(user.role, currentPortal)));
+    if (!hasMatchingUser) {
+      setLoading(true);
+    }
     refreshUser();
   }, [refreshUser]);
 
-  // Keep active user synced across tabs when another tab logs into a different account
+  // Keep active user synced across tabs when another tab logs into a different account (throttled)
   useEffect(() => {
     if (!currentPortal || typeof window === "undefined") return;
     const handleFocusSync = () => {
       if (document.visibilityState === "hidden") return;
+      const now = Date.now();
+      if (now - lastAuthSyncRef.current < 25000) return;
+      lastAuthSyncRef.current = now;
       refreshUser();
     };
     window.addEventListener("focus", handleFocusSync);
@@ -170,7 +178,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setUser(userData);
     setIsAuthModalOpen(false);
-    const safeRedirect = redirectPath && redirectPath.startsWith("/") ? redirectPath : null;
+    const rawRedirect = redirectPath && redirectPath.startsWith("/") ? redirectPath : null;
+    const redirectPortal = getPortalFromPathname(rawRedirect);
+    const safeRedirect =
+      rawRedirect && (!redirectPortal || doesRoleMatchPortal(userData.role, redirectPortal))
+        ? rawRedirect
+        : null;
     if (userData.role === "INTERNSHIP_COORDINATOR") {
       setLoadedPortal("internship-coordinator");
       router.push(safeRedirect || "/internship-coordinator");

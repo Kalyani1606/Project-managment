@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sendAcademicEmail } from "@/lib/email";
 import { ensureTeamJoinCode, findTeamByKey } from "@/lib/teamDb";
+import { invalidateTtlCache } from "@/lib/ttlCache";
 
 export async function POST(
   request: Request,
@@ -195,6 +196,9 @@ export async function POST(
       subject: `Project Team Invitation: "${team.teamName}" from ${session.name}`,
       emailType: "TEAM_INVITATION",
     });
+
+    invalidateTtlCache("teams:");
+    invalidateTtlCache("notifications:");
 
     return NextResponse.json({
       success: true,
