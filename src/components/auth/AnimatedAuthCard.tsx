@@ -968,16 +968,25 @@ export function AnimatedAuthCard({
                       <div className="flex flex-wrap gap-2">
                         {role === "STUDENT" && (
                           <>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setLoginEmail("24btice186@gcu.edu.in");
-                                setLoginPassword("Password123");
-                              }}
-                              className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
-                            >
-                              🎓 Kalyani (Demo Student)
-                            </button>
+                            {[
+                              { label: "🎓 Kalyani", email: "24btice186@gcu.edu.in" },
+                              { label: "🎓 Priya Patel", email: "priya.patel@engg.college.edu" },
+                              { label: "🎓 Aman Verma", email: "aman.verma@engg.college.edu" },
+                              { label: "🎓 Rahul Sharma", email: "rahul.sharma@engg.college.edu" },
+                              { label: "🎓 Sneha Rao", email: "sneha.rao@engg.college.edu" },
+                            ].map((s) => (
+                              <button
+                                key={s.email}
+                                type="button"
+                                onClick={() => {
+                                  setLoginEmail(s.email);
+                                  setLoginPassword("Password123");
+                                }}
+                                className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
+                              >
+                                {s.label}
+                              </button>
+                            ))}
                           </>
                         )}
                         {role === "MENTOR" && (
