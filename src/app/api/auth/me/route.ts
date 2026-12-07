@@ -16,7 +16,7 @@ const DEMO_PORTAL_EMAILS: Record<PortalKey, string> = {
   mentor: "kalyanivilas990@gcu.edu.in",
   reviewer: "455btit@gcu.edu.in",
   coordinator: "coordinator@college.edu",
-  "internship-coordinator": "internship.coordinator@college.edu",
+  "internship-coordinator": "coordinator@college.edu",
 };
 
 const PORTAL_ROLE_FILTERS: Record<PortalKey, string[]> = {

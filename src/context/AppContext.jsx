@@ -236,7 +236,8 @@ export const AppProvider = ({ children }) => {
     localStorage.removeItem('nexus_academic_data_v4');
     localStorage.removeItem('nexus_academic_data_v6');
     localStorage.removeItem('nexus_academic_data_v7');
-    const saved = localStorage.getItem('nexus_academic_data_v8');
+    localStorage.removeItem('nexus_academic_data_v8');
+    const saved = localStorage.getItem('nexus_academic_data_v9');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -254,7 +255,7 @@ export const AppProvider = ({ children }) => {
   // Multi-tab real-time sync
   useEffect(() => {
     const handleStorageChange = (e) => {
-      if (e.key === 'nexus_academic_data_v8' && e.newValue) {
+      if (e.key === 'nexus_academic_data_v9' && e.newValue) {
         try {
           const updated = JSON.parse(e.newValue);
           setData(updated);
@@ -269,7 +270,7 @@ export const AppProvider = ({ children }) => {
 
   useEffect(() => {
     if (isLoaded) {
-      localStorage.setItem('nexus_academic_data_v8', JSON.stringify(data));
+      localStorage.setItem('nexus_academic_data_v9', JSON.stringify(data));
     }
   }, [data, isLoaded]);
 
@@ -1271,7 +1272,7 @@ export const AppProvider = ({ children }) => {
       const updatedData = { ...prev, teams: updatedTeams };
       if (typeof window !== 'undefined') {
         try {
-          localStorage.setItem('nexus_academic_data_v8', JSON.stringify(updatedData));
+          localStorage.setItem('nexus_academic_data_v9', JSON.stringify(updatedData));
           window.dispatchEvent(new Event('storage'));
         } catch (e) {
           console.error('Error saving updated team:', e);

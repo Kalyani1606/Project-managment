@@ -976,27 +976,7 @@ export function AnimatedAuthCard({
                               }}
                               className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
-                              🎓 Kalyani (InnovateX)
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setLoginEmail("priya.patel@engg.college.edu");
-                                setLoginPassword("Password123");
-                              }}
-                              className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
-                            >
-                              🎓 Priya Patel
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setLoginEmail("aman.verma@engg.college.edu");
-                                setLoginPassword("Password123");
-                              }}
-                              className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
-                            >
-                              🎓 Aman Verma
+                              🎓 Kalyani (Demo Student)
                             </button>
                           </>
                         )}
@@ -1010,7 +990,7 @@ export function AnimatedAuthCard({
                               }}
                               className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
-                              👨‍🏫 Prof. Kalyani (Lead Guide)
+                              👨‍🏫 Prof. Kalyani
                             </button>
                             <button
                               type="button"
@@ -1020,7 +1000,7 @@ export function AnimatedAuthCard({
                               }}
                               className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
-                              👨‍🏫 Dr. Aris Thorne (AI Lab)
+                              👨‍🏫 Dr. Aris Thorne
                             </button>
                             <button
                               type="button"
@@ -1044,7 +1024,7 @@ export function AnimatedAuthCard({
                               }}
                               className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
-                              📋 kal (Reviewer)
+                              📋 kal
                             </button>
                             <button
                               type="button"
@@ -1055,16 +1035,6 @@ export function AnimatedAuthCard({
                               className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                             >
                               📋 Dr. Nalini Patil
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setLoginEmail("robert.langford@review.college.edu");
-                                setLoginPassword("Password123");
-                              }}
-                              className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
-                            >
-                              📋 Prof. Robert Langford
                             </button>
                           </>
                         )}
@@ -1077,19 +1047,19 @@ export function AnimatedAuthCard({
                             }}
                             className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                           >
-                            🏛️ Dr. Marcus Sterling (Coordinator & HOD)
+                            🏛️ Dr. Marcus Sterling
                           </button>
                         )}
                         {role === "INTERNSHIP_COORDINATOR" && (
                           <button
                             type="button"
                             onClick={() => {
-                              setLoginEmail("internship.coordinator@college.edu");
+                              setLoginEmail("coordinator@college.edu");
                               setLoginPassword("Password123");
                             }}
                             className="text-xs sm:text-[13px] px-3 py-1.5 rounded-lg bg-white hover:bg-[#FF5F38] hover:text-white border border-[#EADBD0] text-slate-700 font-semibold transition cursor-pointer"
                           >
-                            💼 Dr. Ananya Sharma (Internship Coordinator)
+                            💼 Dr. Marcus Sterling
                           </button>
                         )}
                       </div>
