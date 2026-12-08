@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionTokenPayload } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { MAX_MENTOR_TEAMS, formatAssignedTeamId } from "@/lib/teamCode";
 import { invalidateTtlCache } from "@/lib/ttlCache";
@@ -8,7 +8,7 @@ import { invalidateTtlCache } from "@/lib/ttlCache";
 // Allows coordinator to manually assign a faculty mentor to a project team
 export async function POST(req: Request) {
   try {
-    const session = await getSessionUser();
+    const session = getSessionTokenPayload("coordinator");
     if (!session) {
       return NextResponse.json({ error: "Unauthorized. Coordinator or HOD access required." }, { status: 401 });
     }
@@ -194,7 +194,7 @@ export async function POST(req: Request) {
       data: {
         projectId: project.id,
         teacherId: teacher.id,
-        requestedById: team.creatorId || session?.id || teacherUser.id,
+        requestedById: team.creatorId || session?.userId || teacherUser.id,
         roleType: "Lead Guide",
         status: "ACCEPTED",
       },
@@ -240,7 +240,11 @@ export async function POST(req: Request) {
       console.warn("Could not create student notification:", e);
     }
 
-    invalidateTtlCache();
+    invalidateTtlCache("coordinator:");
+    invalidateTtlCache("mentor:");
+    invalidateTtlCache("teams:");
+    invalidateTtlCache("notifications:");
+    invalidateTtlCache("staff:");
 
     return NextResponse.json({
       success: true,

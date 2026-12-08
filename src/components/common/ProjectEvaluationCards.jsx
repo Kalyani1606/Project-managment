@@ -69,6 +69,19 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function readFileAsDataUrl(file) {
+  return new Promise((resolve) => {
+    if (!file || file.size > 2 * 1024 * 1024) {
+      resolve(null);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function ProjectEvaluationCards({
   phaseKey = "phase1",
   title = "Capstone Phase 1 Evaluation",
@@ -76,7 +89,7 @@ export default function ProjectEvaluationCards({
   showHeader = true,
   userTeam = null,
 }) {
-  const { uploadTeamProjectDocument } = useApp();
+  const { uploadTeamProjectDocument, upsertTeamFromServer } = useApp();
   const notificationCtx = useNotification();
   const showToast = notificationCtx?.showToast;
 
@@ -84,21 +97,62 @@ export default function ProjectEvaluationCards({
   const [reviewState, setReviewState] = useState(createEmptyReviewState);
 
   useEffect(() => {
+    let base = createEmptyReviewState();
     try {
       const raw = localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
-        setReviewState({
+        base = {
           review1: parsed.review1 || { files: {}, completed: false, completedAt: null },
           review2: parsed.review2 || { files: {}, completed: false, completedAt: null },
-        });
-      } else {
-        setReviewState(createEmptyReviewState());
+        };
       }
     } catch {
-      setReviewState(createEmptyReviewState());
+      base = createEmptyReviewState();
     }
-  }, [storageKey]);
+
+    // Hydrate uploaded review documents from Supabase team state when available
+    const serverDocs = Array.isArray(userTeam?.documents) ? userTeam.documents : [];
+    if (userTeam?.dbId) {
+      const hydrated = {
+        review1: { files: {}, completed: base.review1.completed, completedAt: base.review1.completedAt },
+        review2: { files: {}, completed: base.review2.completed, completedAt: base.review2.completedAt },
+      };
+      for (const doc of serverDocs) {
+        if (doc.phaseKey && doc.phaseKey !== phaseKey) continue;
+        if (doc.reviewKey === "review1" || doc.reviewKey === "review2") {
+          if (doc.fieldKey) {
+            hydrated[doc.reviewKey].files[doc.fieldKey] = {
+              name: doc.fileName || doc.name || doc.title,
+              sizeFormatted: doc.size || "Uploaded",
+              uploadedAt: doc.uploadedAt || doc.date || "",
+            };
+          }
+        }
+      }
+      setReviewState(hydrated);
+    } else {
+      setReviewState(base);
+    }
+  }, [storageKey, userTeam?.dbId, userTeam?.documents]);
+
+  const syncDocsToServer = async (nextDocs) => {
+    const teamKey = userTeam?.dbId || userTeam?.id;
+    if (!teamKey || !userTeam?.dbId) return;
+    try {
+      const res = await fetch(`/api/teams/${encodeURIComponent(teamKey)}/project`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectDocuments: nextDocs }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (res.ok && payload?.team && upsertTeamFromServer) {
+        upsertTeamFromServer(payload.team);
+      }
+    } catch (err) {
+      console.warn("Failed to sync review document to server:", err);
+    }
+  };
 
   const persistState = (next) => {
     setReviewState(next);
@@ -127,15 +181,17 @@ export default function ProjectEvaluationCards({
     }
   };
 
-  const handleFileUpload = (reviewKey, fieldKey, docLabel, event) => {
+  const handleFileUpload = async (reviewKey, fieldKey, docLabel, event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
 
+    const uploadedAt = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    const sizeFormatted = formatFileSize(file.size);
     const meta = {
       name: file.name,
-      sizeFormatted: formatFileSize(file.size),
-      uploadedAt: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+      sizeFormatted,
+      uploadedAt,
     };
 
     const next = {
@@ -150,21 +206,43 @@ export default function ProjectEvaluationCards({
     };
     persistState(next);
 
+    const dataUrl = await readFileAsDataUrl(file);
+    const reviewPhaseLabel = reviewKey === "review1" ? "Review 1 (CIA)" : "Review 2 (ESE)";
+    const docRecord = {
+      id: `RDOC-${phaseKey}-${reviewKey}-${fieldKey}`,
+      title: `${reviewKey === "review1" ? "Review 1" : "Review 2"} - ${docLabel}: ${file.name}`,
+      fileName: file.name,
+      name: `${reviewKey === "review1" ? "Review 1" : "Review 2"} - ${docLabel}: ${file.name}`,
+      type: docLabel,
+      reviewId: reviewPhaseLabel,
+      reviewPhase: reviewPhaseLabel,
+      phaseKey,
+      reviewKey,
+      fieldKey,
+      size: sizeFormatted,
+      date: uploadedAt,
+      uploadedAt,
+      dataUrl: dataUrl || undefined,
+    };
+
+    const existingServerDocs = Array.isArray(userTeam?.documents) ? userTeam.documents : [];
+    const filteredDocs = existingServerDocs.filter(
+      (d) => !(d.phaseKey === phaseKey && d.reviewKey === reviewKey && d.fieldKey === fieldKey)
+    );
+    const nextServerDocs = [...filteredDocs, docRecord];
+
     if (userTeam?.id && uploadTeamProjectDocument) {
-      uploadTeamProjectDocument(userTeam.id, {
-        name: `${reviewKey === "review1" ? "Review 1" : "Review 2"} - ${docLabel}: ${file.name}`,
-        type: docLabel,
-        size: meta.sizeFormatted,
-        reviewPhase: reviewKey === "review1" ? "Review 1 (CIA)" : "Review 2 (ESE)",
-      });
+      uploadTeamProjectDocument(userTeam.id, docRecord);
     }
 
+    await syncDocsToServer(nextServerDocs);
+
     if (showToast) {
-      showToast(`${docLabel} "${file.name}" uploaded!`, "success");
+      showToast(`${docLabel} "${file.name}" uploaded & synced to Mentor Portal!`, "success");
     }
   };
 
-  const handleRemoveFile = (reviewKey, fieldKey) => {
+  const handleRemoveFile = async (reviewKey, fieldKey) => {
     const updatedFiles = { ...(reviewState[reviewKey]?.files || {}) };
     delete updatedFiles[fieldKey];
     persistState({
@@ -174,6 +252,14 @@ export default function ProjectEvaluationCards({
         files: updatedFiles,
       },
     });
+
+    if (userTeam?.dbId) {
+      const existingServerDocs = Array.isArray(userTeam?.documents) ? userTeam.documents : [];
+      const nextServerDocs = existingServerDocs.filter(
+        (d) => !(d.phaseKey === phaseKey && d.reviewKey === reviewKey && d.fieldKey === fieldKey)
+      );
+      await syncDocsToServer(nextServerDocs);
+    }
   };
 
   const handleCompleteReview = (phase) => {

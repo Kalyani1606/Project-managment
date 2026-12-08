@@ -3,133 +3,145 @@ import { getSessionTokenPayload } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { MAX_MENTOR_TEAMS, formatAssignedTeamId, parseTeamSequenceFromLabel } from "@/lib/teamCode";
 import { getTeamLiteratureMetaMap } from "@/lib/teamDb";
-import { invalidateTtlCache } from "@/lib/ttlCache";
+import { invalidateTtlCache, withTtlCache } from "@/lib/ttlCache";
 
 // GET /api/mentor/teams - Get all student teams and guide requests for logged-in teacher
 export async function GET() {
   try {
-    const session = getSessionTokenPayload();
+    const session = getSessionTokenPayload("mentor");
     if (!session || !["TEACHER", "HOD"].includes(session.role)) {
       return NextResponse.json({ error: "Unauthorized. Teacher access required." }, { status: 401 });
     }
 
-    const teacherProfile = await prisma.teacherProfile.findUnique({
-      where: { userId: session.userId },
-    });
+    const result = await withTtlCache(`mentor:teams:${session.userId}`, 30000, async () => {
+      const teacherProfile = await prisma.teacherProfile.findUnique({
+        where: { userId: session.userId },
+      });
 
-    if (!teacherProfile) {
-      return NextResponse.json({ error: "Teacher profile not found." }, { status: 404 });
-    }
+      if (!teacherProfile) {
+        return { error: "Teacher profile not found.", status: 404 as const };
+      }
 
-    // Fetch all guide requests for this teacher
-    const guideRequests = await prisma.guideRequest.findMany({
-      where: {
-        teacherId: teacherProfile.id,
-      },
-      include: {
-        project: {
-          include: {
-            team: {
-              include: {
-                creator: {
-                  include: { studentProfile: true },
-                },
-                members: {
-                  include: {
-                    user: {
-                      include: { studentProfile: true },
+      // Fetch all guide requests for this teacher
+      const guideRequests = await prisma.guideRequest.findMany({
+        where: {
+          teacherId: teacherProfile.id,
+        },
+        include: {
+          project: {
+            include: {
+              team: {
+                include: {
+                  creator: {
+                    include: { studentProfile: true },
+                  },
+                  members: {
+                    include: {
+                      user: {
+                        include: { studentProfile: true },
+                      },
                     },
                   },
                 },
               },
             },
           },
+          requestedBy: true,
         },
-        requestedBy: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
+        orderBy: { createdAt: "desc" },
+      });
 
-    const literatureMap = await getTeamLiteratureMetaMap(
-      guideRequests.map((gr) => gr.project.team.id)
-    );
-
-    const teams = guideRequests.map((gr) => {
-      const litMeta = literatureMap.get(gr.project.team.id);
-      return {
-        requestId: gr.id,
-        roleType: gr.roleType,
-        mentorStatus: gr.status,
-        projectId: gr.project.id,
-        projectTitle: gr.project.projectTitle,
-        problemStatement: gr.project.problemStatement,
-        description: gr.project.description,
-        shortDescription: litMeta?.shortDescription || gr.project.description || "",
-        domainReason: litMeta?.domainReason || "",
-        domain: gr.project.domain,
-        technologies: JSON.parse(gr.project.technologies || "[]"),
-        researchPapers: litMeta?.researchPapers || [],
-        basePaper: litMeta?.basePaper || null,
-        projectStatus: gr.project.status,
-        semester: gr.project.semester,
-        createdAt: gr.createdAt.toISOString(),
-        team: {
-        id: gr.project.team.id,
-        teamName: gr.project.team.teamName,
-        creatorName: gr.project.team.creator.name,
-        creatorEmail: gr.project.team.creator.email,
-        creatorPhone: gr.project.team.creator.studentProfile?.phoneNumber || gr.project.team.creator.phoneNumber || null,
-        members: gr.project.team.members.map((m) => ({
-          id: m.id,
-          userId: m.userId,
-          name: m.user.name,
-          email: m.user.email,
-          phone: m.user.studentProfile?.phoneNumber || m.user.phoneNumber || null,
-          phoneNumber: m.user.studentProfile?.phoneNumber || m.user.phoneNumber || null,
-          rollNumber: m.user.studentProfile?.rollNumber || "N/A",
-          semester: m.user.studentProfile?.semester || gr.project.semester,
-          department: m.user.studentProfile?.department || "CSE",
-          role: m.role,
-        })),
-      },
-    };
-    });
-
-    const assignedCount = teams.filter((t) => t.mentorStatus === "ACCEPTED").length;
-
-    const enrichedTeams = teams.map((item) => {
-      const explicitSeq = parseTeamSequenceFromLabel(item.team.teamName);
-      const assignedTeamId = formatAssignedTeamId(
-        {
-          ...item.team,
-          sequenceNumber: explicitSeq,
-          mentorName: session.name,
-          mentorStatus: item.mentorStatus === "ACCEPTED" ? "Accepted" : "Pending",
-        },
-        { mentorName: item.mentorStatus === "ACCEPTED" ? session.name : "" }
+      const literatureMap = await getTeamLiteratureMetaMap(
+        guideRequests.map((gr) => gr.project.team.id)
       );
+
+      const teams = guideRequests.map((gr) => {
+        const litMeta = literatureMap.get(gr.project.team.id);
+        return {
+          requestId: gr.id,
+          roleType: gr.roleType,
+          mentorStatus: gr.status,
+          projectId: gr.project.id,
+          projectTitle: gr.project.projectTitle,
+          problemStatement: gr.project.problemStatement,
+          description: gr.project.description,
+          shortDescription: litMeta?.shortDescription || gr.project.description || "",
+          domainReason: litMeta?.domainReason || "",
+          domain: gr.project.domain,
+          technologies: JSON.parse(gr.project.technologies || "[]"),
+          researchPapers: litMeta?.researchPapers || [],
+          basePaper: litMeta?.basePaper || null,
+          documents: litMeta?.projectDocuments || [],
+          projectDiary: litMeta?.projectDiary || [],
+          projectStatus: gr.project.status,
+          semester: gr.project.semester,
+          createdAt: gr.createdAt.toISOString(),
+          team: {
+            id: gr.project.team.id,
+            teamName: gr.project.team.teamName,
+            creatorName: gr.project.team.creator.name,
+            creatorEmail: gr.project.team.creator.email,
+            creatorPhone: gr.project.team.creator.studentProfile?.phoneNumber || gr.project.team.creator.phoneNumber || null,
+            members: gr.project.team.members.map((m) => ({
+              id: m.id,
+              userId: m.userId,
+              name: m.user.name,
+              email: m.user.email,
+              phone: m.user.studentProfile?.phoneNumber || m.user.phoneNumber || null,
+              phoneNumber: m.user.studentProfile?.phoneNumber || m.user.phoneNumber || null,
+              rollNumber: m.user.studentProfile?.rollNumber || "N/A",
+              semester: m.user.studentProfile?.semester || gr.project.semester,
+              department: m.user.studentProfile?.department || "CSE",
+              role: m.role,
+            })),
+          },
+        };
+      });
+
+      const assignedCount = teams.filter((t) => t.mentorStatus === "ACCEPTED").length;
+
+      const enrichedTeams = teams.map((item) => {
+        const explicitSeq = parseTeamSequenceFromLabel(item.team.teamName);
+        const assignedTeamId = formatAssignedTeamId(
+          {
+            ...item.team,
+            sequenceNumber: explicitSeq,
+            mentorName: session.name,
+            mentorStatus: item.mentorStatus === "ACCEPTED" ? "Accepted" : "Pending",
+          },
+          { mentorName: item.mentorStatus === "ACCEPTED" ? session.name : "" }
+        );
+        return {
+          ...item,
+          assignedTeamId,
+          sequenceNumber: explicitSeq,
+        };
+      });
+
       return {
-        ...item,
-        assignedTeamId,
-        sequenceNumber: explicitSeq,
+        status: 200 as const,
+        data: {
+          teacher: {
+            id: teacherProfile.id,
+            userId: session.userId,
+            name: session.name,
+            email: session.email,
+            department: teacherProfile.department,
+            designation: teacherProfile.designation,
+          },
+          activeAssignedCount: assignedCount,
+          maxMentorTeams: MAX_MENTOR_TEAMS,
+          assignedTeams: enrichedTeams.filter((t) => t.mentorStatus === "ACCEPTED"),
+          pendingRequests: enrichedTeams.filter((t) => t.mentorStatus === "PENDING"),
+          allRequests: enrichedTeams,
+        },
       };
     });
 
-    return NextResponse.json({
-      teacher: {
-        id: teacherProfile.id,
-        userId: session.userId,
-        name: session.name,
-        email: session.email,
-        department: teacherProfile.department,
-        designation: teacherProfile.designation,
-      },
-      activeAssignedCount: assignedCount,
-      maxMentorTeams: MAX_MENTOR_TEAMS,
-      assignedTeams: enrichedTeams.filter((t) => t.mentorStatus === "ACCEPTED"),
-      pendingRequests: enrichedTeams.filter((t) => t.mentorStatus === "PENDING"),
-      allRequests: enrichedTeams,
-    });
+    if ("error" in result) {
+      return NextResponse.json({ error: result.error }, { status: result.status });
+    }
+    return NextResponse.json(result.data);
   } catch (error: any) {
     console.error("Mentor teams GET error:", error);
     return NextResponse.json({ error: "Failed to fetch mentor teams" }, { status: 500 });
@@ -139,7 +151,7 @@ export async function GET() {
 // POST /api/mentor/teams - Accept or Reject a guide request
 export async function POST(request: Request) {
   try {
-    const session = getSessionTokenPayload();
+    const session = getSessionTokenPayload("mentor");
     if (!session || !["TEACHER", "HOD"].includes(session.role)) {
       return NextResponse.json({ error: "Unauthorized. Teacher access required." }, { status: 401 });
     }

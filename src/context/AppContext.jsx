@@ -81,6 +81,18 @@ function mapServerTeamToAppTeam(serverTeam, existingTeam = null) {
     serverTeam.hasLiteratureMeta
       ? serverTeam.basePaper || null
       : serverTeam.basePaper || existingTeam?.basePaper || null;
+  const resolvedDocuments =
+    Array.isArray(serverTeam.documents) && serverTeam.documents.length > 0
+      ? serverTeam.documents
+      : serverTeam.hasLiteratureMeta
+      ? serverTeam.documents || []
+      : existingTeam?.documents || [];
+  const resolvedDiary =
+    Array.isArray(serverTeam.projectDiary) && serverTeam.projectDiary.length > 0
+      ? serverTeam.projectDiary
+      : serverTeam.hasLiteratureMeta
+      ? serverTeam.projectDiary || []
+      : existingTeam?.projectDiary || [];
   const existingCia = existingTeam?.marks?.cia || {};
   const ciaResearch =
     resolvedPapers.length >= 5
@@ -117,6 +129,8 @@ function mapServerTeamToAppTeam(serverTeam, existingTeam = null) {
     invitations: mappedInvites,
     researchPapers: resolvedPapers,
     basePaper: resolvedBasePaper,
+    documents: resolvedDocuments,
+    projectDiary: resolvedDiary,
     marks: {
       cia: {
         teamFormation: existingCia.teamFormation ?? 5,

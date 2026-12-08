@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionTokenPayload } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { invalidateTtlCache } from "@/lib/ttlCache";
 
 // GET evaluation for a specific assignment
 export async function GET(req: Request, { params }: { params: { assignmentId: string } }) {
   try {
-    const user = await getSessionUser();
+    const session = getSessionTokenPayload("reviewer");
+    const user = session ? { id: session.userId, role: session.role, name: session.name } : null;
     if (!user || user.role !== "REVIEWER") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -111,7 +113,8 @@ export async function GET(req: Request, { params }: { params: { assignmentId: st
 // POST – create or update evaluation (draft or submit)
 export async function POST(req: Request, { params }: { params: { assignmentId: string } }) {
   try {
-    const user = await getSessionUser();
+    const session = getSessionTokenPayload("reviewer");
+    const user = session ? { id: session.userId, role: session.role, name: session.name } : null;
     if (!user || user.role !== "REVIEWER") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -171,35 +174,38 @@ export async function POST(req: Request, { params }: { params: { assignmentId: s
 
     // On final submission: notify coordinator(s)
     if (!isDraft) {
-      const project = await prisma.project.findUnique({
-        where: { id: assignment.projectId },
-        include: { team: true },
-      });
+      const [project, coordinators] = await Promise.all([
+        prisma.project.findUnique({
+          where: { id: assignment.projectId },
+          include: { team: true },
+        }),
+        prisma.user.findMany({ where: { role: "COORDINATOR" }, select: { id: true } }),
+      ]);
 
-      const coordinators = await prisma.user.findMany({ where: { role: "COORDINATOR" } });
-      for (const coord of coordinators) {
-        await prisma.notification.create({
-          data: {
-            userId: coord.id,
-            type: "REVIEW_SUBMITTED",
-            title: "Evaluation Submitted",
-            message: `Reviewer ${user.name} has submitted marks for project "${project?.projectTitle}" (Team: ${project?.team?.teamName}).`,
-            link: "/coordinator?tab=marks",
-          },
-        });
-      }
-
-      // Notify reviewer of successful submission
-      await prisma.notification.create({
-        data: {
+      const notifBatch = [
+        ...coordinators.map((coord) => ({
+          userId: coord.id,
+          type: "REVIEW_SUBMITTED",
+          title: "Evaluation Submitted",
+          message: `Reviewer ${user.name} has submitted marks for project "${project?.projectTitle}" (Team: ${project?.team?.teamName}).`,
+          link: "/coordinator?tab=marks",
+        })),
+        {
           userId: user.id,
           type: "REVIEW_SUBMITTED",
           title: "Evaluation Submitted Successfully",
           message: `Your marks evaluation for "${project?.projectTitle}" has been recorded and sent to the coordinator.`,
           link: "/reviewer?tab=history",
         },
-      });
+      ];
+      if (notifBatch.length > 0) {
+        await prisma.notification.createMany({ data: notifBatch });
+      }
     }
+
+    invalidateTtlCache("reviewer:");
+    invalidateTtlCache("coordinator:");
+    invalidateTtlCache("notifications:");
 
     return NextResponse.json({ evaluation, status: newStatus });
   } catch (error: any) {

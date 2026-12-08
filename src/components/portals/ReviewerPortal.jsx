@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useApp } from "../../context/AppContext";
@@ -69,20 +69,18 @@ const SEMESTERS_CONFIG = [
 // ─── Evaluation Rubrics per Review Phase ───────────────────────────────────────
 const REVIEW_RUBRICS = {
   "Review 1": [
-    { key: "problemDef", label: "Problem Definition & Literature Survey", maxMarks: 10, desc: "Clarity of problem formulation, relevance, and literature review thoroughness." },
-    { key: "methodology", label: "System Architecture & Methodology", maxMarks: 15, desc: "Design feasibility, modular breakdown, and proposed algorithm design." },
-    { key: "vivaDefense", label: "Individual Viva & Subject Competence", maxMarks: 15, desc: "Student's individual defense, understanding of core concepts, and Q&A." },
-    { key: "presentation", label: "Presentation & Synopsis Quality", maxMarks: 10, desc: "Slide structure, presentation delivery, and synopsis completeness." },
+    { key: "projectPlanning", label: "Project Planning and Proposal", maxMarks: 30, desc: "Problem identification, project scope, planning, and proposal clarity." },
+    { key: "literatureSurvey", label: "Literature Survey", maxMarks: 20, desc: "Survey of base papers, comparative analysis, and research gaps." },
+    { key: "implementation", label: "Implementation and Progress Monitoring", maxMarks: 50, desc: "System design, module progress, code quality, and execution." },
+    { key: "presentationReport", label: "Presentation & Report", maxMarks: 25, desc: "Review 1 report formatting, slides, and presentation delivery." },
   ],
   "Review 2": [
-    { key: "implementation", label: "Implementation Depth & Code Execution", maxMarks: 15, desc: "Execution quality, coding standards, database/model implementation." },
-    { key: "testingDemo", label: "Working Prototype & Live Demo", maxMarks: 15, desc: "Demonstration of working prototype, test cases, and error handling." },
-    { key: "individualContribution", label: "Individual Contribution & Defense", maxMarks: 10, desc: "Specific modules developed by the student and technical viva defense." },
-    { key: "reportQuality", label: "Draft Report Quality & Documentation", maxMarks: 10, desc: "Compliance with university formatting guidelines and technical depth." },
+    { key: "vivaVoce", label: "Viva voce", maxMarks: 62.5, desc: "Individual technical defense, Q&A competence, and domain mastery." },
+    { key: "finalPresentation", label: "Final Project Presentation", maxMarks: 62.5, desc: "Working prototype demo, implementation paper, final report & PPT." },
   ],
 };
 
-const MAX_REVIEW_MARKS = 50;
+const MAX_REVIEW_MARKS = 125;
 
 const getStudentPhone = (member, idx = 0) => {
   if (member?.user?.studentProfile?.phoneNumber) return member.user.studentProfile.phoneNumber;
@@ -129,36 +127,56 @@ function StatusBadge({ status }) {
   );
 }
 
-/** Student-Portal-style selection card used across Reviewer internship evaluation levels. */
+/** Compact selection card matching the Projects Review Phases layout. */
 function InternshipEvaluationCard({ card, onSelect }) {
   return (
     <div
       onClick={onSelect}
-      className="bg-white border-2 border-transparent hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
+      className="bg-white rounded-3xl p-7 flex flex-col relative overflow-hidden transition-all duration-300 cursor-pointer border border-[#EADBD0] hover:border-[#FF5F38] shadow-sm hover:shadow-xl hover:-translate-y-1.5 group"
     >
-      <div className={`absolute top-7 left-7 px-3.5 py-1.5 font-black text-sm sm:text-base rounded-xl ${card.badgeStyle}`}>
+      {/* Top Left Badge */}
+      <div className={`absolute top-6 left-6 px-3 py-1 font-black text-sm rounded-lg ${card.badgeStyle}`}>
         {card.badgeNum}
       </div>
 
-      <div className="flex justify-center mt-10 mb-8 relative">
-        <div className={`absolute inset-0 ${card.glowBg} blur-xl rounded-full`} />
-        <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
+      {/* Top Right Chip (optional) */}
+      {card.topChip && (
+        <div className="absolute top-6 right-6 flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-[#FAF2EC] text-slate-700 border border-[#EADBD0]">
+          <span>{card.topChip}</span>
+        </div>
+      )}
+
+      {/* Center Graphic with Glow */}
+      <div className="flex justify-center mt-10 mb-6 relative">
+        <div className={`absolute inset-0 ${card.glowBg} blur-2xl rounded-full transform scale-125`} />
+        <span className="text-[76px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110 select-none transition-transform">
           {card.emoji}
         </span>
       </div>
 
-      <div className="flex-1 space-y-2.5">
-        <h3 className="text-xl sm:text-2xl font-black text-[#111827]">{card.title}</h3>
-        <p className="text-sm sm:text-base font-bold text-slate-500">{card.subtitle}</p>
-        <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[72px]">{card.description}</p>
+      {/* Title, Subtitle, Description */}
+      <div className="flex-1 space-y-2 text-left">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
+            {card.title}
+          </h3>
+          {card.maxBadge && (
+            <span className="text-[11px] font-bold text-[#FF5F38] bg-[#FAF2EC] px-2.5 py-0.5 rounded-md border border-[#EADBD0] shrink-0">
+              {card.maxBadge}
+            </span>
+          )}
+        </div>
+        <p className="text-sm font-bold text-slate-600">{card.subtitle}</p>
+        <p className="text-xs text-slate-500 leading-relaxed min-h-[44px]">{card.description}</p>
       </div>
 
+      {/* Bottom Action Indicator */}
       <div
-        className={`mt-7 pt-5 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] ${card.ctaClass || ""}`}
+        className={`mt-6 pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between text-xs font-bold text-slate-600 group-hover:text-[#FF5F38] transition-colors ${card.ctaClass || ""}`}
       >
         <span>{card.cta}</span>
-        <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
-          <ChevronRight className="w-5 h-5" />
+        <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#FF5F38]/10 text-[#FF5F38] group-hover:bg-[#FF5F38] group-hover:text-white transition-all shadow-xs">
+          <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
         </div>
       </div>
     </div>
@@ -208,11 +226,19 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     [user?.name]
   );
 
-  const rawTabParam = searchParams.get("tab") || "dashboard";
-  const tabParam = (rawTabParam === "projects" || rawTabParam === "history") ? "evaluate" : (rawTabParam === "notifications" ? "dashboard" : rawTabParam);
-  const [activeTab, setActiveTab] = useState(initialTab || tabParam);
+  const rawTabParam = searchParams.get("tab");
+  const resolvedTab = rawTabParam
+    ? (rawTabParam === "projects" || rawTabParam === "history" ? "evaluate" : rawTabParam === "notifications" ? "dashboard" : rawTabParam)
+    : "dashboard";
+  const [activeTab, setActiveTab] = useState(initialTab || resolvedTab);
 
-  useEffect(() => { setActiveTab(initialTab || tabParam); }, [initialTab, tabParam]);
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    } else if (rawTabParam) {
+      setActiveTab(resolvedTab);
+    }
+  }, [initialTab, rawTabParam, resolvedTab]);
 
   const handleTabChange = (tab) => {
     const targetTab = (tab === "projects" || tab === "history") ? "evaluate" : (tab === "notifications" ? "dashboard" : tab);
@@ -227,14 +253,37 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
   // ─── API Data ─────────────────────────────────────────────────────────────
   const [dashData, setDashData] = useState(null);
   const [assignments, setAssignments] = useState([]);
+  const [assignmentsLoading, setAssignmentsLoading] = useState(true);
   const [history, setHistory] = useState([]);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(false);
 
   // ─── SEMESTER & REVIEW SELECTION STATE (NEW FORMAT) ───────────────────────
-  const [selectedSemester, setSelectedSemester] = useState(null); // '6th Semester' | '7th Semester' | '8th Semester'
-  const [selectedReview, setSelectedReview] = useState(null); // 'Review 1' | 'Review 2' | null
+  const [selectedSemester, setSelectedSemester] = useState(() => {
+    if (typeof window !== "undefined") {
+      return window.sessionStorage.getItem("reviewer_selected_sem") || null;
+    }
+    return null;
+  });
+  const [selectedReview, setSelectedReview] = useState(() => {
+    if (typeof window !== "undefined") {
+      return window.sessionStorage.getItem("reviewer_selected_review") || null;
+    }
+    return null;
+  });
   const [showReviewSheetModal, setShowReviewSheetModal] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (selectedSemester) window.sessionStorage.setItem("reviewer_selected_sem", selectedSemester);
+    else window.sessionStorage.removeItem("reviewer_selected_sem");
+  }, [selectedSemester]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (selectedReview) window.sessionStorage.setItem("reviewer_selected_review", selectedReview);
+    else window.sessionStorage.removeItem("reviewer_selected_review");
+  }, [selectedReview]);
 
   // ─── INDIVIDUAL STUDENT EVALUATION MODAL STATE ────────────────────────────
   const [evalModalAssignment, setEvalModalAssignment] = useState(null);
@@ -242,8 +291,9 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
   const [teamRemarksState, setTeamRemarksState] = useState("");
   const [savingEval, setSavingEval] = useState(false);
 
-  // ─── PROJECT DIARY MODAL STATE ────────────────────────────────────────────
+  // ─── PROJECT DIARY & DOCUMENTS MODAL STATE ────────────────────────────────
   const [diaryModalTeam, setDiaryModalTeam] = useState(null);
+  const [docsModalTeam, setDocsModalTeam] = useState(null);
 
   // ─── EVALUATE INTERNSHIPS STATE & LIVE CROSS-TAB SYNC ─────────────────────
   const [internshipSem, setInternshipSem] = useState(null); // null | '7th' | '8th'
@@ -256,6 +306,20 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
   const [r2EvalForm, setR2EvalForm] = useState({ finalReport: 0, vivaVoce: 0, remarks: "" });
   const [reportRemarksInput, setReportRemarksInput] = useState("");
   const [previewingInternshipDoc, setPreviewingInternshipDoc] = useState(null);
+  const [internshipDocsModalStudent, setInternshipDocsModalStudent] = useState(null);
+
+  const getStudentInternshipDocs = (semData) => {
+    if (!semData) return [];
+    return [
+      { key: "offerLetter", label: "Offer Letter", phase: "Onboarding", file: semData.offerLetter },
+      { key: "review1InterimReportFile", label: "Review 1 — Interim Report", phase: "Review 1 (CIA)", file: semData.review1InterimReportFile },
+      { key: "review1PptFile", label: "Review 1 — PPT", phase: "Review 1 (CIA)", file: semData.review1PptFile },
+      { key: "review2EvalSheetFile", label: "Review 2 — Company Evaluation Sheet", phase: "Review 2 (ESE)", file: semData.review2EvalSheetFile },
+      { key: "review2ReportFile", label: "Review 2 — Report", phase: "Review 2 (ESE)", file: semData.review2ReportFile },
+      { key: "review2PptFile", label: "Review 2 — PPT", phase: "Review 2 (ESE)", file: semData.review2PptFile },
+      { key: "finalReportFile", label: "Final Internship Project Report", phase: "Final Phase", file: semData.finalReportFile },
+    ];
+  };
 
   const openInternshipDocument = (title, file, studentEntry, semData) => {
     if (!file) return;
@@ -519,17 +583,15 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
   const fetchAssignments = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const res = await fetch("/api/reviewer/assignments");
+      const res = await fetch("/api/reviewer/assignments", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        if (data.assignments && data.assignments.length > 0) {
-          setAssignments(data.assignments);
-          return;
-        }
+        setAssignments(Array.isArray(data.assignments) ? data.assignments : []);
       }
     } catch (err) {
       console.error("Error fetching assignments:", err);
     } finally {
+      setAssignmentsLoading(false);
       if (!silent) setLoading(false);
     }
   }, []);
@@ -573,16 +635,26 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     }
   }, []);
 
+  const lastFocusSyncRef = useRef(0);
+
   useEffect(() => {
-    if (activeTab === "dashboard") fetchDashboard();
-    else if (activeTab === "evaluate" || activeTab === "internships") fetchAssignments();
+    lastFocusSyncRef.current = Date.now();
+    if (activeTab === "dashboard") {
+      fetchDashboard();
+      fetchAssignments(true);
+    } else if (activeTab === "evaluate" || activeTab === "internships") fetchAssignments(assignments.length > 0);
     else if (activeTab === "history") fetchHistory();
     else if (activeTab === "profile") fetchProfile();
 
     const syncOnFocus = () => {
       if (document.visibilityState !== "visible") return;
-      if (activeTab === "dashboard") fetchDashboard(true);
-      else if (activeTab === "evaluate" || activeTab === "internships") fetchAssignments(true);
+      const now = Date.now();
+      if (now - lastFocusSyncRef.current < 25000) return;
+      lastFocusSyncRef.current = now;
+      if (activeTab === "dashboard") {
+        fetchDashboard(true);
+        fetchAssignments(true);
+      } else if (activeTab === "evaluate" || activeTab === "internships") fetchAssignments(true);
       else if (activeTab === "history") fetchHistory(true);
       else if (activeTab === "profile") fetchProfile();
     };
@@ -601,6 +673,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
         setShowReviewSheetModal(false);
         setEvalModalAssignment(null);
         setDiaryModalTeam(null);
+        setDocsModalTeam(null);
         setEvaluatingInternship(null);
         closeInternshipDocument();
       }
@@ -628,19 +701,18 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     return currentSemesterAssignments.filter((a, idx) => {
       const title = a.project?.projectTitle?.toLowerCase() || "";
       const team = a.project?.team?.teamName?.toLowerCase() || "";
-      const domain = a.project?.domain?.toLowerCase() || "";
       const teamId = getTeamId(a, idx).toLowerCase();
       const members = (a.project?.team?.members || []).map(m => m.user?.name?.toLowerCase() || "").join(" ");
       const q = searchQuery.toLowerCase();
 
-      const matchSearch = !q || title.includes(q) || team.includes(q) || domain.includes(q) || teamId.includes(q) || members.includes(q);
+      const matchSearch = !q || title.includes(q) || team.includes(q) || teamId.includes(q) || members.includes(q);
       const isEval = isAssignmentEvaluated(a, selectedReview);
       const matchStatus =
         statusFilter === "ALL"
           ? true
           : statusFilter === "EVALUATED"
-          ? isEval
-          : !isEval;
+            ? isEval
+            : !isEval;
 
       return matchSearch && matchStatus;
     });
@@ -687,34 +759,52 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
         return 0;
       });
       if (studentScores.length > 0) {
-        const avg = Math.round(studentScores.reduce((a, b) => a + b, 0) / studentScores.length);
+        const avg = Math.round((studentScores.reduce((a, b) => a + b, 0) / studentScores.length) * 10) / 10;
         return `${avg} / ${MAX_REVIEW_MARKS}`;
       }
     }
     if (phaseData.totalMarks !== undefined) {
-      return `${Math.round(phaseData.totalMarks)} / ${MAX_REVIEW_MARKS}`;
+      return `${Math.round(phaseData.totalMarks * 10) / 10} / ${MAX_REVIEW_MARKS}`;
     }
     return null;
   }
 
   // ─── OPEN EVALUATION MODAL FOR A TEAM ──────────────────────────────────────
+  const activeRubric = REVIEW_RUBRICS[selectedReview || "Review 1"] || REVIEW_RUBRICS["Review 1"];
+
   const handleOpenEvaluateModal = (assignment) => {
     setEvalModalAssignment(assignment);
     const members = assignment.project?.team?.members || [];
     const phaseData = getReviewPhaseData(assignment, selectedReview);
+    const rubric = REVIEW_RUBRICS[selectedReview || "Review 1"] || REVIEW_RUBRICS["Review 1"];
 
     const initialStudentMarks = {};
     members.forEach((m, idx) => {
       const uId = m.user?.id || m.userId || `student_${idx}`;
       const savedStudent = phaseData?.individualStudentMarks?.[uId];
 
-      let existingMark = "";
-      if (savedStudent) {
-        if (typeof savedStudent.marks === "number") {
-          existingMark = savedStudent.marks;
-        } else if (typeof savedStudent.total === "number") {
-          existingMark = savedStudent.total;
+      const savedCriteria = savedStudent?.criteria || {};
+      const criteriaState = {};
+      let criteriaSum = 0;
+      let hasCriteriaValues = false;
+      rubric.forEach((crit) => {
+        const raw = savedCriteria[crit.key];
+        if (raw !== undefined && raw !== null && raw !== "") {
+          criteriaState[crit.key] = Number(raw);
+          criteriaSum += Number(raw) || 0;
+          hasCriteriaValues = true;
+        } else {
+          criteriaState[crit.key] = "";
         }
+      });
+
+      let existingTotal = 0;
+      if (hasCriteriaValues) {
+        existingTotal = criteriaSum;
+      } else if (typeof savedStudent?.marks === "number") {
+        existingTotal = savedStudent.marks;
+      } else if (typeof savedStudent?.total === "number") {
+        existingTotal = savedStudent.total;
       }
 
       initialStudentMarks[uId] = {
@@ -722,38 +812,51 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
         usn: m.user?.studentProfile?.rollNumber || `USN-${idx + 1}`,
         role: m.role || "Team Member",
         phone: getStudentPhone(m, idx),
-        marks: existingMark,
+        criteria: criteriaState,
+        marks: existingTotal,
       };
     });
 
     setStudentMarksState(initialStudentMarks);
   };
 
-  const handleStudentMarkChange = (studentId, val) => {
-    if (val === "") {
-      setStudentMarksState(prev => ({
+  const handleCriterionMarkChange = (studentId, critKey, maxMarks, val) => {
+    const rubric = REVIEW_RUBRICS[selectedReview || "Review 1"] || REVIEW_RUBRICS["Review 1"];
+    setStudentMarksState((prev) => {
+      const current = prev[studentId] || { criteria: {}, marks: 0 };
+      const prevCriteria = current.criteria || {};
+      let nextVal = "";
+      if (val !== "") {
+        const parsed = parseFloat(val);
+        nextVal = Math.min(maxMarks, Math.max(0, isNaN(parsed) ? 0 : parsed));
+      }
+      const nextCriteria = { ...prevCriteria, [critKey]: nextVal };
+      const total = rubric.reduce((acc, c) => {
+        const v = nextCriteria[c.key];
+        return acc + (v === "" || v === undefined ? 0 : Number(v) || 0);
+      }, 0);
+      return {
         ...prev,
         [studentId]: {
-          ...prev[studentId],
-          marks: "",
+          ...current,
+          criteria: nextCriteria,
+          marks: Math.round(total * 10) / 10,
         },
-      }));
-      return;
-    }
-    const parsed = parseFloat(val);
-    const clamped = Math.min(MAX_REVIEW_MARKS, Math.max(0, isNaN(parsed) ? 0 : parsed));
-    setStudentMarksState(prev => ({
-      ...prev,
-      [studentId]: {
-        ...prev[studentId],
-        marks: clamped,
-      },
-    }));
+      };
+    });
   };
 
   const calculateStudentTotal = (studentId) => {
-    const val = studentMarksState[studentId]?.marks;
-    return val === "" ? 0 : Number(val) || 0;
+    const rubric = REVIEW_RUBRICS[selectedReview || "Review 1"] || REVIEW_RUBRICS["Review 1"];
+    const student = studentMarksState[studentId];
+    if (!student) return 0;
+    const criteria = student.criteria || {};
+    const hasAnyCrit = rubric.some((c) => criteria[c.key] !== "" && criteria[c.key] !== undefined);
+    if (hasAnyCrit) {
+      const sum = rubric.reduce((acc, c) => acc + (Number(criteria[c.key]) || 0), 0);
+      return Math.round(sum * 10) / 10;
+    }
+    return Number(student.marks) || 0;
   };
 
   // ─── SAVE / SUBMIT EVALUATION ─────────────────────────────────────────────
@@ -762,18 +865,24 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     setSavingEval(true);
 
     try {
+      const rubric = REVIEW_RUBRICS[selectedReview || "Review 1"] || REVIEW_RUBRICS["Review 1"];
       const studentTotals = Object.keys(studentMarksState).map(sId => calculateStudentTotal(sId));
-      const teamAvg = studentTotals.length > 0 ? Math.round(studentTotals.reduce((a, b) => a + b, 0) / studentTotals.length) : 0;
+      const teamAvg = studentTotals.length > 0 ? Math.round((studentTotals.reduce((a, b) => a + b, 0) / studentTotals.length) * 10) / 10 : 0;
 
-      const currentStudentMarksPayload = Object.entries(studentMarksState).reduce((acc, [sId, data]) => {
-        const val = Number(data.marks) || 0;
+      const currentStudentMarksPayload = Object.entries(studentMarksState).reduce((acc, [sId, sData]) => {
+        const criteriaOut = {};
+        rubric.forEach((c) => {
+          criteriaOut[c.key] = Number(sData.criteria?.[c.key]) || 0;
+        });
+        const total = calculateStudentTotal(sId);
         acc[sId] = {
-          studentName: data.studentName,
-          usn: data.usn,
-          role: data.role,
-          phone: data.phone,
-          marks: val,
-          total: val,
+          studentName: sData.studentName,
+          usn: sData.usn,
+          role: sData.role,
+          phone: sData.phone,
+          criteria: criteriaOut,
+          marks: total,
+          total,
         };
         return acc;
       }, {});
@@ -782,7 +891,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
       let existingData = {};
       try {
         existingData = JSON.parse(evalModalAssignment.evaluation?.criteriaMarks || "{}");
-      } catch {}
+      } catch { }
 
       const existingReviews = existingData.reviews || {};
       if (existingData.reviewType && !existingReviews[existingData.reviewType]) {
@@ -846,11 +955,32 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     }
   };
 
+  const getDocsForReviewPhase = (project, team, reviewPhase) => {
+    const allDocs = Array.isArray(team?.documents)
+      ? team.documents
+      : Array.isArray(project?.documents)
+      ? project.documents
+      : [];
+    if (!reviewPhase) return allDocs;
+    const isR2 = String(reviewPhase).toLowerCase().includes("2") || reviewPhase === "review2";
+    const targetKey = isR2 ? "review2" : "review1";
+    const targetLabel = isR2 ? "Review 2" : "Review 1";
+    return allDocs.filter((d) => {
+      if (d?.reviewKey) return d.reviewKey === targetKey;
+      const lbl = `${d?.reviewPhase || ""} ${d?.reviewId || ""} ${d?.title || ""}`;
+      if (lbl.toLowerCase().includes("review 1")) return !isR2;
+      if (lbl.toLowerCase().includes("review 2")) return isR2;
+      return true;
+    });
+  };
+
   // ─── CSV EXPORT HELPER ────────────────────────────────────────────────────
   const downloadReviewSheetCSV = () => {
     if (!selectedSemester) return;
 
-    let csvContent = `Sl No,Team ID,Name of Members,Registration Number,Title of the Project,Domain,Mobile Number,Role,Marks (/50),Status\n`;
+    const rubric = REVIEW_RUBRICS[selectedReview || "Review 1"] || REVIEW_RUBRICS["Review 1"];
+    const critHeaders = rubric.map((c) => `"${c.label} (/${c.maxMarks})"`).join(",");
+    let csvContent = `Sl No,Team ID,Name,Roll Number,${critHeaders},Total (/${MAX_REVIEW_MARKS})\n`;
 
     let slNo = 1;
     currentSemesterAssignments.forEach((assignment, aIdx) => {
@@ -866,8 +996,11 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
         const sInfo = phaseData?.individualStudentMarks?.[sId];
         const sName = m.user?.name || "Student";
         const usn = m.user?.studentProfile?.rollNumber || "—";
-        const phone = getStudentPhone(m, mIdx);
-        const role = m.role || "Member";
+
+        const critVals = rubric.map((c) => {
+          const v = sInfo?.criteria?.[c.key];
+          return isEval && v !== undefined && v !== "" ? v : "—";
+        }).join(",");
 
         let sMarks = "—";
         if (isEval && sInfo?.marks !== undefined) {
@@ -876,9 +1009,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
           sMarks = sInfo.total;
         }
 
-        const statusStr = isEval ? "EVALUATED" : "PENDING";
-
-        csvContent += `${slNo++},"${teamId}","${sName}","${usn}","${project?.projectTitle || "Project"}","${project?.domain || "General"}","${phone}","${role}",${sMarks},"${statusStr}"\n`;
+        csvContent += `${slNo++},"${teamId}","${sName}","${usn}",${critVals},${sMarks}\n`;
       });
     });
 
@@ -896,7 +1027,17 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
   // ═══════════════════════════════════════════════════════════════════════════
   // 1. DASHBOARD OVERVIEW (SIMPLE & CLEAN)
   // ═══════════════════════════════════════════════════════════════════════════
-  const renderDashboard = () => (
+  const renderDashboard = () => {
+    const totalAssigned = assignments.length;
+    const completedList = assignments.filter((a) => a.status === "SUBMITTED" || (a.evaluation && !a.evaluation.isDraft));
+    const completedCount = completedList.length;
+    const pendingCount = Math.max(0, totalAssigned - completedCount);
+    const scoredList = completedList.filter((a) => typeof a.evaluation?.totalMarks === "number");
+    const avgScoreValue = scoredList.length > 0
+      ? (scoredList.reduce((acc, a) => acc + Number(a.evaluation.totalMarks || 0), 0) / scoredList.length).toFixed(1)
+      : "—";
+
+    return (
     <div className="space-y-8 animate-fadeIn">
       {/* DASHBOARD HERO BANNER (Matches Student & Mentor Portals) */}
       <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 sm:p-10 lg:p-12 shadow-md">
@@ -931,26 +1072,26 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
         <StatCard
           icon={ClipboardList}
           label="Total Assigned Projects"
-          value={assignments.length || 11}
+          value={totalAssigned}
           subtext="Across 6th, 7th & 8th Sem"
         />
         <StatCard
           icon={CheckCircle2}
           label="Evaluations Completed"
-          value={assignments.filter(a => a.status === "SUBMITTED").length}
+          value={completedCount}
           subtext="Final marks submitted"
         />
         <StatCard
           icon={Clock}
           label="Pending Phase Reviews"
-          value={assignments.filter(a => a.status !== "SUBMITTED").length}
+          value={pendingCount}
           subtext="Ready for Review 1 & 2"
         />
         <StatCard
           icon={Award}
           label="Average Score"
-          value="43.5"
-          subtext="Out of 50 per student"
+          value={avgScoreValue}
+          subtext={scoredList.length > 0 ? `Out of ${MAX_REVIEW_MARKS} per review` : "No submitted marks yet"}
         />
       </div>
 
@@ -963,7 +1104,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
           </div>
           <span className="text-xs font-bold text-slate-600 bg-white px-3.5 py-1.5 rounded-full border border-[#EADBD0] shadow-2xs flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5 text-[#FF5F38]" />
-            <span>{assignments.length || 11} Assigned Teams</span>
+            <span>{totalAssigned} Assigned {totalAssigned === 1 ? "Team" : "Teams"}</span>
           </span>
         </div>
 
@@ -971,7 +1112,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {SEMESTERS_CONFIG.map((sem) => {
             const semTeams = assignments.filter((a) => (a.project?.semester || 8) === sem.semNum);
-            const totalStudents = semTeams.reduce((acc, a) => acc + (a.project?.team?.members?.length || 2), 0);
+            const totalStudents = semTeams.reduce((acc, a) => acc + (a.project?.team?.members?.length || 0), 0);
 
             return (
               <div
@@ -1031,6 +1172,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
       </div>
     </div>
   );
+  };
 
   // ═══════════════════════════════════════════════════════════════════════════
   // 2. EVALUATE PROJECTS (3 BOXES FORMAT & TABLE REVIEWS)
@@ -1053,7 +1195,11 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
             <div className="flex items-center gap-2 self-start sm:self-auto">
               <span className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white border border-[#EADBD0] text-slate-700 shadow-xs flex items-center gap-2">
                 <Users className="w-3.5 h-3.5 text-[#FF5F38]" />
-                <span>Total {assignments.length} Assigned Teams</span>
+                <span>
+                  {assignmentsLoading && assignments.length === 0
+                    ? "Loading Teams..."
+                    : `Total ${assignments.length} Assigned Teams`}
+                </span>
               </span>
             </div>
           </div>
@@ -1195,10 +1341,10 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                   </span>
                 </div>
                 <p className="text-sm font-bold text-slate-600">
-                  Synopsis &amp; Problem Formulation
+                  CIA • Continuous Internal Assessment
                 </p>
                 <p className="text-xs text-slate-500 leading-relaxed min-h-[44px]">
-                  Initial phase evaluation covering problem formulation, literature survey, design methodology, and individual viva defense.
+                  4 Components: Project Planning &amp; Proposal (30 M), Literature Survey (20 M), Implementation &amp; Progress (50 M), Presentation &amp; Report (25 M).
                 </p>
               </div>
 
@@ -1250,10 +1396,10 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                   </span>
                 </div>
                 <p className="text-sm font-bold text-slate-600">
-                  Progress &amp; Implementation Defense
+                  ESE • End Semester Examination
                 </p>
                 <p className="text-xs text-slate-500 leading-relaxed min-h-[44px]">
-                  Mid-term implementation assessment covering working prototype demo, code execution, draft report, and technical viva defense.
+                  2 Components: Viva voce (62.5 M) and Final Project Presentation (62.5 M) — 125 Marks total (250 Marks combined with Review 1).
                 </p>
               </div>
 
@@ -1273,62 +1419,57 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     // ─── VIEW 3: REVIEW PHASE SELECTED -> TABLE FORMAT VIEW ─────────────────
     return (
       <div className="space-y-6 animate-fadeIn">
-        {/* Top Breadcrumb & Header: Back buttons UP, 6th Sem details DOWN */}
-        <div className="space-y-3 pb-3 border-b border-[#EADBD0]">
-          {/* Top Back Navigation Row */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setSelectedReview(null)}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#FAF2EC] text-slate-700 hover:text-[#FF5F38] border border-[#EADBD0] transition shadow-2xs cursor-pointer font-bold text-xs group"
-            >
-              <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:-translate-x-0.5 transition-transform" />
-              <span>Back to Review Phases</span>
-            </button>
-            <button
-              onClick={() => { setSelectedSemester(null); setSelectedReview(null); }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF2EC] hover:bg-slate-100 text-slate-600 hover:text-[#111827] border border-[#EADBD0] transition font-bold text-xs cursor-pointer"
-            >
-              <span>Back to Semesters</span>
-            </button>
-          </div>
+        {/* Top Navigation & Header Row */}
+        <div className="space-y-4 pb-5 border-b border-[#EADBD0]">
+          {/* Row 1: Back Navigation */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setSelectedReview(null)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-[#FAF2EC] text-slate-700 hover:text-[#FF5F38] border border-[#EADBD0] transition shadow-2xs cursor-pointer font-bold text-xs group"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 text-[#FF5F38] group-hover:-translate-x-0.5 transition-transform" />
+                <span>Back to Review Phases</span>
+              </button>
+              <button
+                onClick={() => { setSelectedSemester(null); setSelectedReview(null); }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/70 hover:bg-white text-slate-600 hover:text-[#111827] border border-[#EADBD0] transition font-bold text-xs cursor-pointer"
+              >
+                <span>Back to Semesters</span>
+              </button>
+            </div>
 
-          {/* Title & Action Buttons Row */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-1">
-            <div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => { setSelectedSemester(null); setSelectedReview(null); }}
-                  className="text-xs text-slate-400 hover:text-[#FF5F38] transition font-bold cursor-pointer"
-                >
-                  {selectedSemester}
-                </button>
-                <span className="text-xs text-slate-300">/</span>
-                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[#FF5F38] text-white">
-                  {selectedReview}
-                </span>
-              </div>
-              <h2 className="text-2xl font-black text-[#111827] mt-0.5">
-                {selectedSemester} — {selectedReview} Assigned Projects
-              </h2>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-500">{selectedSemester}</span>
+              <span className="text-xs text-slate-300">/</span>
+              <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full bg-[#FF5F38] text-white">
+                {selectedReview}
+              </span>
             </div>
           </div>
 
-          {/* Export Action Buttons */}
-          <div className="flex items-center gap-2.5">
-            <button
-              onClick={() => setShowReviewSheetModal(true)}
-              className="px-4 py-2.5 bg-white hover:bg-[#FAF2EC] text-[#111827] border border-[#EADBD0] rounded-xl font-bold text-xs flex items-center gap-2 transition shadow-xs cursor-pointer"
-            >
-              <FileText className="w-3.5 h-3.5 text-[#FF5F38]" />
-              <span>Consolidated Marksheet</span>
-            </button>
-            <button
-              onClick={downloadReviewSheetCSV}
-              className="px-4 py-2.5 bg-[#0B2E26] hover:bg-[#07211C] text-white rounded-xl font-bold text-xs flex items-center gap-2 transition shadow-sm cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Download Review Sheet (CSV)</span>
-            </button>
+          {/* Row 2: Page Heading + Export Actions Side-by-Side */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <h2 className="text-xl sm:text-2xl font-black text-[#111827] tracking-tight">
+              {selectedSemester} — {selectedReview} Assigned Projects
+            </h2>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                onClick={() => setShowReviewSheetModal(true)}
+                className="px-3.5 py-2 bg-white hover:bg-[#FAF2EC] text-[#111827] border border-[#EADBD0] rounded-xl font-bold text-xs flex items-center gap-2 transition shadow-2xs cursor-pointer whitespace-nowrap"
+              >
+                <FileText className="w-3.5 h-3.5 text-[#FF5F38]" />
+                <span>Consolidated Marksheet</span>
+              </button>
+              <button
+                onClick={downloadReviewSheetCSV}
+                className="px-3.5 py-2 bg-[#0B2E26] hover:bg-[#07211C] text-white rounded-xl font-bold text-xs flex items-center gap-2 transition shadow-xs cursor-pointer whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Download Review Sheet (CSV)</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1338,7 +1479,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search by Team ID, project title, member name or domain..."
+              placeholder="Search by Team ID, project title, or member name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#FF5F38] focus:bg-white transition"
@@ -1379,14 +1520,13 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 <thead>
                   <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-black uppercase tracking-wider text-slate-600">
                     <th className="py-3.5 px-3 w-[9%] whitespace-nowrap">Team ID</th>
-                    <th className="py-3.5 px-3 w-[16%]">Name of Members</th>
+                    <th className="py-3.5 px-3 w-[18%]">Name of Members</th>
                     <th className="py-3.5 px-3 w-[13%] whitespace-nowrap">Registration No</th>
                     <th className="py-3.5 px-3 w-[23%]">Title of the Project</th>
-                    <th className="py-3.5 px-3 w-[11%]">Domain</th>
                     <th className="py-3.5 px-3 w-[12%] whitespace-nowrap">Mobile Number</th>
-                    <th className="py-3.5 px-3 w-[10%] text-center whitespace-nowrap">Project Diary</th>
-                    <th className="py-3.5 px-2 w-[8%] text-center whitespace-nowrap">Status</th>
-                    <th className="py-3.5 px-3 w-[8%] text-center whitespace-nowrap">Action</th>
+                    <th className="py-3.5 px-2 w-[11%] text-center whitespace-nowrap">Diary &amp; Docs</th>
+                    <th className="py-3.5 px-2 w-[7%] text-center whitespace-nowrap">Status</th>
+                    <th className="py-3.5 px-3 w-[7%] text-center whitespace-nowrap">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
@@ -1450,14 +1590,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                           </div>
                         </td>
 
-                        {/* 5. Domain */}
-                        <td className="py-3.5 px-3 align-middle">
-                          <span className="text-xs font-semibold text-slate-800 leading-snug">
-                            {project?.domain || "General"}
-                          </span>
-                        </td>
-
-                        {/* 6. Mobile Number */}
+                        {/* 5. Mobile Number */}
                         <td className="py-3.5 px-3 align-middle whitespace-nowrap">
                           <div className="space-y-1">
                             {members.map((m, mIdx) => {
@@ -1472,18 +1605,46 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                           </div>
                         </td>
 
-                        {/* Dedicated Project Diary Column */}
-                        <td className="py-3.5 px-3 align-middle text-center whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => setDiaryModalTeam({ project, team, teamId, assignment: a })}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] text-slate-700 hover:text-white border border-[#EADBD0] transition shadow-2xs group cursor-pointer"
-                            title="Open Official Team Project Diary"
-                          >
-                            <BookOpen className="w-3.5 h-3.5 text-[#FF5F38] group-hover:text-white transition-colors" />
-                            <span>View Diary</span>
-                            <span className="text-[10px] bg-white/80 group-hover:bg-white/20 text-slate-600 group-hover:text-white font-mono px-1 py-0.2 rounded font-extrabold">2</span>
-                          </button>
+                        {/* 6. Project Diary & Review Documents */}
+                        <td className="py-3.5 px-2 align-middle text-center whitespace-nowrap">
+                          {(() => {
+                            const diaryCount = Array.isArray(team?.projectDiary) ? team.projectDiary.length : 0;
+                            const phaseDocs = getDocsForReviewPhase(project, team, selectedReview);
+                            return (
+                              <div className="inline-flex items-center justify-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setDiaryModalTeam({ project, team, teamId, assignment: a })}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] text-slate-700 hover:text-white border border-[#EADBD0] transition shadow-2xs group cursor-pointer"
+                                  title="Open Official Team Project Diary"
+                                >
+                                  <BookOpen className="w-3 h-3 text-[#FF5F38] group-hover:text-white transition-colors" />
+                                  <span>Diary</span>
+                                  {diaryCount > 0 && (
+                                    <span className="text-[9px] bg-white/80 group-hover:bg-white/20 text-slate-600 group-hover:text-white font-mono px-1 rounded font-extrabold">
+                                      {diaryCount}
+                                    </span>
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDocsModalTeam({ project, team, teamId, assignment: a, reviewPhase: selectedReview })
+                                  }
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-[#0B2E26]/5 hover:bg-[#0B2E26] text-[#0B2E26] hover:text-white border border-[#0B2E26]/20 transition shadow-2xs group cursor-pointer"
+                                  title={`View ${selectedReview || "Review"} Uploaded Documents`}
+                                >
+                                  <FileText className="w-3 h-3 text-[#0B2E26] group-hover:text-white transition-colors" />
+                                  <span>Docs</span>
+                                  {phaseDocs.length > 0 && (
+                                    <span className="text-[9px] bg-white/90 group-hover:bg-white/20 text-[#0B2E26] group-hover:text-white font-mono px-1 rounded font-extrabold">
+                                      {phaseDocs.length}
+                                    </span>
+                                  )}
+                                </button>
+                              </div>
+                            );
+                          })()}
                         </td>
 
                         {/* 7. Status */}
@@ -1512,11 +1673,10 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                         <td className="py-3.5 px-3 align-middle text-center whitespace-nowrap">
                           <button
                             onClick={() => handleOpenEvaluateModal(a)}
-                            className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl font-bold text-xs transition-all shadow-xs cursor-pointer whitespace-nowrap ${
-                              isEval
+                            className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl font-bold text-xs transition-all shadow-xs cursor-pointer whitespace-nowrap ${isEval
                                 ? "bg-white hover:bg-slate-50 text-slate-700 border border-slate-300"
                                 : "bg-[#FF5F38] hover:bg-[#E54D26] text-white shadow-sm shadow-[#FF5F38]/20"
-                            }`}
+                              }`}
                           >
                             <Star className={`w-3 h-3 ${isEval ? "text-amber-500 fill-amber-500" : "text-white"}`} />
                             <span className="whitespace-nowrap">{isEval ? "Edit Marks" : "Evaluate"}</span>
@@ -1539,7 +1699,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
             }}
             className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           >
-            <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-[#EADBD0] overflow-hidden animate-scaleIn my-auto">
+            <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-[#EADBD0] overflow-hidden animate-scaleIn my-auto">
               {/* Modal Top Header */}
               <div className="p-5 sm:p-6 bg-[#FAF2EC] border-b border-[#EADBD0] flex items-start justify-between gap-4">
                 <div>
@@ -1562,7 +1722,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                     {evalModalAssignment.project?.projectTitle}
                   </h3>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    Team ID: <strong className="font-mono">{getTeamId(evalModalAssignment, 0)}</strong> • Domain: {evalModalAssignment.project?.domain}
+                    Team ID: <strong className="font-mono">{getTeamId(evalModalAssignment, 0)}</strong>
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1577,79 +1737,75 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 </div>
               </div>
 
-              {/* Modal Body: Only Student Marks Input */}
-              <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
-                <div className="bg-amber-50 border border-amber-200/80 rounded-2xl p-4 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <Info className="w-5 h-5 text-amber-600 shrink-0" />
-                    <div className="text-xs text-amber-900 leading-relaxed font-medium">
-                      Enter marks directly for each student in this team. Maximum score is <strong>{MAX_REVIEW_MARKS} marks per student</strong>.
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Max Score</span>
-                    <span className="text-base font-black font-mono text-[#FF5F38]">{MAX_REVIEW_MARKS} Marks</span>
-                  </div>
-                </div>
-
-                {/* List of Students with Direct Mark Input */}
-                <div className="space-y-3">
-                  {Object.entries(studentMarksState).map(([sId, studentData], sIdx) => {
-                    const markVal = studentData.marks;
-
-                    return (
-                      <div
-                        key={sId}
-                        className="bg-white border-2 border-slate-200 hover:border-[#FF5F38]/60 rounded-2xl p-4 sm:p-5 shadow-xs transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                      >
-                        {/* Student Details */}
-                        <div className="flex items-center gap-3.5">
-                          <div className="w-11 h-11 rounded-2xl bg-[#0A1628] text-white flex items-center justify-center font-black text-sm shrink-0 shadow-xs">
-                            {studentData.studentName.charAt(0)}
+              {/* Modal Body: Clean Minimal Marks Table */}
+              <div className="p-5 sm:p-6 overflow-y-auto flex-1">
+                <div className="border border-[#EADBD0] rounded-2xl overflow-x-auto bg-white">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-slate-700">
+                        <th className="py-3 px-4 font-bold text-xs min-w-[170px]">Student</th>
+                        {activeRubric.map((crit) => (
+                          <th key={crit.key} className="py-3 px-3 text-center font-bold text-xs min-w-[125px]">
+                            <div className="text-[#111827] leading-snug">{crit.label}</div>
+                            <div className="text-[11px] font-mono font-semibold text-slate-500 mt-0.5">
+                              (Max {crit.maxMarks})
+                            </div>
+                          </th>
+                        ))}
+                        <th className="py-3 px-4 text-center font-bold text-xs min-w-[100px] border-l border-[#EADBD0] bg-[#FFF4EE] whitespace-nowrap">
+                          <div className="text-[#111827]">Total</div>
+                          <div className="text-[11px] font-mono font-semibold text-[#FF5F38] mt-0.5">
+                            (/ {MAX_REVIEW_MARKS})
                           </div>
-                          <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <h4 className="text-base font-black text-[#111827]">
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EADBD0]/70">
+                      {Object.entries(studentMarksState).map(([sId, studentData]) => {
+                        const totalScore = calculateStudentTotal(sId);
+
+                        return (
+                          <tr key={sId} className="hover:bg-[#FAF2EC]/25 transition-colors">
+                            <td className="py-3.5 px-4 align-middle">
+                              <div className="font-bold text-sm text-[#111827]">
                                 {studentData.studentName}
-                              </h4>
-                              <span className="text-[10px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold">
+                              </div>
+                              <div className="text-[11px] font-mono text-slate-500 mt-0.5">
                                 {studentData.usn}
-                              </span>
-                              <span className="text-[10px] bg-orange-50 text-[#FF5F38] border border-orange-200 px-2 py-0.5 rounded font-semibold">
-                                {studentData.role}
-                              </span>
-                            </div>
-                            <div className="text-xs text-slate-500 flex items-center gap-1.5 mt-1 font-mono">
-                              <Phone className="w-3.5 h-3.5 text-slate-400" />
-                              <span>{studentData.phone}</span>
-                            </div>
-                          </div>
-                        </div>
+                              </div>
+                            </td>
 
-                        {/* Direct Marks Input */}
-                        <div className="flex items-center gap-3 self-end sm:self-auto bg-[#FAF2EC] border border-[#EADBD0] px-4 py-2.5 rounded-2xl">
-                          <label className="text-xs font-black text-slate-700 uppercase tracking-wide">
-                            Marks:
-                          </label>
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="number"
-                              min={0}
-                              max={MAX_REVIEW_MARKS}
-                              step={1}
-                              value={markVal === 0 ? 0 : (markVal || "")}
-                              onChange={(e) => handleStudentMarkChange(sId, e.target.value)}
-                              placeholder="0"
-                              className="w-20 text-center font-mono font-black text-lg bg-white border-2 border-[#EADBD0] focus:border-[#FF5F38] rounded-xl py-1.5 text-[#FF5F38] focus:outline-none transition shadow-inner"
-                            />
-                            <span className="font-mono font-bold text-sm text-slate-500">
-                              / {MAX_REVIEW_MARKS}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
+                            {activeRubric.map((crit) => {
+                              const cVal = studentData.criteria?.[crit.key];
+                              return (
+                                <td key={crit.key} className="py-3.5 px-3 align-middle text-center">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={crit.maxMarks}
+                                    step={0.5}
+                                    value={cVal === 0 ? 0 : (cVal ?? "")}
+                                    onChange={(e) => handleCriterionMarkChange(sId, crit.key, crit.maxMarks, e.target.value)}
+                                    placeholder="0"
+                                    className="w-20 text-center font-mono font-bold text-sm bg-white border border-[#EADBD0] focus:border-[#FF5F38] rounded-xl py-1.5 text-[#111827] focus:outline-none transition"
+                                  />
+                                </td>
+                              );
+                            })}
+
+                            <td className="py-3.5 px-4 align-middle text-center bg-[#FFF8F4]/60 border-l border-[#EADBD0] whitespace-nowrap">
+                              <span className="font-mono font-black text-base text-[#FF5F38]">
+                                {totalScore}
+                              </span>
+                              <span className="font-mono text-xs text-slate-400 ml-1">
+                                / {MAX_REVIEW_MARKS}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
 
@@ -1698,64 +1854,41 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
           >
             <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-[#EADBD0] overflow-hidden animate-scaleIn my-auto">
               {/* Sheet Actions Header */}
-              <div className="p-4 bg-[#FAF2EC] border-b border-[#EADBD0] flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => setShowReviewSheetModal(false)}
-                    className="px-4 py-2 bg-white hover:bg-slate-100 text-[#111827] border border-[#EADBD0] rounded-xl font-bold text-xs flex items-center gap-2 transition shadow-xs cursor-pointer group"
-                  >
-                    <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:-translate-x-0.5 transition-transform" />
-                    <span>Back to Projects</span>
-                  </button>
-                  <div className="hidden sm:flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-[#FF5F38]" />
-                    <span className="font-black text-sm text-[#111827]">
-                      Evaluation Marksheet — {selectedSemester} ({selectedReview})
-                    </span>
-                  </div>
+              <div className="px-5 py-3.5 bg-[#FAF2EC] border-b border-[#EADBD0] flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+                <div className="flex items-center gap-2.5">
+                  <FileText className="w-4 h-4 text-[#FF5F38] shrink-0" />
+                  <span className="font-black text-sm text-[#111827]">
+                    Evaluation Marksheet — {selectedSemester} ({selectedReview})
+                  </span>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => window.print()}
-                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-[#EADBD0] rounded-xl font-bold text-xs flex items-center gap-1.5 transition shadow-xs cursor-pointer"
+                    className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-[#EADBD0] rounded-xl font-bold text-xs flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Print Sheet</span>
+                    <span className="hidden sm:inline">Print</span>
                   </button>
                   <button
                     onClick={downloadReviewSheetCSV}
-                    className="px-3.5 py-2 bg-[#0B2E26] hover:bg-[#07211C] text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer"
+                    className="px-3.5 py-1.5 bg-[#0B2E26] hover:bg-[#07211C] text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition shadow-xs cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 text-emerald-400" />
                     <span>Download CSV</span>
                   </button>
                   <button
                     onClick={() => setShowReviewSheetModal(false)}
-                    className="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                    className="p-2 bg-white hover:bg-slate-100 text-slate-600 border border-[#EADBD0] rounded-xl transition cursor-pointer"
                     title="Close (Esc)"
                   >
                     <X className="w-4 h-4" />
-                    <span>Close</span>
                   </button>
                 </div>
               </div>
 
               {/* Printable Marksheet Container */}
               <div className="p-6 sm:p-8 overflow-y-auto space-y-6 flex-1 bg-white text-slate-900 print:p-0">
-                {/* Visual Return Banner inside printable container (hidden when printing) */}
-                <div className="print:hidden bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-                  <button
-                    onClick={() => setShowReviewSheetModal(false)}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>&larr; Back to Projects List</span>
-                  </button>
-                  <span className="text-xs text-slate-600 font-medium">
-                    Consolidated Marksheet View &bull; Press <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] font-mono shadow-2xs">ESC</kbd> or click <strong>Back</strong> anytime to return.
-                  </span>
-                </div>
 
                 {/* Institutional Heading */}
                 <div className="text-center pb-4 border-b-2 border-slate-800">
@@ -1777,67 +1910,58 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-slate-100 border-b border-slate-300 font-black text-slate-700">
-                        <th className="py-2.5 px-3 border-r border-slate-300 w-12 text-center">Sl</th>
-                        <th className="py-2.5 px-3 border-r border-slate-300 w-24">Team ID</th>
-                        <th className="py-2.5 px-3 border-r border-slate-300">Name of Members</th>
-                        <th className="py-2.5 px-3 border-r border-slate-300 w-28">Registration Number</th>
-                        <th className="py-2.5 px-3 border-r border-slate-300">Title of the Project</th>
-                        <th className="py-2.5 px-3 border-r border-slate-300 w-28">Mobile No</th>
-                        <th className="py-2.5 px-3 border-r border-slate-300 text-center w-24">Project Diary</th>
-                        <th className="py-2.5 px-3 border-r border-slate-300 text-center w-24">Marks (/50)</th>
-                        <th className="py-2.5 px-3 text-center w-24">Status</th>
+                        <th className="py-2.5 px-3 border-r border-slate-300 w-28 whitespace-nowrap">Team ID</th>
+                        <th className="py-2.5 px-3 border-r border-slate-300 min-w-[140px]">Name</th>
+                        <th className="py-2.5 px-3 border-r border-slate-300 w-32 whitespace-nowrap">Roll Number</th>
+                        {activeRubric.map((crit) => (
+                          <th key={crit.key} className="py-2.5 px-3 border-r border-slate-300 text-center min-w-[110px]">
+                            <div className="leading-snug">{crit.label}</div>
+                            <div className="text-[10px] font-mono text-slate-500 mt-0.5">(/{crit.maxMarks})</div>
+                          </th>
+                        ))}
+                        <th className="py-2.5 px-3 text-center w-24 bg-[#FFF4EE] whitespace-nowrap">
+                          <div>Total</div>
+                          <div className="text-[10px] font-mono text-[#FF5F38] mt-0.5">(/{MAX_REVIEW_MARKS})</div>
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
-                      {(() => {
-                        let sl = 1;
-                        return currentSemesterAssignments.flatMap((assignment, aIdx) => {
-                          const project = assignment.project;
-                          const teamId = getTeamId(assignment, aIdx);
-                          const members = project?.team?.members || [];
-                          const isEval = isAssignmentEvaluated(assignment, selectedReview);
-                          const phaseData = getReviewPhaseData(assignment, selectedReview);
+                      {currentSemesterAssignments.flatMap((assignment, aIdx) => {
+                        const project = assignment.project;
+                        const teamId = getTeamId(assignment, aIdx);
+                        const members = project?.team?.members || [];
+                        const isEval = isAssignmentEvaluated(assignment, selectedReview);
+                        const phaseData = getReviewPhaseData(assignment, selectedReview);
 
-                          return members.map((m, mIdx) => {
-                            const sId = m.user?.id || m.userId || `student_${mIdx}`;
-                            const sData = phaseData?.individualStudentMarks?.[sId];
-                            const phone = getStudentPhone(m, mIdx);
-                            let total = "—";
-                            if (isEval && sData?.marks !== undefined) {
-                              total = sData.marks;
-                            } else if (isEval && sData?.total !== undefined) {
-                              total = sData.total;
-                            }
+                        return members.map((m, mIdx) => {
+                          const sId = m.user?.id || m.userId || `student_${mIdx}`;
+                          const sData = phaseData?.individualStudentMarks?.[sId];
+                          let total = "—";
+                          if (isEval && sData?.marks !== undefined) {
+                            total = sData.marks;
+                          } else if (isEval && sData?.total !== undefined) {
+                            total = sData.total;
+                          }
 
-                            return (
-                              <tr key={`${assignment.id}-${mIdx}`} className="hover:bg-slate-50">
-                                <td className="py-2 px-3 border-r border-slate-200 text-center font-mono">{sl++}</td>
-                                <td className="py-2 px-3 border-r border-slate-200 font-mono font-bold text-slate-800">{teamId}</td>
-                                <td className="py-2 px-3 border-r border-slate-200 font-bold text-slate-900">{m.user?.name || "Student"}</td>
-                                <td className="py-2 px-3 border-r border-slate-200 font-mono text-slate-700">{m.user?.studentProfile?.rollNumber || "REG"}</td>
-                                <td className="py-2 px-3 border-r border-slate-200 font-semibold">{project?.projectTitle}</td>
-                                <td className="py-2 px-3 border-r border-slate-200 font-mono text-slate-600">{phone}</td>
-                                <td className="py-2 px-3 border-r border-slate-200 text-center">
-                                  <button
-                                    type="button"
-                                    onClick={() => setDiaryModalTeam({ project, team: project?.team, teamId, assignment })}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-[#FF5F38] text-slate-700 hover:text-white text-[10px] font-bold transition cursor-pointer"
-                                  >
-                                    <BookOpen className="w-2.5 h-2.5" />
-                                    <span>Diary</span>
-                                  </button>
-                                </td>
-                                <td className="py-2 px-3 border-r border-slate-200 text-center font-mono font-black text-[#FF5F38]">{total}</td>
-                                <td className="py-2 px-3 text-center">
-                                  <span className={`inline-block font-mono font-bold text-[10px] px-2 py-0.5 rounded ${isEval ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
-                                    {isEval ? "EVALUATED" : "PENDING"}
-                                  </span>
-                                </td>
-                              </tr>
-                            );
-                          });
+                          return (
+                            <tr key={`${assignment.id}-${mIdx}`} className="hover:bg-slate-50">
+                              <td className="py-2.5 px-3 border-r border-slate-200 font-mono font-bold text-slate-800 whitespace-nowrap">{teamId}</td>
+                              <td className="py-2.5 px-3 border-r border-slate-200 font-bold text-slate-900">{m.user?.name || "Student"}</td>
+                              <td className="py-2.5 px-3 border-r border-slate-200 font-mono text-slate-700 whitespace-nowrap">{m.user?.studentProfile?.rollNumber || "—"}</td>
+                              {activeRubric.map((crit) => {
+                                const cVal = sData?.criteria?.[crit.key];
+                                const displayVal = isEval && cVal !== undefined && cVal !== "" ? cVal : "—";
+                                return (
+                                  <td key={crit.key} className="py-2.5 px-3 border-r border-slate-200 text-center font-mono font-semibold text-slate-800">
+                                    {displayVal}
+                                  </td>
+                                );
+                              })}
+                              <td className="py-2.5 px-3 text-center font-mono font-black text-[#FF5F38] bg-[#FFF8F4]/60 whitespace-nowrap">{total}</td>
+                            </tr>
+                          );
                         });
-                      })()}
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -2211,46 +2335,37 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     if (!diaryModalTeam) return null;
     const { project, team, teamId, assignment } = diaryModalTeam;
     const members = team?.members || [];
-    const guideName = project?.guideRequests?.[0]?.teacher?.user?.name || "Prof. Kalyani";
+    const guideName = project?.guideRequests?.[0]?.teacher?.user?.name || "Pending Assignment";
 
-    const diaryReviews = [
-      {
-        reviewNo: "Review 01",
-        date: "Sep 18, 2026",
-        stage: "Problem Formulation & Literature Survey",
-        progressPct: 100,
-        status: "Approved",
-        keyWork: [
-          "Problem statement finalized & 12 IEEE papers surveyed",
-          "Requirements specification & data pipeline designed",
-          "Comparative literature matrix demonstrated to guide"
-        ],
-        attendance: members.map((m, idx) => ({
-          name: m.user?.name ? m.user.name.split(" ")[0] : `Student ${idx + 1}`,
-          status: "Present",
-        })),
-        mentorRemarks: "Good scope clarity. Keep focus on real-time inference latency.",
-        mentorSign: guideName,
-      },
-      {
-        reviewNo: "Review 02",
-        date: "Oct 08, 2026",
-        stage: "System Prototype & Component Testing",
-        progressPct: 85,
-        status: "Approved",
-        keyWork: [
-          "Deep neural network modules & REST APIs implemented",
-          "Validation inference tested with 94.2% accuracy",
-          "UI dashboard & Dockerized containers verified"
-        ],
-        attendance: members.map((m, idx) => ({
-          name: m.user?.name ? m.user.name.split(" ")[0] : `Student ${idx + 1}`,
-          status: "Present",
-        })),
-        mentorRemarks: "Prototype running smoothly. Evaluate latency under load.",
-        mentorSign: guideName,
-      },
-    ];
+    const rawDiary = Array.isArray(team?.projectDiary)
+      ? team.projectDiary
+      : Array.isArray(project?.projectDiary)
+        ? project.projectDiary
+        : [];
+
+    const diaryReviews = rawDiary.map((entry, idx) => {
+      const workItems = [];
+      if (entry.workCompleted) workItems.push(entry.workCompleted);
+      if (entry.workDemonstrated) workItems.push(`Demo: ${entry.workDemonstrated}`);
+      if (entry.problemsFaced) workItems.push(`Challenges: ${entry.problemsFaced}`);
+      const presentNames = Array.isArray(entry.studentsPresent) && entry.studentsPresent.length > 0
+        ? entry.studentsPresent
+        : members
+          .filter((m) => entry.attendanceMap?.[m.user?.name || m.name] === "Present")
+          .map((m) => m.user?.name || m.name);
+
+      return {
+        reviewNo: entry.reviewNumber || `Review ${String(idx + 1).padStart(2, "0")}`,
+        date: entry.date || "—",
+        stage: entry.stage || "Development",
+        progressPct: entry.progressPercent ?? 0,
+        status: entry.status || "Pending",
+        keyWork: workItems.length > 0 ? workItems : ["Review entry submitted"],
+        attendance: presentNames.map((n) => ({ name: String(n).split(" ")[0], status: "Present" })),
+        mentorRemarks: entry.mentorFeedback || (entry.status === "Approved" ? "Approved by mentor." : "Awaiting mentor evaluation."),
+        mentorSign: entry.mentorName || guideName,
+      };
+    });
 
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm animate-fadeIn">
@@ -2303,10 +2418,16 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
               </div>
               <div>
                 <span className="text-[10px] font-bold uppercase text-slate-400 block">Audit Status</span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-200 mt-0.5">
-                  <BadgeCheck className="w-3 h-3 text-emerald-600" />
-                  Guide Verified &amp; Signed
-                </span>
+                {diaryReviews.length === 0 ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-[10px] bg-amber-100 text-amber-800 border border-amber-200 mt-0.5">
+                    Pending Diary Submissions
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-200 mt-0.5">
+                    <BadgeCheck className="w-3 h-3 text-emerald-600" />
+                    Guide Verified &amp; Signed
+                  </span>
+                )}
               </div>
             </div>
 
@@ -2322,82 +2443,90 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 </span>
               </div>
 
-              {/* Responsive fixed-width table - fits 100% within modal without side cut-off */}
-              <div className="w-full rounded-2xl border border-[#EADBD0] bg-white overflow-hidden shadow-2xs">
-                <table className="w-full table-fixed text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
-                      <th className="py-2.5 px-3 w-[12%]">Review #</th>
-                      <th className="py-2.5 px-3 w-[20%]">Stage</th>
-                      <th className="py-2.5 px-3 w-[36%]">Key Work Completed</th>
-                      <th className="py-2.5 px-3 w-[14%]">Attendance</th>
-                      <th className="py-2.5 px-3 w-[18%]">Mentor Remarks</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#F0E6DE]">
-                    {diaryReviews.map((entry, idx) => (
-                      <tr key={idx} className="hover:bg-[#FAF2EC]/20 transition-colors align-top">
-                        {/* 1. Review # */}
-                        <td className="py-3 px-3">
-                          <span className="font-bold text-[#111827] text-xs block">
-                            {entry.reviewNo}
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-mono block mt-0.5">
-                            {entry.date}
-                          </span>
-                          <span className="inline-block text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 mt-1.5">
-                            {entry.status} ({entry.progressPct}%)
-                          </span>
-                        </td>
-
-                        {/* 2. Stage */}
-                        <td className="py-3 px-3">
-                          <div className="font-semibold text-slate-800 text-[11px] leading-snug">
-                            {entry.stage}
-                          </div>
-                        </td>
-
-                        {/* 3. Key Work Completed (Main points only) */}
-                        <td className="py-3 px-3">
-                          <ul className="space-y-1 text-slate-700 text-[11px] leading-tight">
-                            {entry.keyWork.map((point, pIdx) => (
-                              <li key={pIdx} className="flex items-start gap-1.5">
-                                <span className="text-[#FF5F38] font-bold text-xs leading-none shrink-0 mt-0.5">•</span>
-                                <span>{point}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </td>
-
-                        {/* 4. Attendance */}
-                        <td className="py-3 px-3">
-                          <div className="space-y-1">
-                            {entry.attendance.map((stu, sIdx) => (
-                              <div
-                                key={sIdx}
-                                className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 mr-1 mb-0.5"
-                              >
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                {stu.name} (P)
-                              </div>
-                            ))}
-                          </div>
-                        </td>
-
-                        {/* 5. Mentor Remarks */}
-                        <td className="py-3 px-3">
-                          <p className="text-[11px] text-slate-700 leading-snug font-medium">
-                            {entry.mentorRemarks}
-                          </p>
-                          <div className="mt-1.5 text-[10px] text-slate-400">
-                            Signed: <strong className="text-slate-700">{entry.mentorSign}</strong>
-                          </div>
-                        </td>
+              {diaryReviews.length === 0 ? (
+                <div className="rounded-2xl border-2 border-dashed border-[#EADBD0] bg-[#FAF2EC]/40 py-10 px-6 text-center space-y-1.5">
+                  <p className="text-sm font-black text-slate-600">No Project Diary Logs Submitted Yet</p>
+                  <p className="text-xs text-slate-400 max-w-md mx-auto">
+                    Submitted project review logs from the team and mentor sign-offs will appear here once recorded.
+                  </p>
+                </div>
+              ) : (
+                <div className="w-full rounded-2xl border border-[#EADBD0] bg-white overflow-hidden shadow-2xs">
+                  <table className="w-full table-fixed text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
+                        <th className="py-2.5 px-3 w-[12%]">Review #</th>
+                        <th className="py-2.5 px-3 w-[20%]">Stage</th>
+                        <th className="py-2.5 px-3 w-[36%]">Key Work Completed</th>
+                        <th className="py-2.5 px-3 w-[14%]">Attendance</th>
+                        <th className="py-2.5 px-3 w-[18%]">Mentor Remarks</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-[#F0E6DE]">
+                      {diaryReviews.map((entry, idx) => (
+                        <tr key={idx} className="hover:bg-[#FAF2EC]/20 transition-colors align-top">
+                          {/* 1. Review # */}
+                          <td className="py-3 px-3">
+                            <span className="font-bold text-[#111827] text-xs block">
+                              {entry.reviewNo}
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-mono block mt-0.5">
+                              {entry.date}
+                            </span>
+                            <span className="inline-block text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 mt-1.5">
+                              {entry.status} ({entry.progressPct}%)
+                            </span>
+                          </td>
+
+                          {/* 2. Stage */}
+                          <td className="py-3 px-3">
+                            <div className="font-semibold text-slate-800 text-[11px] leading-snug">
+                              {entry.stage}
+                            </div>
+                          </td>
+
+                          {/* 3. Key Work Completed (Main points only) */}
+                          <td className="py-3 px-3">
+                            <ul className="space-y-1 text-slate-700 text-[11px] leading-tight">
+                              {entry.keyWork.map((point, pIdx) => (
+                                <li key={pIdx} className="flex items-start gap-1.5">
+                                  <span className="text-[#FF5F38] font-bold text-xs leading-none shrink-0 mt-0.5">•</span>
+                                  <span>{point}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </td>
+
+                          {/* 4. Attendance */}
+                          <td className="py-3 px-3">
+                            <div className="space-y-1">
+                              {entry.attendance.map((stu, sIdx) => (
+                                <div
+                                  key={sIdx}
+                                  className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 mr-1 mb-0.5"
+                                >
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                  {stu.name} (P)
+                                </div>
+                              ))}
+                            </div>
+                          </td>
+
+                          {/* 5. Mentor Remarks */}
+                          <td className="py-3 px-3">
+                            <p className="text-[11px] text-slate-700 leading-snug font-medium">
+                              {entry.mentorRemarks}
+                            </p>
+                            <div className="mt-1.5 text-[10px] text-slate-400">
+                              Signed: <strong className="text-slate-700">{entry.mentorSign}</strong>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
 
@@ -2412,6 +2541,166 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
               className="px-5 py-2 rounded-xl bg-[#111827] hover:bg-[#FF5F38] text-white font-bold text-xs transition cursor-pointer"
             >
               Close Diary
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // REVIEW DOCUMENTS MODAL (Review 1 & Review 2 Student Submissions)
+  // ═══════════════════════════════════════════════════════════════════════════
+  const renderProjectDocsModal = () => {
+    if (!docsModalTeam) return null;
+    const { project, team, teamId, reviewPhase } = docsModalTeam;
+    const effectivePhase = reviewPhase || selectedReview || "Review 1";
+    const isR2 = String(effectivePhase).toLowerCase().includes("2");
+    const phaseLabel = isR2 ? "Review 2 (ESE)" : "Review 1 (CIA)";
+    const activeDocs = getDocsForReviewPhase(project, team, effectivePhase);
+
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm animate-fadeIn">
+        <div className="bg-white w-full max-w-4xl max-h-[88vh] rounded-3xl shadow-2xl border border-[#EADBD0] flex flex-col overflow-hidden">
+          <div className="bg-[#FAF2EC] px-6 py-4 border-b border-[#EADBD0] flex items-center justify-between gap-4 shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-[#0B2E26] text-white flex items-center justify-center shadow-xs shrink-0">
+                <FileText className="w-4 h-4 text-emerald-400" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap">
+                    {phaseLabel} Documents
+                  </span>
+                  <span className="text-xs font-mono font-extrabold text-[#111827] bg-white px-2 py-0.5 rounded border border-[#EADBD0] whitespace-nowrap">
+                    {teamId}
+                  </span>
+                </div>
+                <h3 className="text-sm sm:text-base font-black text-[#111827] mt-0.5 truncate">
+                  {project?.projectTitle || "Capstone Project"}
+                </h3>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDocsModalTeam(null)}
+              className="w-8 h-8 rounded-xl bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-[#EADBD0] hover:border-rose-200 flex items-center justify-center transition cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-5 sm:p-6 overflow-y-auto">
+            {activeDocs.length === 0 ? (
+              <div className="flex flex-col items-center justify-center text-slate-400 py-14 bg-[#FAF2EC]/40 rounded-2xl border-2 border-dashed border-[#EADBD0] p-8 text-center">
+                <FileText className="w-11 h-11 mb-3 text-slate-300" />
+                <p className="text-sm font-black text-slate-600">
+                  No Documents Uploaded for {phaseLabel} Yet
+                </p>
+                <p className="text-xs text-slate-400 mt-1 max-w-md">
+                  Reports and presentations uploaded by students for {phaseLabel} will appear here automatically.
+                </p>
+              </div>
+            ) : (
+              <div className="border border-[#EADBD0] rounded-2xl overflow-hidden bg-white shadow-2xs">
+                <table className="w-full table-fixed text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-slate-600">
+                      <th className="py-3 px-4 w-[44%]">Document</th>
+                      <th className="py-3 px-3 w-[22%]">Type</th>
+                      <th className="py-3 px-3 w-[16%]">Uploaded</th>
+                      <th className="py-3 px-4 w-[18%] text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EADBD0]/70">
+                    {activeDocs.map((doc, idx) => (
+                      <tr key={doc.id || idx} className="hover:bg-[#FAF2EC]/40 transition-colors">
+                        <td className="py-3.5 px-4">
+                          <div className="font-bold text-[#111827] truncate" title={doc.fileName || doc.title || doc.name}>
+                            {doc.fileName || doc.title || doc.name}
+                          </div>
+                          <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                            {doc.size || "Uploaded"}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          <span className="text-[10px] font-bold bg-[#0B2E26] text-white px-2.5 py-1 rounded-lg">
+                            {doc.type || "Report"}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-3 whitespace-nowrap font-mono text-slate-600 font-semibold">
+                          {doc.uploadedAt || doc.date || "—"}
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (doc.dataUrl || doc.hasDataUrl) {
+                                let dataUrl = doc.dataUrl;
+                                if (!dataUrl && doc.id && (team?.id || project?.teamId)) {
+                                  try {
+                                    const teamKey = team?.id || project?.teamId;
+                                    const res = await fetch(
+                                      `/api/teams/${encodeURIComponent(teamKey)}/project?docId=${encodeURIComponent(doc.id)}`
+                                    );
+                                    const payload = await res.json().catch(() => ({}));
+                                    dataUrl = payload?.document?.dataUrl || null;
+                                  } catch {
+                                    dataUrl = null;
+                                  }
+                                }
+                                if (!dataUrl) {
+                                  showToast(`Unable to load "${doc.fileName || doc.title}". Please try again.`, "error");
+                                  return;
+                                }
+                                const blobUrl = dataUrlToBlobUrl(dataUrl);
+                                if (blobUrl) {
+                                  const opened = window.open(blobUrl, "_blank", "noopener,noreferrer");
+                                  if (!opened) {
+                                    const link = document.createElement("a");
+                                    link.href = blobUrl;
+                                    link.download = doc.fileName || doc.title || "document";
+                                    link.click();
+                                  }
+                                } else {
+                                  const link = document.createElement("a");
+                                  link.href = dataUrl;
+                                  link.download = doc.fileName || doc.title || "document";
+                                  link.click();
+                                }
+                              } else if (doc.url && doc.url !== "#") {
+                                window.open(doc.url, "_blank", "noopener,noreferrer");
+                              } else {
+                                showToast(
+                                  `Metadata recorded for "${doc.fileName || doc.title}". Files larger than 2 MB store metadata only.`,
+                                  "info"
+                                );
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl transition cursor-pointer shadow-xs"
+                          >
+                            <span>View</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-[#FAF2EC] px-6 py-3.5 border-t border-[#EADBD0] flex items-center justify-between shrink-0">
+            <span className="text-xs font-mono font-semibold text-slate-600">
+              {activeDocs.length} Document{activeDocs.length === 1 ? "" : "s"} Shown
+            </span>
+            <button
+              type="button"
+              onClick={() => setDocsModalTeam(null)}
+              className="px-5 py-2 rounded-xl bg-[#111827] hover:bg-[#FF5F38] text-white font-bold text-xs transition cursor-pointer"
+            >
+              Close
             </button>
           </div>
         </div>
@@ -2495,77 +2784,72 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
           </div>
         </>
       ) : !internshipReviewPhase ? (
-        <div className="space-y-6">
-          {/* Top Bar: Back to Semesters */}
-          <div className="flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={() => {
-                setInternshipSem(null);
-                setInternshipReviewPhase(null);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#FF5F38] hover:text-white text-[#111827] text-xs font-extrabold border border-[#EADBD0] hover:border-[#FF5F38] transition-all cursor-pointer group self-start shadow-2xs"
-            >
-              <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white transition-colors" />
-              <span>Back to Internship Semesters</span>
-            </button>
-          </div>
-
-          {/* Header Banner for Semester Reviews */}
-          <div className="relative overflow-hidden p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-[#FFDAC5] via-[#FFF3EB] to-[#FFECD9] border border-[#FF5F38]/30 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-sm">
-            <div className="flex items-start sm:items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#FF5F38] text-white flex items-center justify-center font-black shrink-0 shadow-md shadow-[#FF5F38]/20">
-                <Award className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="w-2 h-2 rounded-full bg-[#FF5F38]" />
-                  <span className="text-[#FF5F38] text-[10px] font-black uppercase tracking-wider">
-                    {internshipSem} Semester • 2-Phase Evaluation
-                  </span>
-                </div>
-                <h2 className="text-xl sm:text-2xl font-black text-[#111827] tracking-tight">
-                  Select Internship Review Phase
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1 max-w-2xl">
-                  Choose <strong>Review 1 (CIA · 125M)</strong> or <strong>Review 2 (ESE · 125M + Final Report)</strong> to evaluate all {reviewerInternshipStudents.length} students across your {reviewerInternshipTeams.length} assigned teams.
-                </p>
-              </div>
+        <div className="space-y-5">
+          {/* Compact Breadcrumb & Header matching Projects Review Phases */}
+          <div className="space-y-3 pb-3 border-b border-[#EADBD0]">
+            <div>
+              <button
+                type="button"
+                onClick={() => {
+                  setInternshipSem(null);
+                  setInternshipReviewPhase(null);
+                }}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#FAF2EC] text-slate-700 hover:text-[#FF5F38] border border-[#EADBD0] transition shadow-2xs cursor-pointer font-bold text-xs group"
+              >
+                <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:-translate-x-0.5 transition-transform" />
+                <span>Back to Internship Semesters</span>
+              </button>
             </div>
-
-            <div className="px-4 py-2 rounded-2xl bg-white/85 border border-[#EADBD0] text-xs font-bold text-[#111827] shadow-2xs shrink-0 self-start lg:self-auto">
-              250 Total Marks · 2 Reviews
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[#FF5F38]/10 text-[#FF5F38]">
+                    {internshipSem} Semester
+                  </span>
+                  <span className="text-xs text-slate-400 font-medium">Internship Evaluation Portal</span>
+                </div>
+                <h2 className="text-2xl font-black text-[#111827] mt-0.5">
+                  {internshipSem} Semester Internship Review Phases
+                </h2>
+              </div>
+              <span className="text-xs font-bold text-slate-600 bg-white px-3 py-1.5 rounded-full border border-[#EADBD0]">
+                {reviewerInternshipTeams.length} Teams · {reviewerInternshipStudents.length} Students · 250 Marks
+              </span>
             </div>
           </div>
 
           {/* 2 Cards: Review 1 and Review 2 */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 w-full max-w-[1600px] mx-auto">
             {[
               {
                 phase: 1,
                 badgeNum: "01",
-                badgeStyle: "bg-[#FF5F38]/10 text-[#FF5F38]",
-                glowBg: "bg-yellow-400/20",
+                badgeStyle: "bg-orange-100 text-[#FF5F38]",
+                topChip: `${reviewerInternshipStudents.length} Students`,
+                maxBadge: "Max: 125 Marks",
+                glowBg: "bg-[#FF5F38]/15",
                 emoji: "📝",
                 title: "Review 1 (CIA)",
                 subtitle: "Interim Report & Industry Assessment",
                 description:
-                  "Verify student company details & uploaded Offer Letters, review initial internship progress, and grade Review 1 (Interim Report 50M, Industry Assessment 75M).",
-                cta: "Start Evaluating Review 1",
+                  "Verify student company details & Offer Letters, review initial internship progress, and grade Review 1 (Interim Report 50M, Industry Assessment 75M).",
+                cta: "Click to view students & enter marks",
                 ctaClass: "",
               },
               {
                 phase: 2,
                 badgeNum: "02",
-                badgeStyle: "bg-slate-100 text-slate-600",
-                glowBg: "bg-slate-400/10",
+                badgeStyle: "bg-slate-100 text-slate-700",
+                topChip: `${reviewerInternshipStudents.length} Students`,
+                maxBadge: "Max: 125 Marks",
+                glowBg: "bg-blue-500/10",
                 emoji: "🎓",
                 title: "Review 2 (ESE) & Final Report",
                 subtitle: "Internship Final Report & Viva Voce",
                 description:
                   "Assess Internship Final Report (75M) & Viva Voce (50M) for 125 Marks total and verify the student’s submitted Final Internship Project Report.",
-                cta: "Start Evaluating Review 2",
-                ctaClass: "opacity-90 hover:opacity-100",
+                cta: "Click to view students & enter marks",
+                ctaClass: "",
               },
             ].map((reviewCard) => (
               <InternshipEvaluationCard
@@ -2642,21 +2926,22 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 <thead>
                   {internshipReviewPhase === 1 ? (
                     <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
-                      <th className="py-3 px-4 w-[20%]">Student &amp; USN</th>
-                      <th className="py-3 px-3 w-[15%]">Mobile Number</th>
-                      <th className="py-3 px-3 w-[14%]">Team ID</th>
-                      <th className="py-3 px-3 w-[26%]">Company &amp; Offer Letter</th>
-                      <th className="py-3 px-3 w-[13%]">Review 1 (125M)</th>
-                      <th className="py-3 px-4 w-[12%] text-right">Action</th>
+                      <th className="py-3 px-4 w-[18%]">Student &amp; USN</th>
+                      <th className="py-3 px-3 w-[13%]">Mobile Number</th>
+                      <th className="py-3 px-3 w-[13%]">Team ID</th>
+                      <th className="py-3 px-3 w-[19%]">Company &amp; Offer</th>
+                      <th className="py-3 px-3 w-[15%]">Documents</th>
+                      <th className="py-3 px-3 w-[11%]">Review 1 (125M)</th>
+                      <th className="py-3 px-4 w-[11%] text-right">Action</th>
                     </tr>
                   ) : (
                     <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
-                      <th className="py-3 px-4 w-[19%]">Student &amp; USN</th>
-                      <th className="py-3 px-3 w-[14%]">Mobile Number</th>
+                      <th className="py-3 px-4 w-[17%]">Student &amp; USN</th>
+                      <th className="py-3 px-3 w-[13%]">Mobile Number</th>
                       <th className="py-3 px-3 w-[12%]">Team ID</th>
-                      <th className="py-3 px-3 w-[21%]">Company, Offer Letter &amp; R1</th>
-                      <th className="py-3 px-3 w-[13%]">Final Project Report</th>
-                      <th className="py-3 px-3 w-[10%]">Review 2 (125M)</th>
+                      <th className="py-3 px-3 w-[18%]">Company &amp; R1</th>
+                      <th className="py-3 px-3 w-[15%]">Documents</th>
+                      <th className="py-3 px-3 w-[14%]">Final Report &amp; R2</th>
                       <th className="py-3 px-4 w-[11%] text-right">Action</th>
                     </tr>
                   )}
@@ -2689,7 +2974,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                     if (filtered.length === 0) {
                       return (
                         <tr>
-                          <td colSpan={internshipReviewPhase === 1 ? 6 : 7} className="py-12 text-center text-slate-400 font-medium">
+                          <td colSpan={7} className="py-12 text-center text-slate-400 font-medium">
                             No students match your current filter.
                           </td>
                         </tr>
@@ -2757,53 +3042,35 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                                     {semData.roleTitle}
                                   </div>
                                 )}
-                                {semData?.offerLetter ? (
-                                  <div className="mt-1.5 space-y-1">
-                                    <div className="text-[10px] text-emerald-700 font-semibold truncate" title={semData.offerLetter.name}>
-                                      {semData.offerLetter.name} ({semData.offerLetter.size})
-                                    </div>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        openInternshipDocument("Offer Letter", semData.offerLetter, student, semData);
-                                      }}
-                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#0B2E26] hover:bg-[#FF5F38] text-white shadow-2xs transition cursor-pointer"
-                                      title={`View Offer Letter: ${semData.offerLetter.name}`}
-                                    >
-                                      <Eye className="w-3 h-3 shrink-0" />
-                                      <span>View Offer Letter</span>
-                                    </button>
-                                  </div>
-                                ) : (
+                                {!semData?.offerLetter && (
                                   <span className="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                     Offer Letter Pending
                                   </span>
                                 )}
-                                {(semData?.review1InterimReportFile || semData?.review1PptFile) && (
-                                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                    {[
-                                      { label: "Interim Report", file: semData?.review1InterimReportFile },
-                                      { label: "PPT", file: semData?.review1PptFile },
-                                    ]
-                                      .filter((d) => d.file)
-                                      .map((d) => (
-                                        <button
-                                          key={d.label}
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            openInternshipDocument(`Review 1 — ${d.label}`, d.file, student, semData);
-                                          }}
-                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] text-[#111827] hover:text-white border border-[#EADBD0] transition cursor-pointer"
-                                          title={`Open ${d.label}: ${d.file.name}`}
-                                        >
-                                          <Eye className="w-2.5 h-2.5 shrink-0" />
-                                          <span>{d.label}</span>
-                                        </button>
-                                      ))}
-                                  </div>
-                                )}
+                              </td>
+
+                              <td className="py-3.5 px-3 align-top">
+                                {(() => {
+                                  const uploadedDocs = getStudentInternshipDocs(semData).filter((d) => d.file);
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setInternshipDocsModalStudent({ student, semData, semKey: internshipSem });
+                                      }}
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#FAF2EC] hover:bg-[#0B2E26] text-[#111827] hover:text-white border border-[#EADBD0] transition cursor-pointer whitespace-nowrap"
+                                    >
+                                      <FileText className="w-3 h-3 shrink-0" />
+                                      <span>View Documents</span>
+                                      {uploadedDocs.length > 0 && (
+                                        <span className="px-1.5 py-0.2 rounded-full bg-white text-[#FF5F38] font-black text-[9px]">
+                                          {uploadedDocs.length}
+                                        </span>
+                                      )}
+                                    </button>
+                                  );
+                                })()}
                               </td>
 
                               <td className="py-3.5 px-3 align-top">
@@ -2830,20 +3097,7 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                                   {semData?.companyName || "Company not submitted"}
                                 </div>
                                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                  {semData?.offerLetter ? (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        openInternshipDocument("Offer Letter", semData.offerLetter, student, semData);
-                                      }}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-bold bg-[#0B2E26] hover:bg-[#FF5F38] text-white shadow-2xs transition cursor-pointer"
-                                      title={`View Offer Letter: ${semData.offerLetter.name}`}
-                                    >
-                                      <Eye className="w-3 h-3 shrink-0" />
-                                      <span>View Offer Letter</span>
-                                    </button>
-                                  ) : (
+                                  {!semData?.offerLetter && (
                                     <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                       Offer Pending
                                     </span>
@@ -2859,88 +3113,44 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                                     </span>
                                   )}
                                 </div>
-                                {semData?.offerLetter && (
-                                  <div className="text-[10px] text-slate-500 truncate mt-1" title={semData.offerLetter.name}>
-                                    {semData.offerLetter.name}
-                                  </div>
-                                )}
                               </td>
 
                               <td className="py-3.5 px-3 align-top">
+                                {(() => {
+                                  const uploadedDocs = getStudentInternshipDocs(semData).filter((d) => d.file);
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setInternshipDocsModalStudent({ student, semData, semKey: internshipSem });
+                                      }}
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#FAF2EC] hover:bg-[#0B2E26] text-[#111827] hover:text-white border border-[#EADBD0] transition cursor-pointer whitespace-nowrap"
+                                    >
+                                      <FileText className="w-3 h-3 shrink-0" />
+                                      <span>View Documents</span>
+                                      {uploadedDocs.length > 0 && (
+                                        <span className="px-1.5 py-0.2 rounded-full bg-white text-[#FF5F38] font-black text-[9px]">
+                                          {uploadedDocs.length}
+                                        </span>
+                                      )}
+                                    </button>
+                                  );
+                                })()}
+                              </td>
+
+                              <td className="py-3.5 px-3 align-top space-y-1">
                                 {semData?.finalReportVerified ? (
-                                  <div className="space-y-1">
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                      ✓ Report Verified
-                                    </span>
-                                    {semData?.finalReportFile && (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          openInternshipDocument("Final Internship Project Report", semData.finalReportFile, student, semData);
-                                        }}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] text-[#111827] hover:text-white border border-[#EADBD0] transition cursor-pointer"
-                                      >
-                                        <Eye className="w-2.5 h-2.5" />
-                                        <span>View Report</span>
-                                      </button>
-                                    )}
-                                  </div>
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    ✓ Report Verified
+                                  </span>
                                 ) : semData?.finalReportSubmitted ? (
-                                  <div className="space-y-1">
-                                    <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                      Report Ready
-                                    </span>
-                                    {semData?.reportTitle && (
-                                      <div className="text-[10px] text-slate-500 truncate" title={semData.reportTitle}>
-                                        {semData.reportTitle}
-                                      </div>
-                                    )}
-                                    {semData?.finalReportFile && (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          openInternshipDocument("Final Internship Project Report", semData.finalReportFile, student, semData);
-                                        }}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] text-[#111827] hover:text-white border border-[#EADBD0] transition cursor-pointer"
-                                      >
-                                        <Eye className="w-2.5 h-2.5" />
-                                        <span>View Report</span>
-                                      </button>
-                                    )}
-                                  </div>
+                                  <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                    Report Ready
+                                  </span>
                                 ) : (
-                                  <span className="text-[11px] text-slate-400 font-semibold">Report Pending</span>
+                                  <div className="text-[10px] text-slate-400 font-semibold">Report Pending</div>
                                 )}
-                                {(semData?.review2EvalSheetFile || semData?.review2ReportFile || semData?.review2PptFile) && (
-                                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                    {[
-                                      { label: "Eval Sheet", fullTitle: "Company Evaluation Sheet", file: semData?.review2EvalSheetFile },
-                                      { label: "Report", fullTitle: "Report", file: semData?.review2ReportFile },
-                                      { label: "PPT", fullTitle: "PPT", file: semData?.review2PptFile },
-                                    ]
-                                      .filter((d) => d.file)
-                                      .map((d) => (
-                                        <button
-                                          key={d.label}
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            openInternshipDocument(`Review 2 — ${d.fullTitle}`, d.file, student, semData);
-                                          }}
-                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FAF2EC] hover:bg-[#FF5F38] text-[#111827] hover:text-white border border-[#EADBD0] transition cursor-pointer"
-                                          title={`Open ${d.fullTitle}: ${d.file.name}`}
-                                        >
-                                          <Eye className="w-2.5 h-2.5 shrink-0" />
-                                          <span>{d.label}</span>
-                                        </button>
-                                      ))}
-                                  </div>
-                                )}
-                              </td>
-
-                              <td className="py-3.5 px-3 align-top">
                                 {semData?.review2Total !== null && semData?.review2Total !== undefined ? (
                                   <div>
                                     <span className="font-black text-emerald-700 text-xs">
@@ -2990,21 +3200,26 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
   const renderEvaluateInternshipModal = () => {
     if (!evaluatingInternship) return null;
     const { student, sem, phase } = evaluatingInternship;
-    const activePhase = phase || null;
+    const activePhase = phase || 1;
     const semData = student.store[sem];
-    const r1Total =
-      (Number(r1EvalForm.interimReport) || 0) +
-      (Number(r1EvalForm.industryAssessment) || 0);
-    const r2Total =
-      (Number(r2EvalForm.finalReport) || 0) +
-      (Number(r2EvalForm.vivaVoce) || 0);
+    const isR1 = activePhase === 1;
+    const criteria = isR1 ? INTERNSHIP_REVIEW1_CRITERIA : INTERNSHIP_REVIEW2_CRITERIA;
+    const evalForm = isR1 ? r1EvalForm : r2EvalForm;
+    const setEvalForm = isR1 ? setR1EvalForm : setR2EvalForm;
+    const phaseTotal = criteria.reduce((sum, c) => sum + (Number(evalForm[c.key]) || 0), 0);
+    const existingTotal = isR1 ? semData?.review1Total : semData?.review2Total;
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-        <div className="bg-white rounded-[28px] shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-[#EADBD0] animate-fadeIn">
-          {/* Modal Header */}
-          <div className="sticky top-0 z-10 bg-[#FAF2EC] px-6 py-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#EADBD0]">
-            <div>
+      <div
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setEvaluatingInternship(null);
+        }}
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+      >
+        <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col border border-[#EADBD0] overflow-hidden animate-fadeIn">
+          {/* Compact Modal Header */}
+          <div className="bg-[#FAF2EC] px-6 py-4 flex items-center justify-between gap-3 border-b border-[#EADBD0]">
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FF5F38]/15 text-[#FF5F38]">
                   {sem} Semester Internship
@@ -3012,389 +3227,126 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white border border-[#EADBD0] text-[#111827]">
                   {student.formattedTeamId}
                 </span>
-                {activePhase && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#0B2E26] text-white">
-                    Review {activePhase} ({activePhase === 1 ? "CIA" : "ESE"})
-                  </span>
-                )}
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#0B2E26] text-white">
+                  Review {activePhase} ({isR1 ? "CIA" : "ESE"})
+                </span>
               </div>
-              <h3 className="text-lg font-black text-[#111827]">
-                {semData?.studentName || student.name} — {activePhase === 1 ? "Review 1 Evaluation" : activePhase === 2 ? "Review 2 & Final Report" : "Internship Evaluation"}
+              <h3 className="text-lg font-black text-[#111827] truncate">
+                {semData?.studentName || student.name} — Review {activePhase} Evaluation
               </h3>
-              <p className="text-xs text-slate-500 font-medium">
-                {semData?.registerNo || student.regNo} • {student.email} {(semData?.mobileNumber || student.phone) ? `• ${semData?.mobileNumber || student.phone}` : ""}
+              <p className="text-xs text-slate-500 font-medium truncate">
+                {semData?.registerNo || student.regNo}
+                {semData?.companyName ? ` • ${semData.companyName}` : ""}
+                {semData?.roleTitle ? ` (${semData.roleTitle})` : ""}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setEvaluatingInternship(null)}
-              className="bg-white hover:bg-slate-100 p-2 rounded-2xl border border-[#EADBD0] text-slate-500 transition cursor-pointer"
+              className="bg-white hover:bg-slate-100 p-2 rounded-xl border border-[#EADBD0] text-slate-500 transition cursor-pointer shrink-0"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="p-6 space-y-6">
-            {/* Student Company & Offer Letter Summary */}
-            <div className="p-5 rounded-2xl bg-[#FAF2EC]/70 border border-[#EADBD0] grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="space-y-1.5">
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
-                  Company &amp; Role Details
-                </div>
-                <p className="font-bold text-[#111827] text-sm">
-                  {semData?.companyName || "Company not yet entered by student"}
-                </p>
-                <p className="text-slate-600">
-                  Role: <span className="font-semibold text-[#111827]">{semData?.roleTitle || "N/A"}</span> · Mode:{" "}
-                  <span className="font-semibold text-[#111827]">{semData?.workMode || "Onsite"}</span>
-                </p>
-                <p className="text-slate-600">
-                  Duration:{" "}
-                  <span className="font-semibold text-[#111827]">
-                    {semData?.startDate || "—"} to {semData?.endDate || "—"}
-                  </span>
-                </p>
-                {semData?.industryMentor && (
-                  <p className="text-slate-600">
-                    Industry Supervisor: <span className="font-semibold text-[#111827]">{semData.industryMentor}</span>
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
-                  Uploaded Offer Letter
-                </div>
-                {semData?.offerLetter ? (
-                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <FileCheck2 className="w-5 h-5 text-emerald-700 shrink-0" />
-                      <div className="min-w-0">
-                        <div className="font-extrabold text-[#111827] truncate">{semData.offerLetter.name}</div>
-                        <div className="text-[11px] text-emerald-700">
-                          {semData.offerLetter.size} • Uploaded {semData.offerLetter.uploadedAt}
-                        </div>
+          <div className="p-6 overflow-y-auto space-y-5 flex-1">
+            {/* Simple & Clean Table Evaluation (Exact Match to Projects Modal) */}
+            <div className="overflow-x-auto rounded-2xl border border-[#EADBD0] bg-white">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-xs font-bold text-[#334E68]">
+                    <th className="py-3.5 px-5 w-[32%]">Student</th>
+                    {criteria.map((c) => (
+                      <th key={c.key} className="py-3.5 px-4 text-center w-[24%]">
+                        <div className="text-[#111827] font-bold">{c.title}</div>
+                        <div className="text-[11px] font-semibold text-slate-500 mt-0.5">(Max {c.maxMarks})</div>
+                      </th>
+                    ))}
+                    <th className="py-3.5 px-5 text-center w-[20%] bg-[#FFF8F4] border-l border-[#EADBD0]">
+                      <div className="text-[#111827] font-bold">Total</div>
+                      <div className="text-[11px] font-bold text-[#FF5F38] mt-0.5">(/ 125)</div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="bg-white">
+                    <td className="py-4 px-5 align-middle">
+                      <div className="font-bold text-[#111827] text-sm">
+                        {semData?.studentName || student.name}
                       </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openInternshipDocument("Offer Letter", semData.offerLetter, student, semData)}
-                      className="px-3.5 py-2 rounded-xl bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 transition cursor-pointer"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>View Offer Letter</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
-                    Student has not uploaded an Offer Letter yet.
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Review 1 & Review 2 Evaluation Cards */}
-            <div className={`grid grid-cols-1 ${activePhase ? "" : "md:grid-cols-2"} gap-6`}>
-              {/* Review 1 (CIA - 125 Marks) */}
-              {(activePhase === null || activePhase === 1) && (
-                <div className="rounded-2xl border border-[#EADBD0] bg-white overflow-hidden flex flex-col">
-                  <div className="px-5 py-4 bg-[#FFF8F4] border-b border-[#FADCC7] flex items-center justify-between">
-                    <div>
-                      <h4 className="text-sm font-black text-[#111827]">Review 1 (CIA)</h4>
-                      <p className="text-[11px] text-slate-500">Interim Report &amp; Industry Assessment</p>
-                    </div>
-                    <span className="px-3 py-1 rounded-full bg-[#FFDAC5] text-[#D94625] font-black text-xs">
-                      {r1Total} / 125
-                    </span>
-                  </div>
-
-                  <div className="p-5 space-y-3 flex-1">
-                    {semData?.review1Notes && (
-                      <div className="p-3 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-[11px] text-slate-700">
-                        <span className="font-bold text-[#111827] block mb-0.5">Student Review 1 Summary:</span>
-                        {semData.review1Notes}
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {semData?.registerNo || student.regNo}
                       </div>
-                    )}
+                    </td>
 
-                    {/* Submitted Review 1 Documents (Interim Report & PPT) */}
-                    <div className="p-3 rounded-xl bg-[#FAF2EC]/70 border border-[#EADBD0] space-y-2">
-                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
-                        Submitted Documents
-                      </div>
-                      <div className="space-y-1.5">
-                        {[
-                          { label: "Interim Report", file: semData?.review1InterimReportFile },
-                          { label: "PPT", file: semData?.review1PptFile },
-                        ].map((doc) => (
-                          <div
-                            key={doc.label}
-                            className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-[#EADBD0] text-[11px]"
-                          >
-                            <div className="min-w-0">
-                              <span className="font-bold text-[#111827]">{doc.label}: </span>
-                              {doc.file ? (
-                                <span className="text-emerald-700 font-semibold truncate">{doc.file.name}</span>
-                              ) : (
-                                <span className="text-slate-400 italic">Not uploaded</span>
-                              )}
-                            </div>
-                            {doc.file && (
-                              <button
-                                type="button"
-                                onClick={() => openInternshipDocument(`Review 1 — ${doc.label}`, doc.file, student, semData)}
-                                className="px-2.5 py-1 rounded-lg bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[10px] font-bold inline-flex items-center gap-1 shrink-0 transition cursor-pointer"
-                              >
-                                <Eye className="w-3 h-3" />
-                                <span>Open</span>
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {INTERNSHIP_REVIEW1_CRITERIA.map((c) => (
-                      <div key={c.key} className="flex items-center justify-between gap-3 text-xs">
-                        <label className="font-bold text-slate-700 flex-1">
-                          {c.title} <span className="text-slate-400">({c.maxMarks}M)</span>
-                        </label>
+                    {criteria.map((c) => (
+                      <td key={c.key} className="py-4 px-4 align-middle text-center">
                         <input
                           type="number"
                           min={0}
                           max={c.maxMarks}
-                          value={r1EvalForm[c.key]}
+                          value={evalForm[c.key]}
                           onChange={(e) =>
-                            setR1EvalForm((prev) => ({
+                            setEvalForm((prev) => ({
                               ...prev,
                               [c.key]: Math.min(c.maxMarks, Math.max(0, Number(e.target.value) || 0)),
                             }))
                           }
-                          className="w-16 px-2.5 py-1.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-center font-bold text-[#111827]"
+                          className="w-20 px-3 py-2 rounded-xl bg-white border border-[#EADBD0] focus:border-[#FF5F38] focus:outline-none text-center font-bold text-sm text-[#111827]"
                         />
-                      </div>
+                      </td>
                     ))}
 
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Reviewer Remarks</label>
-                      <textarea
-                        rows={2}
-                        placeholder="Review 1 feedback for the student..."
-                        value={r1EvalForm.remarks}
-                        onChange={(e) => setR1EvalForm((prev) => ({ ...prev, remarks: e.target.value }))}
-                        className="w-full p-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-xs"
-                      />
-                    </div>
-
-                    {semData?.review1Total !== null && semData?.review1Total !== undefined && (
-                      <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-[11px] font-bold text-emerald-800">
-                        <span>✓ Graded: {semData.review1Total} / 125</span>
-                        <span className="text-[10px] font-medium text-emerald-700">
-                          {semData.review1EvaluatedBy || "Reviewer"} {semData.review1EvaluatedAt ? `• ${semData.review1EvaluatedAt}` : ""}
-                        </span>
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => handleSaveInternshipReview(1)}
-                      className="w-full py-2.5 bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-xs font-extrabold rounded-xl transition cursor-pointer"
-                    >
-                      {semData?.review1Total !== null && semData?.review1Total !== undefined
-                        ? `Update Review 1 Evaluation (${r1Total}/125)`
-                        : `Submit Review 1 Evaluation (${r1Total}/125)`}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Review 2 (ESE - 125 Marks) */}
-              {(activePhase === null || activePhase === 2) && (
-                <div className="rounded-2xl border border-[#EADBD0] bg-white overflow-hidden flex flex-col">
-                  <div className="px-5 py-4 bg-[#FFF8F4] border-b border-[#FADCC7] flex items-center justify-between">
-                    <div>
-                      <h4 className="text-sm font-black text-[#111827]">Review 2 (ESE)</h4>
-                      <p className="text-[11px] text-slate-500">Internship Final Report &amp; Viva Voce</p>
-                    </div>
-                    <span className="px-3 py-1 rounded-full bg-[#FFDAC5] text-[#D94625] font-black text-xs">
-                      {r2Total} / 125
-                    </span>
-                  </div>
-
-                  <div className="p-5 space-y-3 flex-1">
-                    {semData?.review2Notes && (
-                      <div className="p-3 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-[11px] text-slate-700">
-                        <span className="font-bold text-[#111827] block mb-0.5">Student Review 2 Summary:</span>
-                        {semData.review2Notes}
-                      </div>
-                    )}
-
-                    {/* Submitted Review 2 Documents (Company Evaluation Sheet, Report & PPT) */}
-                    <div className="p-3 rounded-xl bg-[#FAF2EC]/70 border border-[#EADBD0] space-y-2">
-                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
-                        Submitted Documents
-                      </div>
-                      <div className="space-y-1.5">
-                        {[
-                          { label: "Company Evaluation Sheet", file: semData?.review2EvalSheetFile },
-                          { label: "Report", file: semData?.review2ReportFile },
-                          { label: "PPT", file: semData?.review2PptFile },
-                        ].map((doc) => (
-                          <div
-                            key={doc.label}
-                            className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-[#EADBD0] text-[11px]"
-                          >
-                            <div className="min-w-0">
-                              <span className="font-bold text-[#111827]">{doc.label}: </span>
-                              {doc.file ? (
-                                <span className="text-emerald-700 font-semibold truncate">{doc.file.name}</span>
-                              ) : (
-                                <span className="text-slate-400 italic">Not uploaded</span>
-                              )}
-                            </div>
-                            {doc.file && (
-                              <button
-                                type="button"
-                                onClick={() => openInternshipDocument(`Review 2 — ${doc.label}`, doc.file, student, semData)}
-                                className="px-2.5 py-1 rounded-lg bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[10px] font-bold inline-flex items-center gap-1 shrink-0 transition cursor-pointer"
-                              >
-                                <Eye className="w-3 h-3" />
-                                <span>Open</span>
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {INTERNSHIP_REVIEW2_CRITERIA.map((c) => (
-                      <div key={c.key} className="flex items-center justify-between gap-3 text-xs">
-                        <label className="font-bold text-slate-700 flex-1">
-                          {c.title} <span className="text-slate-400">({c.maxMarks}M)</span>
-                        </label>
-                        <input
-                          type="number"
-                          min={0}
-                          max={c.maxMarks}
-                          value={r2EvalForm[c.key]}
-                          onChange={(e) =>
-                            setR2EvalForm((prev) => ({
-                              ...prev,
-                              [c.key]: Math.min(c.maxMarks, Math.max(0, Number(e.target.value) || 0)),
-                            }))
-                          }
-                          className="w-16 px-2.5 py-1.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-center font-bold text-[#111827]"
-                        />
-                      </div>
-                    ))}
-
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Reviewer Remarks</label>
-                      <textarea
-                        rows={2}
-                        placeholder="Review 2 feedback for the student..."
-                        value={r2EvalForm.remarks}
-                        onChange={(e) => setR2EvalForm((prev) => ({ ...prev, remarks: e.target.value }))}
-                        className="w-full p-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-xs"
-                      />
-                    </div>
-
-                    {semData?.review2Total !== null && semData?.review2Total !== undefined && (
-                      <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-[11px] font-bold text-emerald-800">
-                        <span>✓ Graded: {semData.review2Total} / 125</span>
-                        <span className="text-[10px] font-medium text-emerald-700">
-                          {semData.review2EvaluatedBy || "Reviewer"} {semData.review2EvaluatedAt ? `• ${semData.review2EvaluatedAt}` : ""}
-                        </span>
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => handleSaveInternshipReview(2)}
-                      className="w-full py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl transition cursor-pointer"
-                    >
-                      {semData?.review2Total !== null && semData?.review2Total !== undefined
-                        ? `Update Review 2 Evaluation (${r2Total}/125)`
-                        : `Submit Review 2 Evaluation (${r2Total}/125)`}
-                    </button>
-                  </div>
-                </div>
-              )}
+                    <td className="py-4 px-5 align-middle text-center bg-[#FFF8F4]/50 border-l border-[#EADBD0]">
+                      <span className="text-sm font-black text-[#FF5F38]">{phaseTotal}</span>
+                      <span className="text-xs font-bold text-slate-400"> / 125</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
 
-            {/* Final Phase: Internship Project Report Verification */}
-            {(activePhase === null || activePhase === 2) && (
-              <div className="p-5 rounded-2xl border border-[#EADBD0] bg-[#FAF2EC]/60 space-y-3 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
-                      Final Phase • Internship Project Report
-                    </span>
-                    <h4 className="text-sm font-black text-[#111827]">
-                      {semData?.reportTitle || "Final Internship Project Report Not Submitted Yet"}
-                    </h4>
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-white border border-[#EADBD0] font-black text-xs text-[#111827]">
-                    Composite: {r1Total + r2Total} / 250
-                  </span>
+            {/* Compact Final Report Verification row for Review 2 */}
+            {!isR1 && semData?.finalReportFile && (
+              <div className="px-4 py-3 rounded-2xl bg-[#FAF2EC]/70 border border-[#EADBD0] flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                  <span className="font-bold text-[#111827]">Final Report Verification: </span>
+                  <span className="text-slate-600">{semData.reportTitle || semData.finalReportFile.name}</span>
                 </div>
-
-                {semData?.reportSummary && (
-                  <p className="text-slate-600">{semData.reportSummary}</p>
-                )}
-
-                {semData?.finalReportFile ? (
-                  <div className="p-3 rounded-xl bg-white border border-[#EADBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <FileText className="w-5 h-5 text-[#FF5F38] shrink-0" />
-                      <div className="min-w-0">
-                        <div className="font-bold text-[#111827] truncate">{semData.finalReportFile.name}</div>
-                        <div className="text-[11px] text-slate-500">
-                          {semData.finalReportFile.size} • Submitted {semData.finalReportSubmittedAt || semData.finalReportFile.uploadedAt}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openInternshipDocument("Final Internship Project Report", semData.finalReportFile, student, semData)
-                        }
-                        className="px-3 py-2 rounded-xl text-xs font-bold bg-[#FAF2EC] hover:bg-[#0B2E26] hover:text-white text-[#111827] border border-[#EADBD0] transition inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <span>Open</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleVerifyInternshipReport}
-                        disabled={semData.finalReportVerified}
-                        className={`px-4 py-2 rounded-xl text-xs font-extrabold transition shrink-0 ${
-                          semData.finalReportVerified
-                            ? "bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-default"
-                            : "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
-                        }`}
-                      >
-                        {semData.finalReportVerified ? "✓ Report Verified" : "Verify Final Report"}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-slate-500 italic">
-                    Student can upload their Final Internship Project Report once Review 1 &amp; Review 2 are completed.
-                  </p>
-                )}
+                <button
+                  type="button"
+                  onClick={handleVerifyInternshipReport}
+                  disabled={semData.finalReportVerified}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition shrink-0 ${
+                    semData.finalReportVerified
+                      ? "bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-default"
+                      : "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                  }`}
+                >
+                  {semData.finalReportVerified ? "✓ Report Verified" : "Verify Final Report"}
+                </button>
               </div>
             )}
+          </div>
 
-            <div className="flex justify-end pt-2 border-t border-[#EADBD0]/60">
-              <button
-                type="button"
-                onClick={() => setEvaluatingInternship(null)}
-                className="px-4 py-2 rounded-xl border border-[#EADBD0] bg-white hover:bg-[#FAF2EC] text-xs font-bold text-slate-600 transition cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
+          {/* Modal Footer */}
+          <div className="px-6 py-4 bg-[#FAF2EC] border-t border-[#EADBD0] flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setEvaluatingInternship(null)}
+              className="px-4 py-2 rounded-xl border border-[#EADBD0] bg-white hover:bg-slate-50 text-xs font-bold text-slate-600 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSaveInternshipReview(activePhase)}
+              className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl shadow-xs transition cursor-pointer"
+            >
+              {existingTotal !== null && existingTotal !== undefined
+                ? `Update Review ${activePhase} Marks (${phaseTotal} / 125)`
+                : `Submit & Finalize Marks (${phaseTotal} / 125)`}
+            </button>
           </div>
         </div>
       </div>
@@ -3516,6 +3468,90 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
     );
   };
 
+  const renderInternshipDocsModal = () => {
+    if (!internshipDocsModalStudent) return null;
+    const { student, semData, semKey } = internshipDocsModalStudent;
+    const allDocs = getStudentInternshipDocs(semData);
+    const uploadedDocs = allDocs.filter((d) => d.file);
+
+    return (
+      <div
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setInternshipDocsModalStudent(null);
+        }}
+        className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+      >
+        <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-[#EADBD0] overflow-hidden animate-scaleIn">
+          <div className="p-5 bg-[#FAF2EC] border-b border-[#EADBD0] flex items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-[#FF5F38]/10 text-[#FF5F38]">
+                  {semKey} Sem Internship Documents
+                </span>
+                <span className="text-[10px] font-bold text-slate-500">{student.formattedTeamId}</span>
+              </div>
+              <h3 className="text-base font-black text-[#111827] mt-1">
+                {semData?.studentName || student.name} — Uploaded Documents ({uploadedDocs.length} / {allDocs.length})
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setInternshipDocsModalStudent(null)}
+              className="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-[#EADBD0] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-5 overflow-y-auto space-y-2.5 flex-1">
+            {allDocs.map((doc) => (
+              <div
+                key={doc.key}
+                className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${
+                  doc.file
+                    ? "bg-emerald-50/60 border-emerald-200"
+                    : "bg-[#FAF2EC]/45 border-[#EADBD0]"
+                }`}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <FileText className={`w-4 h-4 shrink-0 ${doc.file ? "text-emerald-700" : "text-slate-400"}`} />
+                    <span className="text-xs font-extrabold text-[#111827] truncate">{doc.label}</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-[#EADBD0] text-slate-500 shrink-0">
+                      {doc.phase}
+                    </span>
+                  </div>
+                  {doc.file ? (
+                    <div className="text-[11px] text-emerald-700 font-medium truncate mt-1 pl-6" title={doc.file.name}>
+                      {doc.file.name} • {doc.file.size} {doc.file.uploadedAt ? `• ${doc.file.uploadedAt}` : ""}
+                    </div>
+                  ) : (
+                    <div className="text-[11px] text-slate-400 italic mt-0.5 pl-6">Not uploaded yet</div>
+                  )}
+                </div>
+
+                {doc.file ? (
+                  <button
+                    type="button"
+                    onClick={() => openInternshipDocument(doc.label, doc.file, student, semData)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[11px] font-bold transition cursor-pointer shrink-0"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Open</span>
+                  </button>
+                ) : (
+                  <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white text-slate-400 border border-[#EADBD0] shrink-0">
+                    Pending
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   // ═══════════════════════════════════════════════════════════════════════════
   return (
     <div>
@@ -3524,6 +3560,8 @@ export default function ReviewerPortalContent({ initialTab } = {}) {
       {activeTab === "internships" && renderEvaluateInternships()}
       {activeTab === "profile" && renderProfile()}
       {diaryModalTeam && renderProjectDiaryModal()}
+      {docsModalTeam && renderProjectDocsModal()}
+      {internshipDocsModalStudent && renderInternshipDocsModal()}
       {evaluatingInternship && renderEvaluateInternshipModal()}
       {previewingInternshipDoc && renderInternshipDocViewerModal()}
     </div>

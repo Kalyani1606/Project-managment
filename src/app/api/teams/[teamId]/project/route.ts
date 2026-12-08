@@ -10,6 +10,50 @@ import {
   upsertTeamLiteratureMeta,
 } from "@/lib/teamDb";
 
+export async function GET(
+  request: Request,
+  { params }: { params: { teamId: string } }
+) {
+  try {
+    const session = getSessionTokenPayload();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const docId = searchParams.get("docId")?.trim();
+    const team = await findTeamByKey(params.teamId);
+    if (!team) {
+      return NextResponse.json({ error: "Team not found" }, { status: 404 });
+    }
+
+    const isTeamMember =
+      team.creatorId === session.userId ||
+      team.members.some((m) => m.userId === session.userId);
+    const isStaffViewer = ["TEACHER", "HOD", "MENTOR", "REVIEWER", "COORDINATOR"].includes(session.role);
+
+    if (!isTeamMember && !isStaffViewer) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    const metaMap = await getTeamLiteratureMetaMap([team.id], { includeDataUrls: Boolean(docId) });
+    const meta = metaMap.get(team.id) || null;
+
+    if (docId) {
+      const foundDoc = (meta?.projectDocuments || []).find((d: any) => d?.id === docId) || null;
+      if (!foundDoc) {
+        return NextResponse.json({ error: "Document not found" }, { status: 404 });
+      }
+      return NextResponse.json({ document: foundDoc });
+    }
+
+    return NextResponse.json({ team: formatTeamPayload(team, meta) });
+  } catch (error: any) {
+    console.error("Team project GET error:", error);
+    return NextResponse.json({ error: error.message || "Failed to fetch project details" }, { status: 500 });
+  }
+}
+
 export async function PUT(
   request: Request,
   { params }: { params: { teamId: string } }
@@ -40,10 +84,15 @@ export async function PUT(
     const isTeamMember =
       team.creatorId === session.userId ||
       team.members.some((m) => m.userId === session.userId);
+    const isTeamMentor =
+      Array.isArray(team.projects) &&
+      team.projects.some((p: any) =>
+        (p.guideRequests || []).some((gr: any) => gr.teacher?.userId === session.userId)
+      );
 
-    if (!isTeamMember) {
+    if (!isTeamMember && !isTeamMentor) {
       return NextResponse.json(
-        { error: "Only members of this team can update project details." },
+        { error: "Only members or the assigned mentor of this team can update project details." },
         { status: 403 }
       );
     }
@@ -55,6 +104,13 @@ export async function PUT(
     const hasReason = body?.domainReason !== undefined;
     const hasPapers = Array.isArray(body?.researchPapers);
     const hasBasePaper = body?.basePaper !== undefined;
+    const incomingDocs = Array.isArray(body?.projectDocuments)
+      ? body.projectDocuments
+      : Array.isArray(body?.documents)
+      ? body.documents
+      : null;
+    const hasDocs = incomingDocs !== null;
+    const hasDiary = Array.isArray(body?.projectDiary);
 
     const latestProject = Array.isArray(team.projects) ? team.projects[0] : null;
     const nextDomain = hasDomain ? String(body.domain || "").trim() : undefined;
@@ -93,12 +149,14 @@ export async function PUT(
       });
     }
 
-    if (hasReason || hasShortDesc || hasPapers || hasBasePaper) {
+    if (hasReason || hasShortDesc || hasPapers || hasBasePaper || hasDocs || hasDiary) {
       await upsertTeamLiteratureMeta(team.id, {
         ...(hasReason ? { domainReason: String(body.domainReason || "") } : {}),
         ...(hasShortDesc ? { shortDescription: String(body.shortDescription || "") } : {}),
         ...(hasPapers ? { researchPapers: body.researchPapers } : {}),
         ...(hasBasePaper ? { basePaper: body.basePaper } : {}),
+        ...(hasDocs ? { projectDocuments: incomingDocs } : {}),
+        ...(hasDiary ? { projectDiary: body.projectDiary } : {}),
       });
     }
 
@@ -113,6 +171,7 @@ export async function PUT(
     invalidateTtlCache("teams:");
     invalidateTtlCache("mentor:");
     invalidateTtlCache("coordinator:");
+    invalidateTtlCache("reviewer:");
 
     return NextResponse.json({
       success: true,

@@ -7,7 +7,7 @@ import { withTtlCache } from "@/lib/ttlCache";
 // Returns all reviewers with their assignments, mentors, students, and teams
 export async function GET() {
   try {
-    const payload = getSessionTokenPayload();
+    const payload = getSessionTokenPayload("coordinator");
     if (!payload) {
       return NextResponse.json({ error: "Unauthorized. Coordinator or HOD access required." }, { status: 401 });
     }

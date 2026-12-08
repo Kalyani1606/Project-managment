@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionTokenPayload } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatAssignedTeamId } from "@/lib/teamCode";
 import { invalidateTtlCache } from "@/lib/ttlCache";
@@ -8,7 +8,7 @@ import { invalidateTtlCache } from "@/lib/ttlCache";
 // Assign a reviewer to a team/project with strict mentor-reviewer conflict prevention
 export async function POST(req: Request) {
   try {
-    const session = await getSessionUser();
+    const session = getSessionTokenPayload("coordinator");
     if (!session) {
       return NextResponse.json({ error: "Unauthorized. Coordinator or HOD access required." }, { status: 401 });
     }
@@ -23,38 +23,40 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "teamId and reviewerId are required." }, { status: 400 });
     }
 
-    // 1. Fetch reviewer
-    const reviewer = await prisma.user.findUnique({
-      where: { id: reviewerId },
-      include: { reviewerProfile: true },
-    });
+    // 1 & 2. Fetch reviewer and team in parallel
+    const teamInclude = {
+      projects: {
+        include: {
+          guideRequests: {
+            where: { status: "ACCEPTED" },
+            include: {
+              teacher: {
+                include: { user: true },
+              },
+            },
+          },
+          reviewAssignments: true,
+        },
+      },
+    } as const;
+
+    const [reviewer, directTeam] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: reviewerId },
+        include: { reviewerProfile: true },
+      }),
+      prisma.team.findUnique({
+        where: { id: teamId },
+        include: teamInclude,
+      }),
+    ]);
 
     if (!reviewer || reviewer.role !== "REVIEWER") {
       return NextResponse.json({ error: "Selected user is not a valid reviewer." }, { status: 404 });
     }
 
-    // 2. Fetch team & its project + mentor details
-    let team = await prisma.team.findUnique({
-      where: { id: teamId },
-      include: {
-        projects: {
-          include: {
-            guideRequests: {
-              where: { status: "ACCEPTED" },
-              include: {
-                teacher: {
-                  include: { user: true },
-                },
-              },
-            },
-            reviewAssignments: true,
-          },
-        },
-      },
-    });
-
+    let team = directTeam;
     if (!team) {
-      // Try fallback by teamName
       team = await prisma.team.findFirst({
         where: {
           OR: [
@@ -62,21 +64,7 @@ export async function POST(req: Request) {
             { teamName: { contains: teamId, mode: "insensitive" } },
           ],
         },
-        include: {
-          projects: {
-            include: {
-              guideRequests: {
-                where: { status: "ACCEPTED" },
-                include: {
-                  teacher: {
-                    include: { user: true },
-                  },
-                },
-              },
-              reviewAssignments: true,
-            },
-          },
-        },
+        include: teamInclude,
       });
     }
 
@@ -124,86 +112,74 @@ export async function POST(req: Request) {
       }
     }
 
-    // 4. Remove any existing reviewer assignment on this project if replacing
-    const existingAssignment = await prisma.reviewAssignment.findFirst({
-      where: { projectId: project.id },
-    });
+    // 4. Upsert reviewer assignment + fetch team ordering in parallel
+    const existingAssignment = project.reviewAssignments?.[0] || null;
+    const deadlineDate = reviewDeadline ? new Date(reviewDeadline) : null;
 
-    let assignment;
-    if (existingAssignment) {
-      assignment = await prisma.reviewAssignment.update({
-        where: { id: existingAssignment.id },
-        data: {
-          reviewerId: reviewer.id,
-          reviewDeadline: reviewDeadline ? new Date(reviewDeadline) : null,
-          assignedById: session!.id,
-          status: "PENDING",
-        },
-        include: {
-          reviewer: { include: { reviewerProfile: true } },
-          project: { include: { team: true } },
-        },
-      });
-    } else {
-      assignment = await prisma.reviewAssignment.create({
-        data: {
-          reviewerId: reviewer.id,
-          projectId: project.id,
-          teamId: team.id,
-          assignedById: session!.id,
-          reviewDeadline: reviewDeadline ? new Date(reviewDeadline) : null,
-          status: "PENDING",
-        },
-        include: {
-          reviewer: { include: { reviewerProfile: true } },
-          project: { include: { team: true } },
-        },
-      });
-    }
+    const [assignment, allTeamsOrder] = await Promise.all([
+      existingAssignment
+        ? prisma.reviewAssignment.update({
+            where: { id: existingAssignment.id },
+            data: {
+              reviewerId: reviewer.id,
+              reviewDeadline: deadlineDate,
+              assignedById: session.userId,
+              status: "PENDING",
+            },
+          })
+        : prisma.reviewAssignment.create({
+            data: {
+              reviewerId: reviewer.id,
+              projectId: project.id,
+              teamId: team.id,
+              assignedById: session.userId,
+              reviewDeadline: deadlineDate,
+              status: "PENDING",
+            },
+          }),
+      prisma.team.findMany({
+        orderBy: [{ semester: "asc" }, { teamName: "asc" }],
+        select: { id: true, teamName: true },
+      }),
+    ]);
 
-    const allTeamsOrder = await prisma.team.findMany({
-      orderBy: [{ semester: "asc" }, { teamName: "asc" }],
-      select: { id: true, teamName: true },
-    });
     const formattedTeamId = formatAssignedTeamId(team, {
       allTeams: allTeamsOrder,
       mentorName: mentorUser?.name || "",
       reviewerName: reviewer.name,
     });
 
-    // 5. Send Notification to Reviewer
+    // 5. Batch Notifications to Reviewer & Team Creator
     try {
-      await prisma.notification.create({
-        data: {
+      const notifs = [
+        {
           userId: reviewer.id,
           type: "REVIEWER_ASSIGNMENT",
           title: `New Team Assigned (${formattedTeamId})`,
-          message: `Coordinator ${session?.name || "Coordinator"} assigned you to review "${project.projectTitle}" (Team ID: ${formattedTeamId}, ${team.semester}th Sem).`,
-          link: "/reviewer?tab=assignments",
+          message: `Coordinator ${session.name || "Coordinator"} assigned you to review "${project.projectTitle}" (Team ID: ${formattedTeamId}, ${team.semester}th Sem).`,
+          link: "/reviewer?tab=evaluate",
         },
-      });
+        ...(team.creatorId
+          ? [
+              {
+                userId: team.creatorId,
+                type: "REVIEWER_ASSIGNED",
+                title: `Reviewer Assigned (${formattedTeamId})`,
+                message: `${reviewer.name} has been assigned as your project reviewer for "${project.projectTitle}" (Team ID: ${formattedTeamId}).`,
+                link: "/student",
+              },
+            ]
+          : []),
+      ];
+      await prisma.notification.createMany({ data: notifs });
     } catch (e) {
-      console.warn("Could not create notification for reviewer:", e);
-    }
-
-    // 6. Send Notification to Team Creator
-    if (team.creatorId) {
-      try {
-        await prisma.notification.create({
-          data: {
-            userId: team.creatorId,
-            type: "REVIEWER_ASSIGNED",
-            title: `Reviewer Assigned (${formattedTeamId})`,
-            message: `${reviewer.name} has been assigned as your project reviewer for "${project.projectTitle}" (Team ID: ${formattedTeamId}).`,
-            link: "/student/projects",
-          },
-        });
-      } catch (e) {
-        console.warn("Could not create notification for team creator:", e);
-      }
+      console.warn("Could not create assignment notifications:", e);
     }
 
     invalidateTtlCache("coordinator:");
+    invalidateTtlCache("reviewer:");
+    invalidateTtlCache("teams:");
+    invalidateTtlCache("notifications:");
 
     return NextResponse.json({
       success: true,
@@ -228,7 +204,7 @@ export async function POST(req: Request) {
 // Unassign a reviewer from a team
 export async function DELETE(req: Request) {
   try {
-    const session = await getSessionUser();
+    const session = getSessionTokenPayload("coordinator");
     if (!session) {
       return NextResponse.json({ error: "Unauthorized. Coordinator or HOD access required." }, { status: 401 });
     }
@@ -244,23 +220,15 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "assignmentId or teamId required." }, { status: 400 });
     }
 
-    let targetId = assignmentId;
-    if (!targetId && teamId) {
-      const existing = await prisma.reviewAssignment.findFirst({
-        where: { teamId },
-      });
-      targetId = existing?.id ?? null;
+    if (assignmentId) {
+      await prisma.reviewAssignment.delete({ where: { id: assignmentId } });
+    } else if (teamId) {
+      await prisma.reviewAssignment.deleteMany({ where: { teamId } });
     }
-
-    if (!targetId) {
-      return NextResponse.json({ error: "Assignment not found." }, { status: 404 });
-    }
-
-    await prisma.reviewAssignment.delete({
-      where: { id: targetId },
-    });
 
     invalidateTtlCache("coordinator:");
+    invalidateTtlCache("reviewer:");
+    invalidateTtlCache("teams:");
 
     return NextResponse.json({
       success: true,

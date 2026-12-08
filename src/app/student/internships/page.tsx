@@ -396,31 +396,35 @@ export default function StudentInternshipsPage() {
           </div>
         </div>
 
-        {/* 7th & 8th Semester Cards (Matched to Student Dashboard Card Design) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+        {/* 7th & 8th Semester Cards (Compact Card Design matching Projects Section) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {SEMESTER_CARDS.map((card) => (
             <div
               key={card.key}
               onClick={() => setSelectedSem(card.key)}
-              className="bg-white border-2 border-[#EADBD0]/60 hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 sm:p-8 lg:p-9 min-h-[380px] lg:min-h-[430px] flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer group"
+              className="bg-white border border-[#EADBD0] hover:border-[#FF5F38] shadow-sm hover:shadow-xl rounded-3xl p-7 flex flex-col relative overflow-hidden transition-all duration-300 hover:-translate-y-1.5 cursor-pointer group"
             >
-              <div className={`absolute top-7 left-7 px-3.5 py-1.5 ${card.badgeStyle} font-black text-sm sm:text-base rounded-xl`}>
+              <div className={`absolute top-6 left-6 px-3 py-1 ${card.badgeStyle} font-black text-sm rounded-lg`}>
                 {card.badgeNum}
               </div>
 
-              <div className="flex justify-center mt-10 mb-8 relative">
-                <div className={`absolute inset-0 ${card.glowBg} blur-xl rounded-full`} />
-                <span className="text-[88px] lg:text-[100px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110">
+              <div className="absolute top-6 right-6 flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-[#FAF2EC] text-[#FF5F38] border border-[#EADBD0]">
+                <span>250 Marks</span>
+              </div>
+
+              <div className="flex justify-center mt-10 mb-6 relative">
+                <div className={`absolute inset-0 ${card.glowBg} blur-2xl rounded-full transform scale-125`} />
+                <span className="text-[76px] filter drop-shadow-lg relative z-10 duration-300 group-hover:scale-110 select-none transition-transform">
                   {card.emoji}
                 </span>
               </div>
 
-              <div className="flex-1 space-y-2.5">
-                <h3 className="text-xl sm:text-2xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
+              <div className="flex-1 space-y-2 text-left">
+                <h3 className="text-xl font-black text-[#111827] group-hover:text-[#FF5F38] transition-colors">
                   {card.title}
                 </h3>
-                <p className="text-sm sm:text-base font-bold text-slate-500">{card.subtitle}</p>
-                <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed min-h-[72px]">
+                <p className="text-sm font-bold text-slate-600">{card.subtitle}</p>
+                <p className="text-xs text-slate-500 leading-relaxed min-h-[44px]">
                   {card.description}
                 </p>
               </div>
@@ -431,11 +435,11 @@ export default function StudentInternshipsPage() {
                   e.stopPropagation();
                   setSelectedSem(card.key);
                 }}
-                className="mt-7 pt-5 border-t border-[#EADBD0]/60 flex items-center justify-between text-[#FF5F38] font-bold text-sm sm:text-base hover:text-[#E54D26] cursor-pointer"
+                className="mt-6 pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between text-xs font-bold text-slate-600 group-hover:text-[#FF5F38] transition-colors cursor-pointer"
               >
                 <span>Click to view internship</span>
-                <div className="w-10 h-10 rounded-full bg-[#FF5F38]/10 flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-colors">
-                  <ChevronRight className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-full bg-[#FF5F38]/10 text-[#FF5F38] flex items-center justify-center group-hover:bg-[#FF5F38] group-hover:text-white transition-all shadow-xs">
+                  <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                 </div>
               </button>
             </div>
@@ -838,7 +842,7 @@ export default function StudentInternshipsPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
           {REVIEW_PHASES.map((phase) => {
             const isR1 = phase.key === "review1";
             const isCompleted = isR1 ? currentData.review1Completed : currentData.review2Completed;
@@ -846,68 +850,75 @@ export default function StudentInternshipsPage() {
             const awardedTotal = isR1 ? currentData.review1Total : currentData.review2Total;
             const reviewerRemarks = isR1 ? currentData.review1MentorRemarks : currentData.review2MentorRemarks;
             const evaluatedBy = isR1 ? currentData.review1EvaluatedBy : currentData.review2EvaluatedBy;
+            const uploadedCount = phase.documents.filter((doc) => Boolean(currentData[doc.fieldKey])).length;
 
             return (
               <div
                 key={phase.key}
                 className="bg-white rounded-3xl border border-[#EADBD0] shadow-sm overflow-hidden hover:shadow-lg hover:border-[#FF5F38] transition-all duration-300 flex flex-col"
               >
-                <div className="p-6 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-lg font-black text-[#111827]">{phase.title}</h3>
-                    <p className="text-xs font-medium text-slate-500 mt-0.5">{phase.subtitle}</p>
+                {/* Header */}
+                <div className="px-6 py-4 border-b border-[#FADCC7] bg-[#FFF8F4] flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-base sm:text-lg font-black text-[#111827] truncate">{phase.title}</h3>
+                    <p className="text-xs font-medium text-slate-500 mt-0.5 truncate">{phase.subtitle}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full">
+                    <span className="px-3 py-1 bg-[#FFDAC5] text-[#D94625] font-bold text-xs rounded-full whitespace-nowrap">
                       {awardedTotal !== null && awardedTotal !== undefined ? `${awardedTotal} / 125 M` : phase.badge}
                     </span>
                     {isCompleted && (
-                      <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-bold text-[11px] rounded-full">
+                      <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-bold text-[11px] rounded-full whitespace-nowrap">
                         ✓ Done
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="p-6 space-y-5 flex-1 flex flex-col justify-between">
-                  <div className="space-y-3">
-                    {phase.items.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <div
-                          key={item.id}
-                          className="flex items-center justify-between p-3.5 rounded-2xl bg-[#FAF2EC]/45 border border-[#EADBD0] shadow-2xs"
-                        >
-                          <div className="flex items-center gap-3.5 min-w-0">
-                            <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-[#FF5F38] border border-[#EADBD0] shrink-0">
-                              <Icon className="w-5 h-5" />
+                {/* Body */}
+                <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5">
+                  <div className="space-y-4">
+                    {/* Rubric Components */}
+                    <div className="space-y-2.5">
+                      {phase.items.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#FAF2EC]/50 border border-[#EADBD0] shadow-2xs"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center text-[#FF5F38] border border-[#EADBD0] shrink-0">
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <span className="text-xs sm:text-sm font-bold text-[#111827] truncate">{item.title}</span>
                             </div>
-                            <span className="text-sm font-bold text-[#111827]">{item.title}</span>
+                            <span className="px-2.5 py-1 bg-white border border-[#FADCC7] rounded-lg font-bold text-[#D94625] shrink-0 text-xs whitespace-nowrap">
+                              {item.marks} M
+                            </span>
                           </div>
-                          <div className="px-3 py-1 bg-white border border-[#FADCC7] rounded-xl font-bold text-[#D94625] shrink-0 text-xs">
-                            {item.marks} M
-                          </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
 
+                    {/* Reviewer Feedback */}
                     {reviewerRemarks && (
-                      <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900">
+                      <div className="px-3.5 py-2.5 rounded-xl bg-emerald-50/75 border border-emerald-200 text-xs text-emerald-900">
                         <div className="font-extrabold mb-0.5">
                           Reviewer Feedback{evaluatedBy ? ` (${evaluatedBy})` : ""}:
                         </div>
-                        <div>{reviewerRemarks}</div>
+                        <div className="leading-relaxed">{reviewerRemarks}</div>
                       </div>
                     )}
 
                     {/* Submit Documents Section */}
-                    <div className="pt-2 space-y-2.5">
+                    <div className="pt-1 space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF5F38]">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#FF5F38]">
                           Submit Documents
                         </span>
-                        <span className="text-[11px] font-bold text-slate-500">
-                          {phase.documents.filter((doc) => Boolean(currentData[doc.fieldKey])).length} / {phase.documents.length} Uploaded
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FAF2EC] text-slate-600 border border-[#EADBD0]">
+                          {uploadedCount} / {phase.documents.length} Uploaded
                         </span>
                       </div>
 
@@ -917,23 +928,23 @@ export default function StudentInternshipsPage() {
                           return (
                             <div
                               key={doc.fieldKey}
-                              className={`p-3 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition ${
+                              className={`px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 transition ${
                                 uploaded
                                   ? "bg-emerald-50/70 border-emerald-200"
-                                  : "bg-[#FAF2EC]/60 border-[#EADBD0]"
+                                  : "bg-[#FAF2EC]/55 border-[#EADBD0]"
                               }`}
                             >
-                              <div className="min-w-0">
+                              <div className="min-w-0 flex-1">
                                 <div className="text-xs font-extrabold text-[#111827] flex items-center gap-1.5">
                                   <FileText className={`w-3.5 h-3.5 shrink-0 ${uploaded ? "text-emerald-700" : "text-[#FF5F38]"}`} />
-                                  <span>{doc.label}</span>
+                                  <span className="truncate">{doc.label}</span>
                                 </div>
                                 {uploaded ? (
                                   <div className="text-[11px] text-emerald-700 font-medium truncate mt-0.5" title={uploaded.name}>
                                     {uploaded.name} • {uploaded.size}
                                   </div>
                                 ) : (
-                                  <div className="text-[11px] text-slate-500 mt-0.5">
+                                  <div className="text-[11px] text-slate-500 truncate mt-0.5">
                                     Accepted: {doc.hint}
                                   </div>
                                 )}
@@ -945,11 +956,11 @@ export default function StudentInternshipsPage() {
                                     <button
                                       type="button"
                                       onClick={() => handleOpenUploadedFile(uploaded)}
-                                      className="px-2.5 py-1.5 bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[11px] font-bold rounded-xl cursor-pointer transition"
+                                      className="px-2.5 py-1.5 bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[11px] font-bold rounded-lg cursor-pointer transition"
                                     >
                                       Open
                                     </button>
-                                    <label className="px-2.5 py-1.5 bg-white hover:bg-[#FAF2EC] text-[#111827] text-[11px] font-bold rounded-xl border border-[#EADBD0] cursor-pointer transition">
+                                    <label className="px-2.5 py-1.5 bg-white hover:bg-[#FAF2EC] text-[#111827] text-[11px] font-bold rounded-lg border border-[#EADBD0] cursor-pointer transition">
                                       Replace
                                       <input
                                         type="file"
@@ -966,16 +977,16 @@ export default function StudentInternshipsPage() {
                                           [doc.fieldKey]: null,
                                         }))
                                       }
-                                      className="p-1.5 bg-white hover:bg-rose-50 text-rose-600 rounded-xl border border-[#EADBD0] cursor-pointer transition"
+                                      className="p-1.5 bg-white hover:bg-rose-50 text-rose-600 rounded-lg border border-[#EADBD0] cursor-pointer transition"
                                       title={`Remove ${doc.label}`}
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
                                   </>
                                 ) : (
-                                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-[11px] font-bold rounded-xl shadow-2xs cursor-pointer transition">
-                                    <Upload className="w-3.5 h-3.5" />
-                                    <span>Upload {doc.label}</span>
+                                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-[11px] font-bold rounded-lg shadow-2xs cursor-pointer transition whitespace-nowrap">
+                                    <Upload className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Upload</span>
                                     <input
                                       type="file"
                                       accept={doc.accept}
@@ -992,6 +1003,7 @@ export default function StudentInternshipsPage() {
                     </div>
                   </div>
 
+                  {/* Footer */}
                   <div className="pt-4 border-t border-[#EADBD0]/60 flex items-center justify-between gap-3">
                     <span className="text-xs font-semibold text-slate-500">
                       {isCompleted ? `Completed on ${completedAt}` : "Evaluation status: Pending"}
@@ -1000,7 +1012,7 @@ export default function StudentInternshipsPage() {
                       type="button"
                       onClick={() => handleCompleteReview(phase.key)}
                       disabled={isCompleted}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                         isCompleted
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
                           : "bg-[#0B2E26] hover:bg-[#FF5F38] text-white shadow-xs"

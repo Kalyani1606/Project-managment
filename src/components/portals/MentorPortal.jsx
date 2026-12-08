@@ -171,7 +171,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
     employeeId: user?.teacherProfile?.designation || data.mentorProfile?.employeeId || 'EMP-FACULTY',
   };
 
-  const [activeTab, setActiveTab] = useState(initialTab || 'dashboard');
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window !== "undefined") {
+      const tab = new URLSearchParams(window.location.search).get("tab");
+      if (tab) return tab === "requests" ? "dashboard" : tab;
+    }
+    return initialTab || 'dashboard';
+  });
   const [highlightedRequestId, setHighlightedRequestId] = useState(null);
 
   // Check URL parameters for active tab / invitation deep link
@@ -211,6 +217,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   const [internshipSyncTick, setInternshipSyncTick] = useState(0);
   const [apiMentorTeams, setApiMentorTeams] = useState([]);
   const [apiPendingRequests, setApiPendingRequests] = useState([]);
+  const [mentorTeamsLoading, setMentorTeamsLoading] = useState(true);
   const [mentorActionStatus, setMentorActionStatus] = useState(null);
   const [respondingRequestId, setRespondingRequestId] = useState(null);
   const [previewingInternshipDoc, setPreviewingInternshipDoc] = useState(null);
@@ -253,7 +260,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
     };
   }, [previewingInternshipDoc]);
 
-  const fetchMentorApiTeams = React.useCallback(async () => {
+  const fetchMentorApiTeams = React.useCallback(async (silent = false) => {
+    if (!silent) setMentorTeamsLoading(true);
     try {
       const res = await fetch('/api/mentor/teams', { cache: 'no-store' });
       if (!res.ok) return;
@@ -266,24 +274,29 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       }
     } catch {
       // keep existing fallback
+    } finally {
+      setMentorTeamsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (!user?.id || !["TEACHER", "HOD"].includes(user?.role)) return;
+    if (!user?.id || !["TEACHER", "HOD"].includes(user?.role)) {
+      setMentorTeamsLoading(false);
+      return;
+    }
     let lastSync = Date.now();
-    fetchMentorApiTeams();
+    fetchMentorApiTeams(false);
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       lastSync = Date.now();
-      fetchMentorApiTeams();
+      fetchMentorApiTeams(true);
     }, 30000);
     const onFocusOrVis = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       const now = Date.now();
-      if (now - lastSync < 15000) return;
+      if (now - lastSync < 25000) return;
       lastSync = now;
-      fetchMentorApiTeams();
+      fetchMentorApiTeams(true);
     };
     if (typeof window !== 'undefined') {
       window.addEventListener('focus', onFocusOrVis);
@@ -383,6 +396,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       currentStage: 'Planning & Architecture',
       researchPapers: Array.isArray(item.researchPapers) ? item.researchPapers : [],
       basePaper: item.basePaper || null,
+      documents: Array.isArray(item.documents) ? item.documents : [],
+      projectDiary: Array.isArray(item.projectDiary) ? item.projectDiary : [],
       isApi: true,
     };
   };
@@ -629,7 +644,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       clearAllNotifications();
     }
   };
-  
+
   // Filtered Teams based on selected semester, search query, and stage
   const filteredTeams = assignedTeams.filter(t => {
     const matchesSemester = !selectedSemester || selectedSemester === 'All' || t.currentSemester === selectedSemester;
@@ -684,18 +699,44 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
     });
   };
 
-  const handleApproveWithFeedback = (e) => {
+  const getTeamDiaryList = (team) =>
+    team?.isApi
+      ? Array.isArray(team.projectDiary)
+        ? team.projectDiary
+        : []
+      : (data.projectDiary || []).filter((d) => d.teamId === team?.id);
+
+  const handleApproveWithFeedback = async (e) => {
     e.preventDefault();
     if (!evaluatingEntry) return;
 
-    approveStudentReviewLog(evaluatingEntry.id, {
+    const mentorUpdate = {
       mentorObservations: approvalForm.mentorObservations,
       mentorFeedback: approvalForm.mentorFeedback,
       improvementsSuggested: approvalForm.improvementsSuggested,
       nextReviewDate: approvalForm.nextReviewDate,
       tasksGivenList: approvalForm.tasks.filter(t => t.task && t.task.trim() !== ''),
-      mentorName: profile.fullName
-    });
+      mentorName: profile.fullName,
+      status: 'Approved',
+    };
+
+    approveStudentReviewLog(evaluatingEntry.id, mentorUpdate);
+
+    if (currentTeam?.dbId) {
+      const nextDiary = getTeamDiaryList(currentTeam).map((entry) =>
+        entry.id === evaluatingEntry.id ? { ...entry, ...mentorUpdate } : entry
+      );
+      try {
+        await fetch(`/api/teams/${encodeURIComponent(currentTeam.dbId)}/project`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ projectDiary: nextDiary }),
+        });
+        await fetchMentorApiTeams();
+      } catch (err) {
+        console.warn('Unable to save mentor diary approval to server:', err);
+      }
+    }
 
     setEvaluatingEntry(null);
   };
@@ -711,15 +752,32 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   // Profile Form State
   const [profileForm, setProfileForm] = useState({ ...profile });
 
-  const handleDocSubmit = (e) => {
+  const handleDocSubmit = async (e) => {
     e.preventDefault();
     if (!currentTeam || !newDocForm.title) return;
-    uploadTeamProjectDocument(currentTeam.id, {
+    const docEntry = {
+      id: `DOC-${Date.now()}`,
+      date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
       title: newDocForm.title,
       type: newDocForm.type,
       reviewId: newDocForm.reviewId,
-      size: newDocForm.size
-    });
+      size: newDocForm.size,
+      url: '#',
+    };
+    uploadTeamProjectDocument(currentTeam.id, docEntry);
+    if (currentTeam.dbId) {
+      try {
+        const nextDocs = [...(currentTeam.documents || []), docEntry];
+        await fetch(`/api/teams/${encodeURIComponent(currentTeam.dbId)}/project`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ projectDocuments: nextDocs }),
+        });
+        await fetchMentorApiTeams();
+      } catch (err) {
+        console.warn('Unable to sync mentor document to server:', err);
+      }
+    }
     setNewDocForm({ title: '', type: 'Progress Report', reviewId: 'General', size: '2.5 MB' });
     setShowDocModal(false);
   };
@@ -740,12 +798,12 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
   return (
     <div className="student-portal-theme min-h-screen bg-[#FAF2EC] text-[#111827] font-sans selection:bg-[#FF5F38] selection:text-white flex">
-      
+
       {/* ========================================================================= */}
       {/* LEFT SIDEBAR PANEL (Desktop)                                              */}
       {/* ========================================================================= */}
       <aside className="w-64 xl:w-72 bg-[#FAF2EC] border-r border-[#EADBD0] hidden md:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30">
-        
+
         {/* Brand */}
         <div className="p-6 lg:p-7">
           <Link href="/mentor" className="flex flex-col gap-1">
@@ -783,11 +841,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                   }
                   setMobileSidebarOpen(false);
                 }}
-                className={`group w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-base lg:text-[1.05rem] font-bold border-2 transition-all cursor-pointer ${
-                  isSelected
+                className={`group w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-base lg:text-[1.05rem] font-bold border-2 transition-all cursor-pointer ${isSelected
                     ? 'bg-[#FF5F38] text-white border-black shadow-md shadow-[#FF5F38]/20'
                     : 'border-transparent text-slate-500 hover:bg-[#FF5F38] hover:text-white hover:border-black hover:shadow-md hover:shadow-[#FF5F38]/20 active:bg-[#FF5F38] active:text-white active:border-black'
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-3.5">
                   <Icon className={`w-5 h-5 shrink-0 transition-colors ${isSelected ? 'text-white' : 'text-slate-400 group-hover:text-white group-active:text-white'}`} />
@@ -849,11 +906,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     setActiveTab(item.id);
                     setMobileSidebarOpen(false);
                   }}
-                  className={`group flex items-center justify-between px-4 py-4 rounded-3xl text-base font-bold border-2 transition-all ${
-                    isSelected
+                  className={`group flex items-center justify-between px-4 py-4 rounded-3xl text-base font-bold border-2 transition-all ${isSelected
                       ? 'bg-[#FF5F38] text-white border-black shadow-md'
                       : 'border-transparent text-slate-600 bg-white shadow-sm hover:bg-[#FF5F38] hover:text-white hover:border-black hover:shadow-md active:bg-[#FF5F38] active:text-white active:border-black'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-3">
                     <Icon className="w-5 h-5 shrink-0" />
@@ -870,7 +926,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       {/* MAIN CONTENT AREA                                                         */}
       {/* ========================================================================= */}
       <div className="mentor-portal-content flex-1 flex flex-col min-h-screen overflow-x-hidden">
-        
+
         {/* Top Header Bar for Mobile & Search */}
         <header className="sticky top-0 z-40 bg-[#FAF2EC]/95 backdrop-blur-md py-4 px-6 md:px-10 border-b border-[#EADBD0] flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -901,11 +957,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                   setShowNotificationDropdown(prev => !prev);
                   setShowProfileDropdown(false);
                 }}
-                className={`relative p-2 sm:p-2.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-center ${
-                  showNotificationDropdown
+                className={`relative p-2 sm:p-2.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-center ${showNotificationDropdown
                     ? 'bg-[#FF5F38] text-white border-[#FF5F38] shadow-md shadow-[#FF5F38]/25'
                     : 'bg-white hover:bg-white/90 border-[#EADBD0] text-slate-700 hover:text-[#FF5F38] shadow-xs'
-                }`}
+                  }`}
                 title="Notifications & Student Requests"
                 aria-label="Notifications"
               >
@@ -954,32 +1009,28 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     <button
                       type="button"
                       onClick={() => setNotifTab('requests')}
-                      className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                        notifTab === 'requests'
+                      className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${notifTab === 'requests'
                           ? 'bg-white text-[#111827] shadow-xs border border-[#EADBD0]'
                           : 'text-slate-500 hover:text-[#111827]'
-                      }`}
+                        }`}
                     >
                       <span>Student Requests</span>
-                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                        pendingRequests.length > 0 ? 'bg-[#FF5F38] text-white' : 'bg-slate-200 text-slate-600'
-                      }`}>
+                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${pendingRequests.length > 0 ? 'bg-[#FF5F38] text-white' : 'bg-slate-200 text-slate-600'
+                        }`}>
                         {pendingRequests.length}
                       </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setNotifTab('alerts')}
-                      className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                        notifTab === 'alerts'
+                      className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${notifTab === 'alerts'
                           ? 'bg-white text-[#111827] shadow-xs border border-[#EADBD0]'
                           : 'text-slate-500 hover:text-[#111827]'
-                      }`}
+                        }`}
                     >
                       <span>All Alerts</span>
-                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                        unreadAlertsCount > 0 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'
-                      }`}>
+                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${unreadAlertsCount > 0 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'
+                        }`}>
                         {allAlerts.length}
                       </span>
                     </button>
@@ -998,11 +1049,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         (showAllNotifRequests ? pendingRequests : pendingRequests.slice(0, 3)).map(team => (
                           <div
                             key={team.requestId || team.id}
-                            className={`p-3.5 rounded-2xl border transition space-y-2.5 ${
-                              highlightedRequestId && highlightedRequestId === team.requestId
+                            className={`p-3.5 rounded-2xl border transition space-y-2.5 ${highlightedRequestId && highlightedRequestId === team.requestId
                                 ? 'bg-orange-50/70 border-[#FF5F38] ring-2 ring-[#FF5F38]/25'
                                 : 'bg-[#FAF2EC]/70 border-amber-200 hover:border-amber-300'
-                            }`}
+                              }`}
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
@@ -1067,11 +1117,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                           <div
                             key={alert.id}
                             onClick={() => handleMarkSingleRead(alert.id, alert.isApi)}
-                            className={`p-3 rounded-2xl border transition-all cursor-pointer ${
-                              alert.read
+                            className={`p-3 rounded-2xl border transition-all cursor-pointer ${alert.read
                                 ? 'bg-white border-[#EADBD0]/60 opacity-70 hover:opacity-100'
                                 : 'bg-[#FF5F38]/5 border-[#FF5F38]/20 shadow-xs'
-                            }`}
+                              }`}
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-start gap-2 min-w-0">
@@ -1191,11 +1240,11 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
         {/* Main Content Body */}
         <main className="flex-1 w-full min-w-0 p-5 sm:p-8 lg:p-10 space-y-6">
-          
+
           {/* 1. DASHBOARD TAB */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
-              
+
               {/* Top Welcome Banner (Matches Student Portal) */}
               <div className="relative overflow-hidden bg-gradient-to-br from-[#FFDAC5] to-[#FFECD9] border border-[#FF5F38]/40 rounded-3xl p-8 sm:p-10 lg:p-12 shadow-md">
                 <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
@@ -1270,13 +1319,12 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
               {mentorActionStatus && (
                 <div
-                  className={`p-3.5 rounded-2xl text-xs font-semibold flex items-center justify-between gap-3 border ${
-                    mentorActionStatus.type === 'success'
+                  className={`p-3.5 rounded-2xl text-xs font-semibold flex items-center justify-between gap-3 border ${mentorActionStatus.type === 'success'
                       ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                       : mentorActionStatus.type === 'error'
-                      ? 'bg-rose-50 border-rose-200 text-rose-800'
-                      : 'bg-amber-50 border-amber-200 text-amber-800'
-                  }`}
+                        ? 'bg-rose-50 border-rose-200 text-rose-800'
+                        : 'bg-amber-50 border-amber-200 text-amber-800'
+                    }`}
                 >
                   <span>{mentorActionStatus.message}</span>
                   <button
@@ -1328,7 +1376,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
                   {/* Right Column: Quick Reminders / Upcoming */}
                   <div className="space-y-4">
-                     <h3 className="text-sm font-bold text-slate-700 flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-slate-700 flex items-center gap-2">
                       <Calendar className="w-4 h-4" /> Upcoming Deadlines
                     </h3>
                     <div className="space-y-3">
@@ -1370,7 +1418,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
           {/* 2A. MY TEAMS TAB - OVERVIEW (ONLY THE 3 SEMESTER CARDS) */}
           {activeTab === 'teams' && !selectedSemester && (
             <div className="space-y-6">
-              
+
               {/* Header Title & Subtitle */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
                 <div>
@@ -1449,7 +1497,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
           {/* 2B. DETAILED TEAMS & STUDENTS VIEW FOR THE SELECTED SEMESTER */}
           {activeTab === 'teams' && selectedSemester && (
             <div className="space-y-6">
-              
+
               {/* Header Navigation Bar with Back Button on Top and Semester Details Below */}
               <div className="p-5 sm:p-6 bg-white rounded-3xl border border-[#EADBD0] shadow-sm space-y-4">
                 <div>
@@ -1496,7 +1544,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs px-3 py-1 rounded-full whitespace-nowrap">
                           {currentTeam.currentSemester || selectedSemester}
                         </span>
-                        {data.projectDiary.some(d => d.teamId === currentTeam.id && d.status === 'Pending') && (
+                        {getTeamDiaryList(currentTeam).some(d => d.status === 'Pending') && (
                           <span className="bg-amber-50 text-amber-800 border border-amber-200 text-xs px-3 py-1 rounded-full font-bold whitespace-nowrap">
                             ⏳ Pending Diary Evaluation
                           </span>
@@ -1559,9 +1607,9 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         >
                           <BookOpen className="w-4 h-4 shrink-0" />
                           <span>Project Diary</span>
-                          {data.projectDiary.filter(d => d.teamId === currentTeam.id).length > 0 && (
+                          {getTeamDiaryList(currentTeam).length > 0 && (
                             <span className="bg-white/20 text-white text-[11px] font-mono px-2 py-0.5 rounded-full font-bold">
-                              {data.projectDiary.filter(d => d.teamId === currentTeam.id).length}
+                              {getTeamDiaryList(currentTeam).length}
                             </span>
                           )}
                         </button>
@@ -1570,88 +1618,88 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
                     {/* Replicated Student Final View */}
                     <div className="space-y-4 pt-2">
-                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
-                             <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Team & Mentor</h3>
-                             <p className="text-sm font-semibold text-[#111827] mb-1 font-mono"><span className="text-slate-500 font-sans font-medium">Team ID:</span> {formatMentorTeamId(currentTeam)}</p>
-                             
-                             <p className="text-sm font-semibold text-[#111827] mt-3 pt-3 border-t border-[#EADBD0]"><span className="text-slate-500 font-medium">Mentor:</span> {currentTeam.mentorName || "Pending Setup"}</p>
-                          </div>
-                          <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
-                             <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Domain & Topic</h3>
-                             <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Domain:</span> {currentTeam.domain || "Not Selected"}</p>
-                             <p className="text-sm font-semibold text-[#111827] mt-2 leading-relaxed"><span className="text-slate-500 font-medium">Topic:</span> {currentTeam.projectTitle || "Not Selected"}</p>
-                          </div>
-                       </div>
-                       <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
-                           <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Members ({currentTeam.members?.length || 0})</h3>
-                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                              {currentTeam.members?.map((m, idx) => (
-                                 <div key={idx} className="bg-white border border-[#EADBD0] p-3 rounded-xl shadow-2xs space-y-1">
-                                    <div className="flex items-center justify-between gap-1">
-                                      <span className="text-xs font-black text-slate-800">{m.name}</span>
-                                      {m.role && <span className="text-[10px] font-bold text-[#FF5F38] bg-[#FAF2EC] px-1.5 py-0.5 rounded">{m.role}</span>}
-                                    </div>
-                                    <div className="text-[11px] font-mono text-slate-600 flex items-center gap-1">
-                                      <span className="font-semibold">{m.regNo || m.rollNumber || "Student"}</span>
-                                    </div>
-                                    <div className="text-[11px] font-mono text-slate-700 font-bold flex items-center gap-1.5 pt-1 border-t border-slate-100">
-                                      <Phone className="w-3 h-3 text-[#FF5F38]" />
-                                      <span>{m.phoneNumber || m.phone || "+91 97410 65839"}</span>
-                                    </div>
-                                    {m.email && (
-                                      <div className="text-[10px] text-slate-500 flex items-center gap-1 truncate font-mono">
-                                        <Mail className="w-3 h-3 text-slate-400 shrink-0" />
-                                        <span className="truncate">{m.email}</span>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
+                          <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Team & Mentor</h3>
+                          <p className="text-sm font-semibold text-[#111827] mb-1 font-mono"><span className="text-slate-500 font-sans font-medium">Team ID:</span> {formatMentorTeamId(currentTeam)}</p>
+
+                          <p className="text-sm font-semibold text-[#111827] mt-3 pt-3 border-t border-[#EADBD0]"><span className="text-slate-500 font-medium">Mentor:</span> {currentTeam.mentorName || "Pending Setup"}</p>
+                        </div>
+                        <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
+                          <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Domain & Topic</h3>
+                          <p className="text-sm font-semibold text-[#111827] mb-1"><span className="text-slate-500 font-medium">Domain:</span> {currentTeam.domain || "Not Selected"}</p>
+                          <p className="text-sm font-semibold text-[#111827] mt-2 leading-relaxed"><span className="text-slate-500 font-medium">Topic:</span> {currentTeam.projectTitle || "Not Selected"}</p>
+                        </div>
+                      </div>
+                      <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
+                        <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Members ({currentTeam.members?.length || 0})</h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                          {currentTeam.members?.map((m, idx) => (
+                            <div key={idx} className="bg-white border border-[#EADBD0] p-3 rounded-xl shadow-2xs space-y-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-xs font-black text-slate-800">{m.name}</span>
+                                {m.role && <span className="text-[10px] font-bold text-[#FF5F38] bg-[#FAF2EC] px-1.5 py-0.5 rounded">{m.role}</span>}
+                              </div>
+                              <div className="text-[11px] font-mono text-slate-600 flex items-center gap-1">
+                                <span className="font-semibold">{m.regNo || m.rollNumber || "Student"}</span>
+                              </div>
+                              <div className="text-[11px] font-mono text-slate-700 font-bold flex items-center gap-1.5 pt-1 border-t border-slate-100">
+                                <Phone className="w-3 h-3 text-[#FF5F38]" />
+                                <span>{m.phoneNumber || m.phone || "+91 97410 65839"}</span>
+                              </div>
+                              {m.email && (
+                                <div className="text-[10px] text-slate-500 flex items-center gap-1 truncate font-mono">
+                                  <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <span className="truncate">{m.email}</span>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
+                        <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Literature Survey ({(currentTeam.researchPapers || []).length} Papers)</h3>
+                        {(currentTeam.researchPapers && currentTeam.researchPapers.length > 0) ? (
+                          <div className="overflow-x-auto bg-white rounded-xl border border-[#EADBD0] p-1">
+                            <table className="w-full text-left text-xs border-collapse">
+                              <thead>
+                                <tr className="border-b border-[#EADBD0] text-slate-500 bg-slate-50/50">
+                                  <th className="py-2 px-3">No.</th>
+                                  <th className="py-2 px-3">Paper Title</th>
+                                  <th className="py-2 px-3">Author(s)</th>
+                                  <th className="py-2 px-3">Publication / Journal</th>
+                                  <th className="py-2 px-3">Year</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100">
+                                {currentTeam.researchPapers.map((paper, idx) => (
+                                  <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                                    <td className="py-2.5 px-3 font-bold text-[#FF5F38]">{idx + 1}</td>
+                                    <td className="py-2.5 px-3 font-bold text-slate-800">
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        <span>{paper.title}</span>
+                                        {((currentTeam.basePaper?.id && paper.id === currentTeam.basePaper.id) ||
+                                          (currentTeam.basePaper?.title && paper.title === currentTeam.basePaper.title)) && (
+                                            <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 font-bold text-[10px] rounded-full">
+                                              Base Paper
+                                            </span>
+                                          )}
                                       </div>
-                                    )}
-                                 </div>
-                              ))}
-                           </div>
-                       </div>
-                       <div className="bg-[#FAF2EC] p-5 rounded-2xl border border-[#EADBD0]">
-                           <h3 className="text-xs font-bold text-[#FF5F38] mb-3 uppercase tracking-wider">Literature Survey ({(currentTeam.researchPapers || []).length} Papers)</h3>
-                           {(currentTeam.researchPapers && currentTeam.researchPapers.length > 0) ? (
-                             <div className="overflow-x-auto bg-white rounded-xl border border-[#EADBD0] p-1">
-                               <table className="w-full text-left text-xs border-collapse">
-                                 <thead>
-                                   <tr className="border-b border-[#EADBD0] text-slate-500 bg-slate-50/50">
-                                     <th className="py-2 px-3">No.</th>
-                                     <th className="py-2 px-3">Paper Title</th>
-                                     <th className="py-2 px-3">Author(s)</th>
-                                     <th className="py-2 px-3">Publication / Journal</th>
-                                     <th className="py-2 px-3">Year</th>
-                                   </tr>
-                                 </thead>
-                                 <tbody className="divide-y divide-slate-100">
-                                   {currentTeam.researchPapers.map((paper, idx) => (
-                                     <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                                       <td className="py-2.5 px-3 font-bold text-[#FF5F38]">{idx + 1}</td>
-                                       <td className="py-2.5 px-3 font-bold text-slate-800">
-                                         <div className="flex flex-wrap items-center gap-1.5">
-                                           <span>{paper.title}</span>
-                                           {((currentTeam.basePaper?.id && paper.id === currentTeam.basePaper.id) ||
-                                             (currentTeam.basePaper?.title && paper.title === currentTeam.basePaper.title)) && (
-                                             <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 font-bold text-[10px] rounded-full">
-                                               Base Paper
-                                             </span>
-                                           )}
-                                         </div>
-                                       </td>
-                                       <td className="py-2.5 px-3 text-slate-600">{paper.authors}</td>
-                                       <td className="py-2.5 px-3 text-slate-500">{paper.publication}</td>
-                                       <td className="py-2.5 px-3 font-mono font-medium text-slate-500">{paper.year}</td>
-                                     </tr>
-                                   ))}
-                                 </tbody>
-                               </table>
-                             </div>
-                           ) : (
-                             <div className="text-center py-4 bg-white rounded-xl border border-[#EADBD0] text-slate-400 text-xs font-medium">
-                               No papers uploaded yet
-                             </div>
-                           )}
-                       </div>
+                                    </td>
+                                    <td className="py-2.5 px-3 text-slate-600">{paper.authors}</td>
+                                    <td className="py-2.5 px-3 text-slate-500">{paper.publication}</td>
+                                    <td className="py-2.5 px-3 font-mono font-medium text-slate-500">{paper.year}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        ) : (
+                          <div className="text-center py-4 bg-white rounded-xl border border-[#EADBD0] text-slate-400 text-xs font-medium">
+                            No papers uploaded yet
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                   </div>
@@ -1660,7 +1708,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">
                       {selectedSemester} Teams ({filteredTeams.length})
                     </h3>
-                    
+
                     {filteredTeams.length === 0 ? (
                       <div className="bg-white p-8 rounded-3xl border border-[#EADBD0] text-center space-y-2">
                         <Users className="w-8 h-8 mx-auto text-slate-300" />
@@ -1678,7 +1726,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             <div className="font-black text-[#111827] mb-auto group-hover:text-[#FF5F38] transition-colors font-mono">{formatMentorTeamId(t, tIdx)}</div>
                             <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mt-3 border-t border-[#EADBD0] pt-3">
                               <User className="w-3 h-3 text-slate-400" />
-                              <span className="truncate">Leader: {t.members.find(m=>m.role==='Team Leader')?.name || t.members[0]?.name}</span>
+                              <span className="truncate">Leader: {t.members.find(m => m.role === 'Team Leader')?.name || t.members[0]?.name}</span>
                             </div>
                           </button>
                         ))}
@@ -1761,17 +1809,16 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       key={st}
                       type="button"
                       onClick={() => setQueryStatusFilter(st)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                        queryStatusFilter === st
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${queryStatusFilter === st
                           ? 'bg-[#FF5F38] text-white shadow-xs'
                           : 'text-slate-600 hover:text-[#111827]'
-                      }`}
+                        }`}
                     >
                       {st === 'ALL'
                         ? `All (${mentorQueries.length})`
                         : st === 'PENDING'
-                        ? `Pending (${pendingMentorQueries.length})`
-                        : `Answered (${mentorQueries.filter(q => q.status === 'ANSWERED' || q.status === 'RESOLVED').length})`}
+                          ? `Pending (${pendingMentorQueries.length})`
+                          : `Answered (${mentorQueries.filter(q => q.status === 'ANSWERED' || q.status === 'RESOLVED').length})`}
                     </button>
                   ))}
                 </div>
@@ -2084,11 +2131,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             type="button"
                             onClick={() => handleSendMentorReply(selectedQuery.id)}
                             disabled={!replyText.trim()}
-                            className={`px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-xs ${
-                              replyText.trim()
+                            className={`px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-xs ${replyText.trim()
                                 ? 'bg-[#FF5F38] hover:bg-[#E54D26] text-white shadow-md shadow-[#FF5F38]/20'
                                 : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                            }`}
+                              }`}
                           >
                             <Send className="w-3.5 h-3.5" /> Send Reply to Student
                           </button>
@@ -2104,7 +2150,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
           {/* 8. MENTOR PROFILE TAB (Centered Layout) */}
           {activeTab === 'profile' && (
             <div className="w-full max-w-[1440px] mx-auto space-y-6 animate-fadeIn font-sans">
-              
+
               {/* Centered Profile Header Card */}
               <div className="bg-white border border-[#EADBD0] rounded-3xl p-8 sm:p-10 shadow-sm relative text-center overflow-hidden">
                 <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-[#FFDAC5]/50 to-transparent pointer-events-none" />
@@ -2415,7 +2461,11 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     <div className="flex items-center gap-2 self-start sm:self-auto">
                       <span className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white border border-[#EADBD0] text-slate-700 shadow-xs flex items-center gap-2">
                         <Briefcase className="w-3.5 h-3.5 text-[#FF5F38]" />
-                        <span>Total {mentorInternshipStudents.length} Mentored Students</span>
+                        <span>
+                          {mentorTeamsLoading && mentorInternshipStudents.length === 0
+                            ? 'Loading students...'
+                            : `Total ${mentorInternshipStudents.length} Mentored Students`}
+                        </span>
                       </span>
                     </div>
                   </div>
@@ -2445,8 +2495,9 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                           <div className="absolute top-6 right-6 flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FAF2EC] text-slate-700 border border-[#EADBD0]">
                             <User className="w-3.5 h-3.5 text-[#FF5F38]" />
                             <span>
-                              {mentorInternshipStudents.length} Students
-                              {uploadedCount > 0 ? ` • ${uploadedCount} Uploaded` : ''}
+                              {mentorTeamsLoading && mentorInternshipStudents.length === 0
+                                ? 'Loading...'
+                                : `${mentorInternshipStudents.length} Students${uploadedCount > 0 ? ` • ${uploadedCount} Uploaded` : ''}`}
                             </span>
                           </div>
 
@@ -2623,49 +2674,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0B2E26] hover:bg-[#071f1a] text-white text-xs font-extrabold rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
                           >
                             <FileText className="w-4 h-4 shrink-0" />
-                            <span>Documents</span>
+                            <span>View Documents</span>
                             {submittedInternshipDocs.length > 0 && (
                               <span className="bg-white/20 text-white text-[11px] font-mono px-2 py-0.5 rounded-full font-bold">
                                 {submittedInternshipDocs.length}
                               </span>
                             )}
                           </button>
-
-                          {selectedSemData.offerLetter && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openInternshipDocument(
-                                  selectedSemData.offerLetter,
-                                  `${semKey} Sem Offer Letter`,
-                                  selectedSemData,
-                                  displayName
-                                )
-                              }
-                              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0B2E26] hover:bg-[#071f1a] text-white text-xs font-extrabold rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
-                            >
-                              <FileCheck2 className="w-4 h-4 text-emerald-300 shrink-0" />
-                              <span>Open Offer Letter</span>
-                            </button>
-                          )}
-
-                          {selectedSemData.finalReportFile && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openInternshipDocument(
-                                  selectedSemData.finalReportFile,
-                                  `${semKey} Sem Final Report`,
-                                  selectedSemData,
-                                  displayName
-                                )
-                              }
-                              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
-                            >
-                              <FileText className="w-4 h-4 shrink-0" />
-                              <span>Open Final Report</span>
-                            </button>
-                          )}
                         </div>
                       </div>
 
@@ -2696,11 +2711,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                           {progressInfo.steps.map(st => (
                             <div
                               key={st.id}
-                              className={`p-3 rounded-xl border ${
-                                st.isDone
+                              className={`p-3 rounded-xl border ${st.isDone
                                   ? 'bg-white border-[#FF5F38]/40 text-[#111827] font-bold shadow-2xs'
                                   : 'bg-white/60 border-[#EADBD0] text-slate-400'
-                              }`}
+                                }`}
                             >
                               <div className="text-[10px] uppercase tracking-wider opacity-75">Step {st.id}</div>
                               <div className="text-xs font-extrabold mt-0.5 truncate">{st.title}</div>
@@ -2783,39 +2797,26 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         </div>
 
                         {selectedSemData.offerLetter ? (
-                          <div className="bg-white border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                                <FileCheck2 className="w-5 h-5" />
+                          <div className="bg-white border border-emerald-200 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                <FileCheck2 className="w-4 h-4" />
                               </div>
-                              <div className="min-w-0">
-                                <div className="text-sm font-extrabold text-[#111827] truncate">
-                                  {selectedSemData.offerLetter.name}
-                                </div>
-                                <div className="text-xs text-emerald-700 font-medium">
-                                  {selectedSemData.offerLetter.size} • Uploaded {selectedSemData.offerLetter.uploadedAt}
-                                </div>
-                              </div>
+                              <span className="text-xs sm:text-sm font-bold text-[#111827]">
+                                Offer Letter
+                              </span>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openInternshipDocument(
-                                  selectedSemData.offerLetter,
-                                  `${semKey} Sem Offer Letter`,
-                                  selectedSemData,
-                                  displayName
-                                )
-                              }
-                              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-xs font-bold rounded-xl transition cursor-pointer shrink-0 self-start sm:self-auto"
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                              <span>View Offer Letter</span>
-                            </button>
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Uploaded</span>
+                            </span>
                           </div>
                         ) : (
-                          <div className="bg-white border border-[#EADBD0] rounded-xl p-4 text-center text-xs text-slate-400 font-medium">
-                            Offer letter has not been uploaded by {displayName} for {semKey} semester yet.
+                          <div className="bg-white border border-[#EADBD0] rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                            <span className="text-xs sm:text-sm font-bold text-slate-500">Offer Letter</span>
+                            <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                              Pending
+                            </span>
                           </div>
                         )}
                       </div>
@@ -2844,17 +2845,16 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                 </div>
                               </div>
                               <span
-                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                                  selectedSemData.review1Completed
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${selectedSemData.review1Completed
                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                     : 'bg-amber-50 text-amber-800 border-amber-200'
-                                }`}
+                                  }`}
                               >
                                 {selectedSemData.review1Total !== null
                                   ? `${selectedSemData.review1Total} / 125 M`
                                   : selectedSemData.review1Completed
-                                  ? '✓ Completed'
-                                  : 'Pending'}
+                                    ? '✓ Completed'
+                                    : 'Pending'}
                               </span>
                             </div>
 
@@ -2880,21 +2880,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                 { label: 'PPT', file: selectedSemData.review1PptFile },
                               ].map(doc => (
                                 <div key={doc.label} className="flex items-center justify-between gap-2 text-[11px]">
-                                  <span className="truncate text-slate-700">
-                                    <strong className="text-[#111827]">{doc.label}:</strong>{' '}
-                                    {doc.file ? doc.file.name : <span className="italic text-slate-400">Pending</span>}
-                                  </span>
-                                  {doc.file?.dataUrl && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        const url = dataUrlToBlobUrl(doc.file.dataUrl);
-                                        if (url) window.open(url, '_blank', 'noopener,noreferrer');
-                                      }}
-                                      className="px-2 py-0.5 rounded-lg bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[10px] font-bold shrink-0 cursor-pointer transition"
-                                    >
-                                      Open
-                                    </button>
+                                  <span className="font-bold text-[#111827]">{doc.label}</span>
+                                  {doc.file ? (
+                                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
+                                      ✓ Uploaded
+                                    </span>
+                                  ) : (
+                                    <span className="italic text-slate-400 font-medium">Pending</span>
                                   )}
                                 </div>
                               ))}
@@ -2926,17 +2918,16 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                 </div>
                               </div>
                               <span
-                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                                  selectedSemData.review2Completed
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${selectedSemData.review2Completed
                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                     : 'bg-amber-50 text-amber-800 border-amber-200'
-                                }`}
+                                  }`}
                               >
                                 {selectedSemData.review2Total !== null
                                   ? `${selectedSemData.review2Total} / 125 M`
                                   : selectedSemData.review2Completed
-                                  ? '✓ Completed'
-                                  : 'Pending'}
+                                    ? '✓ Completed'
+                                    : 'Pending'}
                               </span>
                             </div>
 
@@ -2963,21 +2954,13 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                 { label: 'PPT', file: selectedSemData.review2PptFile },
                               ].map(doc => (
                                 <div key={doc.label} className="flex items-center justify-between gap-2 text-[11px]">
-                                  <span className="truncate text-slate-700">
-                                    <strong className="text-[#111827]">{doc.label}:</strong>{' '}
-                                    {doc.file ? doc.file.name : <span className="italic text-slate-400">Pending</span>}
-                                  </span>
-                                  {doc.file?.dataUrl && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        const url = dataUrlToBlobUrl(doc.file.dataUrl);
-                                        if (url) window.open(url, '_blank', 'noopener,noreferrer');
-                                      }}
-                                      className="px-2 py-0.5 rounded-lg bg-[#0B2E26] hover:bg-[#FF5F38] text-white text-[10px] font-bold shrink-0 cursor-pointer transition"
-                                    >
-                                      Open
-                                    </button>
+                                  <span className="font-bold text-[#111827]">{doc.label}</span>
+                                  {doc.file ? (
+                                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
+                                      ✓ Uploaded
+                                    </span>
+                                  ) : (
+                                    <span className="italic text-slate-400 font-medium">Pending</span>
                                   )}
                                 </div>
                               ))}
@@ -3041,35 +3024,19 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                         </div>
 
                         {selectedSemData.finalReportFile ? (
-                          <div className="bg-white border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                                <FileText className="w-5 h-5" />
+                          <div className="bg-white border border-emerald-200 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                <FileText className="w-4 h-4" />
                               </div>
-                              <div className="min-w-0">
-                                <div className="text-sm font-extrabold text-[#111827] truncate">
-                                  {selectedSemData.finalReportFile.name}
-                                </div>
-                                <div className="text-xs text-emerald-700 font-medium">
-                                  {selectedSemData.finalReportFile.size} • Uploaded {selectedSemData.finalReportFile.uploadedAt}
-                                </div>
-                              </div>
+                              <span className="text-xs sm:text-sm font-bold text-[#111827]">
+                                Final Report File
+                              </span>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openInternshipDocument(
-                                  selectedSemData.finalReportFile,
-                                  `${semKey} Sem Final Report`,
-                                  selectedSemData,
-                                  displayName
-                                )
-                              }
-                              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-bold rounded-xl transition cursor-pointer shrink-0 self-start sm:self-auto"
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                              <span>View Final Report</span>
-                            </button>
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Uploaded</span>
+                            </span>
                           </div>
                         ) : (
                           <div className="bg-white border border-[#EADBD0] rounded-xl p-4 text-center text-xs text-slate-400 font-medium">
@@ -3184,44 +3151,6 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                 </div>
                               )}
 
-                              {/* Complete Submission Checklist (All 7 Expected Internship Docs) */}
-                              <div className="bg-[#FAF2EC]/60 border border-[#EADBD0] rounded-2xl p-4 space-y-2.5">
-                                <div className="text-[11px] font-black uppercase tracking-wider text-slate-600">
-                                  All Submission Slots ({submittedInternshipDocs.length} / 7 Uploaded)
-                                </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
-                                  {[
-                                    { label: 'Offer Letter', stage: 'Onboarding', file: selectedSemData.offerLetter },
-                                    { label: 'Interim Report', stage: 'Review 1 (CIA)', file: selectedSemData.review1InterimReportFile },
-                                    { label: 'Review 1 PPT', stage: 'Review 1 (CIA)', file: selectedSemData.review1PptFile },
-                                    { label: 'Company Evaluation Sheet', stage: 'Review 2 (ESE)', file: selectedSemData.review2EvalSheetFile },
-                                    { label: 'Review 2 Report', stage: 'Review 2 (ESE)', file: selectedSemData.review2ReportFile },
-                                    { label: 'Review 2 PPT', stage: 'Review 2 (ESE)', file: selectedSemData.review2PptFile },
-                                    { label: 'Final Internship Report', stage: 'Final Phase', file: selectedSemData.finalReportFile },
-                                  ].map(slot => (
-                                    <div
-                                      key={slot.label}
-                                      className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 ${
-                                        slot.file
-                                          ? 'bg-white border-emerald-200 text-[#111827]'
-                                          : 'bg-white/60 border-[#EADBD0] text-slate-400'
-                                      }`}
-                                    >
-                                      <div className="min-w-0">
-                                        <div className="font-bold truncate">{slot.label}</div>
-                                        <div className="text-[10px] opacity-75">{slot.stage}</div>
-                                      </div>
-                                      <span
-                                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                                          slot.file ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
-                                        }`}
-                                      >
-                                        {slot.file ? '✓ Uploaded' : 'Pending'}
-                                      </span>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
                             </div>
 
                             <div className="p-4 bg-[#FAF2EC] border-t border-[#EADBD0] flex items-center justify-between">
@@ -3304,11 +3233,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                                   {progressInfo.steps.map(st => (
                                     <div
                                       key={st.id}
-                                      className={`p-3.5 rounded-2xl border transition-all ${
-                                        st.isDone
+                                      className={`p-3.5 rounded-2xl border transition-all ${st.isDone
                                           ? 'bg-[#FAF2EC] border-[#FF5F38]/30 text-[#111827] font-bold shadow-xs'
                                           : 'bg-slate-50 border-slate-200 text-slate-400'
-                                      }`}
+                                        }`}
                                     >
                                       <div className="text-[10px] text-slate-400 uppercase tracking-wider font-mono">
                                         Step {st.id}
@@ -3450,7 +3378,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       {showReviewModal && currentTeam && (
         <div className="mentor-portal-content fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
           <div className="bg-white border border-[#EADBD0] rounded-3xl max-w-3xl w-full p-6 sm:p-8 space-y-6 my-8 shadow-2xl max-h-[90vh] overflow-y-auto">
-            
+
             <div className="flex items-center justify-between border-b border-[#EADBD0] pb-4">
               <div>
                 <h3 className="text-lg font-black text-[#111827]">
@@ -3467,7 +3395,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
             </div>
 
             <form onSubmit={handleReviewSubmit} className="space-y-4 text-xs">
-              
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Review Number</label>
@@ -3521,9 +3449,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                               ...reviewForm,
                               attendanceMap: { ...reviewForm.attendanceMap, [m.name]: 'Present' }
                             })}
-                            className={`px-3 py-1 rounded-xl font-bold text-[11px] cursor-pointer ${
-                              status === 'Present' ? 'bg-emerald-600 text-white' : 'bg-white border text-slate-600'
-                            }`}
+                            className={`px-3 py-1 rounded-xl font-bold text-[11px] cursor-pointer ${status === 'Present' ? 'bg-emerald-600 text-white' : 'bg-white border text-slate-600'
+                              }`}
                           >
                             Present
                           </button>
@@ -3533,9 +3460,8 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                               ...reviewForm,
                               attendanceMap: { ...reviewForm.attendanceMap, [m.name]: 'Absent' }
                             })}
-                            className={`px-3 py-1 rounded-xl font-bold text-[11px] cursor-pointer ${
-                              status === 'Absent' ? 'bg-red-600 text-white' : 'bg-white border text-slate-600'
-                            }`}
+                            className={`px-3 py-1 rounded-xl font-bold text-[11px] cursor-pointer ${status === 'Absent' ? 'bg-red-600 text-white' : 'bg-white border text-slate-600'
+                              }`}
                           >
                             Absent
                           </button>
@@ -3761,7 +3687,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       {showTeamDiaryModal && currentTeam && (
         <div className="mentor-portal-content fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl animate-in fade-in duration-150">
           <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-5xl overflow-hidden border border-[#EADBD0] flex flex-col max-h-[90vh]">
-            
+
             {/* Modal Header */}
             <div className="bg-[#FAF2EC] px-6 sm:px-8 py-5 flex items-center justify-between border-b border-[#EADBD0]">
               <div className="flex items-center gap-3.5">
@@ -3788,7 +3714,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
               <div className="flex items-center gap-2">
                 <span className="text-xs font-mono font-bold bg-white px-3 py-1.5 rounded-2xl border border-[#EADBD0] text-slate-700 hidden sm:inline-block">
-                  {data.projectDiary.filter(d => d.teamId === currentTeam.id).length} Entries Recorded
+                  {getTeamDiaryList(currentTeam).length} Entries Recorded
                 </span>
                 <button
                   type="button"
@@ -3802,7 +3728,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
             {/* Modal Body / Table */}
             <div className="p-6 sm:p-8 overflow-y-auto space-y-6">
-              {data.projectDiary.filter(d => d.teamId === currentTeam.id).length === 0 ? (
+              {getTeamDiaryList(currentTeam).length === 0 ? (
                 <div className="flex flex-col items-center justify-center text-slate-400 opacity-80 py-12 bg-[#FAF2EC]/50 rounded-2xl border-2 border-dashed border-[#EADBD0] p-8">
                   <Clock className="w-12 h-12 mb-3 text-slate-300" />
                   <h3 className="text-base font-black text-slate-600 mb-1">No Reviews Recorded Yet</h3>
@@ -3825,8 +3751,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#EADBD0]">
-                      {data.projectDiary
-                        .filter(d => d.teamId === currentTeam.id)
+                      {getTeamDiaryList(currentTeam)
                         .map((entry, idx) => (
                           <tr key={entry.id} className="hover:bg-[#FAF2EC]/30 transition-colors">
                             <td className="py-4 px-4 whitespace-nowrap">
@@ -3884,7 +3809,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             </td>
                             <td className="py-4 px-4 whitespace-nowrap text-center">
                               {entry.status === 'Pending' ? (
-                                <button 
+                                <button
                                   type="button"
                                   onClick={() => openEvaluationModal(entry)}
                                   className="px-3.5 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-bold rounded-xl shadow-sm transition-all cursor-pointer flex items-center gap-1.5 mx-auto"
@@ -3926,113 +3851,138 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       {/* ========================================================================= */}
       {showTeamDocsModal && currentTeam && (
         <div className="mentor-portal-content fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl animate-in fade-in duration-150">
-          <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-4xl overflow-hidden border border-[#EADBD0] flex flex-col max-h-[92vh]">
-            
+          <div className="bg-white rounded-[28px] shadow-2xl w-full max-w-4xl overflow-hidden border border-[#EADBD0] flex flex-col max-h-[88vh]">
+
             {/* Modal Header */}
-            <div className="bg-[#FAF2EC] px-6 sm:px-8 py-5 flex items-center justify-between border-b border-[#EADBD0]">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#0B2E26] text-white flex items-center justify-center shadow-xs">
+            <div className="bg-[#FAF2EC] px-6 py-4 flex items-center justify-between gap-4 border-b border-[#EADBD0]">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-[#0B2E26] text-white flex items-center justify-center shadow-xs shrink-0">
                   <FileText className="w-5 h-5" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-base sm:text-lg font-black text-[#111827]">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-base sm:text-lg font-black text-[#111827] whitespace-nowrap">
                       Uploaded Project Documents
                     </h3>
-                    <span className="bg-[#FF5F38] text-white text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full">
-                      {currentTeam.id}
+                    <span className="bg-[#FF5F38] text-white text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                      {formatMentorTeamId(currentTeam)}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 font-medium">
-                    {currentTeam.id} — SRS, Proposals, Reports, and Review Submissions
+                  <p className="text-xs text-slate-500 font-medium truncate mt-0.5">
+                    {currentTeam.projectTitle || 'Review Reports, Presentations & Project Submissions'}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowDocModal(true)}
-                  className="bg-[#0B2E26] hover:bg-[#071f1a] text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Upload Document</span>
-                </button>
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowTeamDocsModal(false)}
-                  className="bg-white hover:bg-slate-100 p-2 rounded-2xl border border-[#EADBD0] text-slate-500 transition cursor-pointer"
+                  className="bg-white hover:bg-slate-100 p-2 rounded-xl border border-[#EADBD0] text-slate-500 transition cursor-pointer shrink-0"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 sm:p-8 overflow-y-auto space-y-4">
+            <div className="p-5 sm:p-6 overflow-y-auto">
               {(currentTeam.documents || []).length === 0 ? (
-                <div className="flex flex-col items-center justify-center text-slate-400 opacity-80 py-16 bg-[#FAF2EC]/50 rounded-2xl border-2 border-dashed border-[#EADBD0] p-8">
-                  <FileText className="w-12 h-12 mb-3 text-slate-300" />
+                <div className="flex flex-col items-center justify-center text-slate-400 opacity-80 py-14 bg-[#FAF2EC]/50 rounded-2xl border-2 border-dashed border-[#EADBD0] p-8">
+                  <FileText className="w-11 h-11 mb-3 text-slate-300" />
                   <h3 className="text-base font-black text-slate-600 mb-1">No Documents Uploaded Yet</h3>
                   <p className="text-xs font-medium text-slate-400 text-center max-w-sm">
                     Project documents submitted by students or uploaded by mentors will appear here.
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto border border-[#EADBD0] rounded-2xl shadow-xs">
-                  <table className="w-full text-left text-sm border-collapse bg-white">
+                <div className="border border-[#EADBD0] rounded-2xl overflow-hidden bg-white">
+                  <table className="w-full table-fixed text-left text-xs border-collapse">
                     <thead>
-                      <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[11px] font-black text-[#111827] uppercase tracking-wider">
-                        <th className="py-3.5 px-5">Document Title &amp; Details</th>
-                        <th className="py-3.5 px-4">Type</th>
-                        <th className="py-3.5 px-4">Stage / Linked</th>
-                        <th className="py-3.5 px-4">Uploaded Date</th>
-                        <th className="py-3.5 px-4">File Size</th>
-                        <th className="py-3.5 px-5 text-right">Action</th>
+                      <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black text-slate-600 uppercase tracking-wider">
+                        <th className="py-3 px-4 w-[42%]">Document</th>
+                        <th className="py-3 px-3 w-[22%]">Phase &amp; Type</th>
+                        <th className="py-3 px-3 w-[16%]">Uploaded</th>
+                        <th className="py-3 px-4 w-[20%] text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#EADBD0]">
+                    <tbody className="divide-y divide-[#EADBD0]/70">
                       {(currentTeam.documents || []).map((doc, idx) => (
                         <tr key={doc.id || idx} className="hover:bg-[#FAF2EC]/40 transition-colors">
-                          <td className="py-4.5 px-5">
-                            <div className="flex items-center gap-3.5">
-                              <div className="w-10 h-10 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-center text-[#FF5F38] shrink-0 font-bold">
-                                <FileText className="w-5 h-5" />
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-9 h-9 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-center text-[#FF5F38] shrink-0">
+                                <FileText className="w-4 h-4" />
                               </div>
                               <div className="min-w-0">
-                                <p className="font-extrabold text-sm text-[#111827] leading-tight">{doc.title}</p>
-                                <p className="text-[11px] text-slate-400 font-mono mt-1">ID: {doc.id || `DOC-0${idx + 1}`}</p>
+                                <p className="font-bold text-sm text-[#111827] truncate" title={doc.fileName || doc.title}>
+                                  {doc.fileName || doc.title}
+                                </p>
+                                <p className="text-[11px] text-slate-500 font-mono mt-0.5">
+                                  {doc.size || 'Uploaded'}
+                                </p>
                               </div>
                             </div>
                           </td>
-                          <td className="py-4.5 px-4 whitespace-nowrap">
-                            <span className="text-[11px] font-bold bg-[#0B2E26] text-white px-2.5 py-1 rounded-lg">
-                              {doc.type}
-                            </span>
+                          <td className="py-3.5 px-3">
+                            <div className="flex flex-col items-start gap-1">
+                              <span className="text-[10px] font-bold bg-[#0B2E26] text-white px-2 py-0.5 rounded-md whitespace-nowrap">
+                                {doc.type}
+                              </span>
+                              <span className="text-[10px] font-semibold bg-[#FAF2EC] border border-[#EADBD0] text-slate-700 px-2 py-0.5 rounded-md whitespace-nowrap">
+                                {doc.reviewId || 'General'}
+                              </span>
+                            </div>
                           </td>
-                          <td className="py-4.5 px-4 whitespace-nowrap text-xs font-semibold text-slate-700">
-                            <span className="bg-[#FAF2EC] border border-[#EADBD0] px-2.5 py-1 rounded-lg">
-                              {doc.reviewId || 'General Submission'}
-                            </span>
+                          <td className="py-3.5 px-3 whitespace-nowrap font-mono font-semibold text-slate-600">
+                            {doc.uploadedAt || doc.date || '—'}
                           </td>
-                          <td className="py-4.5 px-4 whitespace-nowrap text-xs font-mono font-bold text-slate-600">
-                            {doc.date}
-                          </td>
-                          <td className="py-4.5 px-4 whitespace-nowrap text-xs font-mono text-slate-500">
-                            {doc.size || '2.4 MB'}
-                          </td>
-                          <td className="py-4.5 px-5 whitespace-nowrap text-right">
+                          <td className="py-3.5 px-4 whitespace-nowrap text-right">
                             <a
                               href={doc.url || '#'}
-                              onClick={(e) => {
-                                if (!doc.url || doc.url === '#') {
+                              onClick={async (e) => {
+                                if (doc.dataUrl || doc.hasDataUrl) {
                                   e.preventDefault();
-                                  alert(`Opening preview for ${doc.title}`);
+                                  let dataUrl = doc.dataUrl;
+                                  if (!dataUrl && doc.id && (currentTeam.dbId || currentTeam.id)) {
+                                    try {
+                                      const teamKey = currentTeam.dbId || currentTeam.id;
+                                      const res = await fetch(
+                                        `/api/teams/${encodeURIComponent(teamKey)}/project?docId=${encodeURIComponent(doc.id)}`
+                                      );
+                                      const payload = await res.json().catch(() => ({}));
+                                      dataUrl = payload?.document?.dataUrl || null;
+                                    } catch {
+                                      dataUrl = null;
+                                    }
+                                  }
+                                  if (!dataUrl) {
+                                    alert(`Unable to load "${doc.fileName || doc.title}". Please try again.`);
+                                    return;
+                                  }
+                                  const blobUrl = dataUrlToBlobUrl(dataUrl);
+                                  if (blobUrl) {
+                                    const opened = window.open(blobUrl, '_blank', 'noopener,noreferrer');
+                                    if (!opened) {
+                                      const link = document.createElement('a');
+                                      link.href = blobUrl;
+                                      link.download = doc.fileName || doc.title || 'document';
+                                      link.click();
+                                    }
+                                  } else {
+                                    const link = document.createElement('a');
+                                    link.href = dataUrl;
+                                    link.download = doc.fileName || doc.title || 'document';
+                                    link.click();
+                                  }
+                                } else if (!doc.url || doc.url === '#') {
+                                  e.preventDefault();
+                                  alert(`Document metadata recorded: ${doc.fileName || doc.title} (${doc.size || 'uploaded'}). Files larger than 2 MB store metadata only.`);
                                 }
                               }}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl transition-all cursor-pointer shadow-sm shadow-[#FF5F38]/20"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl transition-all cursor-pointer shadow-xs"
                             >
-                              <span>View / Download</span>
+                              <span>View</span>
                               <ExternalLink className="w-3.5 h-3.5" />
                             </a>
                           </td>
@@ -4072,7 +4022,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
         return (
           <div className="mentor-portal-content fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm shadow-2xl animate-in fade-in duration-150">
             <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-4xl overflow-hidden border border-[#EADBD0] flex flex-col max-h-[92vh]">
-              
+
               {/* Modal Header */}
               <div className="bg-[#FAF2EC] px-6 sm:px-8 py-5 flex items-center justify-between border-b border-[#EADBD0]">
                 <div className="flex items-center gap-3">
@@ -4108,7 +4058,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
               {/* Modal Body */}
               <div className="p-6 sm:p-8 overflow-y-auto space-y-6">
-                
+
                 {/* 6th Semester Progress Tracker Card (Matches Student View) */}
                 <div className="bg-white border border-[#EADBD0] shadow-sm p-6 sm:p-8 rounded-3xl space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -4139,11 +4089,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                     {teamSteps.map(s => (
                       <div
                         key={s.id}
-                        className={`p-3.5 rounded-2xl border transition-all ${
-                          s.isDone
+                        className={`p-3.5 rounded-2xl border transition-all ${s.isDone
                             ? 'bg-[#FAF2EC] border-[#FF5F38]/30 text-[#111827] font-bold shadow-xs'
                             : 'bg-slate-50 border-slate-200 text-slate-400'
-                        }`}
+                          }`}
                       >
                         <div className="text-[10px] text-slate-400 uppercase tracking-wider font-mono">Step {s.id}</div>
                         <div className="text-xs font-black truncate mt-1 text-[#111827]">{s.title}</div>

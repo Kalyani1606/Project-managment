@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionTokenPayload } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { withTtlCache } from "@/lib/ttlCache";
 
 // GET all evaluations visible to coordinator
 export async function GET() {
   try {
-    const user = await getSessionUser();
+    const user = getSessionTokenPayload("coordinator");
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -13,7 +14,8 @@ export async function GET() {
       return NextResponse.json({ error: "Forbidden. Coordinator or HOD access required." }, { status: 403 });
     }
 
-    const evaluations = await prisma.reviewerEvaluation.findMany({
+    const payload = await withTtlCache("coordinator:evaluations", 30000, async () => {
+      const evaluations = await prisma.reviewerEvaluation.findMany({
       orderBy: { updatedAt: "desc" },
       include: {
         reviewer: { include: { reviewerProfile: true } },
@@ -41,16 +43,21 @@ export async function GET() {
       },
     });
 
-    // Summary stats
-    const totalReviewers = await prisma.user.count({ where: { role: "REVIEWER" } });
-    const totalAssignments = await prisma.reviewAssignment.count();
-    const totalSubmitted = await prisma.reviewAssignment.count({ where: { status: "SUBMITTED" } });
-    const totalPending = await prisma.reviewAssignment.count({ where: { status: { in: ["PENDING", "IN_PROGRESS"] } } });
+      // Summary stats (parallelized)
+      const [totalReviewers, totalAssignments, totalSubmitted, totalPending] = await Promise.all([
+        prisma.user.count({ where: { role: "REVIEWER" } }),
+        prisma.reviewAssignment.count(),
+        prisma.reviewAssignment.count({ where: { status: "SUBMITTED" } }),
+        prisma.reviewAssignment.count({ where: { status: { in: ["PENDING", "IN_PROGRESS"] } } }),
+      ]);
 
-    return NextResponse.json({
-      evaluations,
-      summary: { totalReviewers, totalAssignments, totalSubmitted, totalPending },
+      return {
+        evaluations,
+        summary: { totalReviewers, totalAssignments, totalSubmitted, totalPending },
+      };
     });
+
+    return NextResponse.json(payload);
   } catch (error: any) {
     console.error("Error fetching coordinator marks:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });

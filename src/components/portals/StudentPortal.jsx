@@ -161,13 +161,17 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     return false;
   });
 
+  const studentTeamDiary = userTeam?.dbId
+    ? (Array.isArray(userTeam.projectDiary) ? userTeam.projectDiary : [])
+    : (data.projectDiary || []).filter(d => d.teamId === userTeam?.id);
+
   useEffect(() => {
     if (showReviewSubmitModal && userTeam) {
       const initialAttendance = {};
       (userTeam.members || []).forEach(m => {
         initialAttendance[m.name] = 'Present';
       });
-      const defaultNum = `Review ${String(data.projectDiary.filter(d => d.teamId === userTeam?.id).length + 1).padStart(2, '0')}`;
+      const defaultNum = `Review ${String(studentTeamDiary.length + 1).padStart(2, '0')}`;
       setReviewFormData(prev => ({
         ...prev,
         reviewNumber: prev.reviewNumber || defaultNum,
@@ -824,9 +828,13 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   };
 
   const handleUploadFile = (e) => {
-    const files = Array.from(e.target.files);
-    if (uploadedFiles.length + files.length > 5) {
-      alert("You can only upload up to 5 papers.");
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    const existingCount = (userTeam?.researchPapers || []).length;
+    const remainingSlots = Math.max(0, 5 - existingCount);
+    if (uploadedFiles.length + files.length > remainingSlots) {
+      alert(`You can only add ${remainingSlots} more paper${remainingSlots === 1 ? '' : 's'} (max 5 total).`);
       return;
     }
     setUploadedFiles([...uploadedFiles, ...files]);
@@ -841,13 +849,14 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       alert("Please create or join a team first before extracting research papers.");
       return;
     }
-    if (uploadedFiles.length < 5) {
-      alert("Please upload 5 research papers before extracting.");
+    if (uploadedFiles.length === 0) {
+      alert("Please upload at least 1 research paper before extracting.");
       return;
     }
     setIsExtracting(true);
     setTimeout(async () => {
-      const existingCount = (userTeam.researchPapers || []).length;
+      const currentPapers = Array.isArray(userTeam.researchPapers) ? userTeam.researchPapers : [];
+      const existingCount = currentPapers.length;
       const aiMockExtracts = [
         { title: "Deep Residual Learning for Image Recognition", authors: "He, K., Zhang, X.", publication: "IEEE CVPR", year: "2016" },
         { title: "Attention Is All You Need", authors: "Vaswani, A., et al.", publication: "NeurIPS", year: "2017" },
@@ -855,10 +864,18 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
         { title: "ImageNet Classification with Deep Convolutional Neural Networks", authors: "Krizhevsky, A., Sutskever, I.", publication: "NIPS", year: "2012" },
         { title: "Adam: A Method for Stochastic Optimization", authors: "Kingma, D. P., Ba, J.", publication: "ICLR", year: "2015" }
       ];
-      aiMockExtracts.forEach(paper => addResearchPaper(userTeam.id, paper));
+      const filesToExtract = uploadedFiles.slice(0, Math.max(0, 5 - existingCount));
+      const newlyExtracted = filesToExtract.map((file, idx) => {
+        const template = aiMockExtracts[(existingCount + idx) % aiMockExtracts.length];
+        return {
+          ...template,
+          fileName: file.name,
+        };
+      });
+      newlyExtracted.forEach(paper => addResearchPaper(userTeam.id, paper));
       const nextPapers = [
-        ...(userTeam.researchPapers || []),
-        ...aiMockExtracts.map((paper, idx) => ({ id: existingCount + idx + 1, ...paper })),
+        ...currentPapers,
+        ...newlyExtracted.map((paper, idx) => ({ id: existingCount + idx + 1, ...paper })),
       ];
       try {
         await syncTeamProjectToServer(userTeam, {
@@ -870,7 +887,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       }
       setIsExtracting(false);
       setUploadedFiles([]);
-    }, 1200);
+    }, 1000);
   };
 
   const handleClearResearchPapers = async () => {
@@ -900,7 +917,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     }
   };
 
-  const handleReviewSubmit = (e) => {
+  const handleReviewSubmit = async (e) => {
     e.preventDefault();
     if (!userTeam || !reviewFormData.workCompleted) return;
 
@@ -908,7 +925,21 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       name => reviewFormData.attendanceMap[name] === 'Present'
     );
 
-    const finalReviewNum = reviewFormData.reviewNumber?.trim() || `Review ${String(data.projectDiary.filter(d => d.teamId === userTeam.id).length + 1).padStart(2, '0')}`;
+    const existingDiary = userTeam?.dbId
+      ? (Array.isArray(userTeam.projectDiary) ? userTeam.projectDiary : [])
+      : (data.projectDiary || []).filter(d => d.teamId === userTeam.id);
+
+    const finalReviewNum = reviewFormData.reviewNumber?.trim() || `Review ${String(existingDiary.length + 1).padStart(2, '0')}`;
+    const newEntry = {
+      id: `DIARY-${Date.now()}`,
+      teamId: userTeam.id,
+      teamName: userTeam.name || userTeam.teamName,
+      ...reviewFormData,
+      reviewNumber: finalReviewNum,
+      studentsPresent: studentsPresentList,
+      tasksGivenList: reviewFormData.tasks.filter(t => t.task.trim() !== ''),
+      status: 'Pending',
+    };
 
     submitStudentReviewLog(userTeam.id, {
       ...reviewFormData,
@@ -916,6 +947,15 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       studentsPresent: studentsPresentList,
       tasksGivenList: reviewFormData.tasks.filter(t => t.task.trim() !== '')
     });
+
+    if (userTeam?.dbId) {
+      const nextDiary = [newEntry, ...existingDiary];
+      try {
+        await syncTeamProjectToServer(userTeam, { projectDiary: nextDiary });
+      } catch (err) {
+        console.warn('Unable to sync project diary log to server:', err);
+      }
+    }
 
     setShowReviewSubmitModal(false);
     setSaveStatus('Review log submitted successfully for mentor approval!');
@@ -1999,7 +2039,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
               </div>
               <div>
                 <h3 className="text-base sm:text-lg font-bold text-[#111827]">Step 5: Research Paper Literature Survey 📚</h3>
-                <p className="text-sm text-slate-500">Upload all the five research papers</p>
+                <p className="text-sm text-slate-500">Upload 1 or more PDFs at a time and extract details anytime (up to 5 total)</p>
               </div>
             </div>
 
@@ -2024,7 +2064,9 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                 <h4 className="text-[15px] font-black text-[#D94625] uppercase tracking-wide">
                   Upload Research Papers
                 </h4>
-                <p className="text-xs text-slate-500 font-semibold mt-1">Drag and drop or click to upload 5 PDFs</p>
+                <p className="text-xs text-slate-500 font-semibold mt-1">
+                  Drag and drop or click to upload PDFs ({Math.max(0, 5 - (userTeam?.researchPapers?.length || 0))} remaining)
+                </p>
               </div>
 
               {uploadedFiles.length > 0 && (
@@ -2046,8 +2088,8 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
               <div className="flex justify-end pt-5">
                 <button
                   onClick={handleExtractDetails}
-                  disabled={uploadedFiles.length < 5 || isExtracting}
-                  className="px-8 py-3.5 bg-[#FF5F38] disabled:bg-[#FADCC7] disabled:cursor-not-allowed hover:bg-[#E54D26] text-white font-black text-[14px] tracking-wide rounded-2xl shadow-md transition-all flex items-center gap-2"
+                  disabled={uploadedFiles.length === 0 || isExtracting}
+                  className="px-8 py-3.5 bg-[#FF5F38] disabled:bg-[#FADCC7] disabled:cursor-not-allowed hover:bg-[#E54D26] text-white font-black text-[14px] tracking-wide rounded-2xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
                 >
                   {isExtracting ? (
                     <>
@@ -2287,7 +2329,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
             <FileText className="w-16 h-16 mb-4" />
             <p className="font-bold">You must be in a team to submit reviews.</p>
           </div>
-        ) : data.projectDiary.filter(d => d.teamId === userTeam.id).length === 0 ? (
+        ) : studentTeamDiary.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-slate-400 opacity-80 pb-10 mt-8 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 p-10">
             <Clock className="w-12 h-12 mb-3 text-slate-300" />
             <h3 className="text-base font-black text-slate-500 mb-1">No Reviews Submitted</h3>
@@ -2310,7 +2352,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EADBD0]">
-                {data.projectDiary.filter(d => d.teamId === userTeam.id).map((entry, idx) => (
+                {studentTeamDiary.map((entry, idx) => (
                   <tr key={entry.id} className="hover:bg-[#FAF2EC]/30 transition-colors">
                     <td className="py-4 px-4 whitespace-nowrap">
                       <span className="bg-[#111827] text-white text-xs font-bold px-3 py-1 rounded-full font-serif">

@@ -26,7 +26,6 @@ import {
   User,
 } from "lucide-react";
 import { NotificationDrawer } from "@/components/common/NotificationDrawer";
-import { AppProvider } from "@/context/AppContext";
 
 function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth();
@@ -340,10 +339,8 @@ function CoordinatorLayoutContent({ children }: { children: React.ReactNode }) {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <AppProvider>
-      <Suspense fallback={<div className="student-portal-theme min-h-screen bg-[#FAF2EC] flex items-center justify-center text-sm text-slate-600 font-semibold">Loading Coordinator Portal...</div>}>
-        <CoordinatorLayoutContent>{children}</CoordinatorLayoutContent>
-      </Suspense>
-    </AppProvider>
+    <Suspense fallback={<div className="student-portal-theme min-h-screen bg-[#FAF2EC] flex items-center justify-center text-sm text-slate-600 font-semibold">Loading Coordinator Portal...</div>}>
+      <CoordinatorLayoutContent>{children}</CoordinatorLayoutContent>
+    </Suspense>
   );
 }

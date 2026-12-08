@@ -126,12 +126,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch(endpoint, Object.keys(reqHeaders).length > 0 ? { headers: reqHeaders } : undefined);
       if (res.ok) {
         const data = await res.json();
-        setUser(data.user);
-      } else {
+        setUser(data.user || null);
+      } else if (res.status === 401 || res.status === 403) {
         setUser(null);
       }
     } catch (err) {
-      setUser(null);
+      // Preserve currently signed-in portal user on transient network hiccups
     } finally {
       setLoadedPortal(currentPortal);
       setLoading(false);

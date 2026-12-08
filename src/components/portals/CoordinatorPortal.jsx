@@ -202,8 +202,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
   const [reviewerDataLoading, setReviewerDataLoading] = useState(false);
   const [assignSubmitting, setAssignSubmitting] = useState(false);
 
-  const fetchReviewersData = async () => {
-    setReviewerDataLoading(true);
+  const fetchReviewersData = async (silent = false) => {
+    if (!silent && !reviewerDataLoaded) setReviewerDataLoading(true);
     try {
       const res = await fetch('/api/coordinator/reviewers', { cache: 'no-store' });
       if (res.ok) {
@@ -219,7 +219,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
     } catch (err) {
       console.error('Failed to load reviewers data from API:', err);
     } finally {
-      setReviewerDataLoading(false);
+      if (!silent) setReviewerDataLoading(false);
     }
   };
 
@@ -229,9 +229,9 @@ export default function CoordinatorPortal({ initialTab } = {}) {
     const syncReviewersOnFocus = () => {
       if (document.visibilityState !== 'visible') return;
       const now = Date.now();
-      if (now - lastRevSync < 15000) return;
+      if (now - lastRevSync < 25000) return;
       lastRevSync = now;
-      fetchReviewersData();
+      fetchReviewersData(true);
     };
     window.addEventListener('focus', syncReviewersOnFocus);
     document.addEventListener('visibilitychange', syncReviewersOnFocus);
@@ -1093,14 +1093,32 @@ export default function CoordinatorPortal({ initialTab } = {}) {
         throw new Error(resData.error || 'Failed to assign reviewer.');
       }
 
-      // Sync with AppContext
+      // Sync with AppContext & optimistic API state so UI updates immediately
       assignReviewerToTeam(targetTeamId, selectedRev.id, reviewDeadlineInput, selectedRev.name);
+      setApiReviewerData((prev) => ({
+        ...prev,
+        teams: (prev.teams || []).map((t) =>
+          t.teamId === targetTeamId || t.id === targetTeamId
+            ? {
+                ...t,
+                assignment: resData.assignment || {
+                  id: `TEMP-${Date.now()}`,
+                  reviewerId: selectedRev.id,
+                  reviewerName: selectedRev.name,
+                  reviewerEmail: selectedRev.email || '',
+                  reviewDeadline: reviewDeadlineInput,
+                  status: 'PENDING',
+                },
+              }
+            : t
+        ),
+      }));
 
       const cleanId = resData.formattedTeamId || getFormattedTeamId(assignReviewerModalTeam, 0, { reviewerName: selectedRev.name });
       showToast(`Reviewer ${selectedRev.name} assigned (${cleanId})!`, 'success');
       setAssignReviewerModalTeam(null);
       setSelectedReviewerIdToAssign('');
-      fetchReviewersData();
+      fetchReviewersData(true);
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
@@ -1110,14 +1128,20 @@ export default function CoordinatorPortal({ initialTab } = {}) {
 
   const handleUnassignReviewer = async (team) => {
     const targetTeamId = team.teamId || team.id;
+    setApiReviewerData((prev) => ({
+      ...prev,
+      teams: (prev.teams || []).map((t) =>
+        t.teamId === targetTeamId || t.id === targetTeamId ? { ...t, assignment: null } : t
+      ),
+    }));
+    unassignReviewerFromTeam(targetTeamId);
     try {
       await fetch(`/api/coordinator/reviewers/assign?teamId=${targetTeamId}`, { method: 'DELETE' });
     } catch (e) {
       console.warn(e);
     }
-    unassignReviewerFromTeam(targetTeamId);
     showToast(`Reviewer unassigned from ${team.id || team.teamId || team.teamName || team.name}.`, 'info');
-    fetchReviewersData();
+    fetchReviewersData(true);
   };
 
   const mappedApiTeams = (apiReviewerData.teams || []).map((t) => ({
@@ -2034,8 +2058,8 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                     <p className="text-sm font-semibold">No project teams match the filter.</p>
                   </div>
                 ) : (
-                  <div className="overflow-hidden rounded-2xl border border-[#EADBD0] bg-white shadow-xs">
-                    <table className="w-full table-fixed text-left text-xs text-[#111827] border-collapse">
+                  <div className="overflow-x-auto rounded-2xl border border-[#EADBD0] bg-white shadow-xs">
+                    <table className="w-full min-w-[760px] table-fixed text-left text-xs text-[#111827] border-collapse">
                       <thead>
                         <tr className="bg-[#FAF2EC] border-b border-[#EADBD0] text-[10px] font-black uppercase tracking-wider text-[#334E68] select-none">
                           <th className="py-3 px-3 w-[18%]">Team &amp; Sem</th>

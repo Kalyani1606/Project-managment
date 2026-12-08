@@ -101,6 +101,8 @@ export interface TeamLiteratureMeta {
   shortDescription: string;
   researchPapers: any[];
   basePaper: any | null;
+  projectDocuments: any[];
+  projectDiary: any[];
 }
 
 let ensureLiteratureTablePromise: Promise<void> | null = null;
@@ -115,9 +117,18 @@ export async function ensureTeamLiteratureTable() {
           "shortDescription" TEXT NOT NULL DEFAULT '',
           "researchPapers" TEXT NOT NULL DEFAULT '[]',
           "basePaper" TEXT,
+          "projectDocuments" TEXT NOT NULL DEFAULT '[]',
+          "projectDiary" TEXT NOT NULL DEFAULT '[]',
           "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `)
+      .then(() =>
+        prisma.$executeRawUnsafe(`
+          ALTER TABLE "TeamLiteratureMeta"
+          ADD COLUMN IF NOT EXISTS "projectDocuments" TEXT NOT NULL DEFAULT '[]',
+          ADD COLUMN IF NOT EXISTS "projectDiary" TEXT NOT NULL DEFAULT '[]'
+        `)
+      )
       .then(() => undefined)
       .catch((err) => {
         ensureLiteratureTablePromise = null;
@@ -127,7 +138,11 @@ export async function ensureTeamLiteratureTable() {
   return ensureLiteratureTablePromise;
 }
 
-export async function getTeamLiteratureMetaMap(teamIds: string[]): Promise<Map<string, TeamLiteratureMeta>> {
+export async function getTeamLiteratureMetaMap(
+  teamIds: string[],
+  options: { includeDataUrls?: boolean } = {}
+): Promise<Map<string, TeamLiteratureMeta>> {
+  const includeDataUrls = Boolean(options.includeDataUrls);
   const uniqueIds = Array.from(new Set(teamIds.filter(Boolean)));
   const map = new Map<string, TeamLiteratureMeta>();
   if (uniqueIds.length === 0) return map;
@@ -141,15 +156,19 @@ export async function getTeamLiteratureMetaMap(teamIds: string[]): Promise<Map<s
         shortDescription: string | null;
         researchPapers: string | null;
         basePaper: string | null;
+        projectDocuments: string | null;
+        projectDiary: string | null;
       }>
     >(
-      `SELECT "teamId", "domainReason", "shortDescription", "researchPapers", "basePaper" FROM "TeamLiteratureMeta" WHERE "teamId" = ANY($1::text[])`,
+      `SELECT "teamId", "domainReason", "shortDescription", "researchPapers", "basePaper", "projectDocuments", "projectDiary" FROM "TeamLiteratureMeta" WHERE "teamId" = ANY($1::text[])`,
       uniqueIds
     );
 
     for (const row of rows) {
       let parsedPapers: any[] = [];
       let parsedBase: any | null = null;
+      let parsedDocs: any[] = [];
+      let parsedDiary: any[] = [];
       try {
         parsedPapers = JSON.parse(row.researchPapers || "[]");
         if (!Array.isArray(parsedPapers)) parsedPapers = [];
@@ -161,12 +180,37 @@ export async function getTeamLiteratureMetaMap(teamIds: string[]): Promise<Map<s
       } catch {
         parsedBase = null;
       }
+      try {
+        parsedDocs = JSON.parse(row.projectDocuments || "[]");
+        if (!Array.isArray(parsedDocs)) parsedDocs = [];
+      } catch {
+        parsedDocs = [];
+      }
+      if (!includeDataUrls && parsedDocs.length > 0) {
+        parsedDocs = parsedDocs.map((d: any) =>
+          d && typeof d === "object"
+            ? {
+                ...d,
+                hasDataUrl: Boolean(d.dataUrl || d.hasDataUrl),
+                dataUrl: undefined,
+              }
+            : d
+        );
+      }
+      try {
+        parsedDiary = JSON.parse(row.projectDiary || "[]");
+        if (!Array.isArray(parsedDiary)) parsedDiary = [];
+      } catch {
+        parsedDiary = [];
+      }
       map.set(row.teamId, {
         teamId: row.teamId,
         domainReason: row.domainReason || "",
         shortDescription: row.shortDescription || "",
         researchPapers: parsedPapers,
         basePaper: parsedBase,
+        projectDocuments: parsedDocs,
+        projectDiary: parsedDiary,
       });
     }
   } catch (err) {
@@ -181,14 +225,33 @@ export async function upsertTeamLiteratureMeta(
   updates: Partial<Omit<TeamLiteratureMeta, "teamId">>
 ): Promise<TeamLiteratureMeta> {
   await ensureTeamLiteratureTable();
-  const existingMap = await getTeamLiteratureMetaMap([teamId]);
+  const existingMap = await getTeamLiteratureMetaMap([teamId], { includeDataUrls: true });
   const current = existingMap.get(teamId) || {
     teamId,
     domainReason: "",
     shortDescription: "",
     researchPapers: [],
     basePaper: null,
+    projectDocuments: [],
+    projectDiary: [],
   };
+
+  // Preserve stored base64 dataUrl on unchanged documents when callers send stripped metadata
+  const existingDocsById = new Map<string, any>();
+  for (const existingDoc of current.projectDocuments || []) {
+    if (existingDoc?.id) existingDocsById.set(String(existingDoc.id), existingDoc);
+  }
+  const mergedDocs = Array.isArray(updates.projectDocuments)
+    ? updates.projectDocuments.map((doc: any) => {
+        if (!doc || typeof doc !== "object") return doc;
+        const prevDoc = doc.id ? existingDocsById.get(String(doc.id)) : null;
+        const preservedDataUrl = doc.dataUrl || (doc.hasDataUrl ? prevDoc?.dataUrl : undefined);
+        return {
+          ...doc,
+          ...(preservedDataUrl ? { dataUrl: preservedDataUrl, hasDataUrl: true } : {}),
+        };
+      })
+    : current.projectDocuments;
 
   const next: TeamLiteratureMeta = {
     teamId,
@@ -199,27 +262,42 @@ export async function upsertTeamLiteratureMeta(
       ? updates.researchPapers
       : current.researchPapers,
     basePaper: updates.basePaper !== undefined ? updates.basePaper : current.basePaper,
+    projectDocuments: mergedDocs,
+    projectDiary: Array.isArray(updates.projectDiary)
+      ? updates.projectDiary
+      : current.projectDiary,
   };
 
   await prisma.$executeRawUnsafe(
     `
-      INSERT INTO "TeamLiteratureMeta" ("teamId", "domainReason", "shortDescription", "researchPapers", "basePaper", "updatedAt")
-      VALUES ($1, $2, $3, $4, $5, NOW())
+      INSERT INTO "TeamLiteratureMeta" ("teamId", "domainReason", "shortDescription", "researchPapers", "basePaper", "projectDocuments", "projectDiary", "updatedAt")
+      VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
       ON CONFLICT ("teamId") DO UPDATE SET
         "domainReason" = EXCLUDED."domainReason",
         "shortDescription" = EXCLUDED."shortDescription",
         "researchPapers" = EXCLUDED."researchPapers",
         "basePaper" = EXCLUDED."basePaper",
+        "projectDocuments" = EXCLUDED."projectDocuments",
+        "projectDiary" = EXCLUDED."projectDiary",
         "updatedAt" = NOW()
     `,
     teamId,
     next.domainReason,
     next.shortDescription,
     JSON.stringify(next.researchPapers),
-    next.basePaper ? JSON.stringify(next.basePaper) : null
+    next.basePaper ? JSON.stringify(next.basePaper) : null,
+    JSON.stringify(next.projectDocuments),
+    JSON.stringify(next.projectDiary)
   );
 
-  return next;
+  return {
+    ...next,
+    projectDocuments: (next.projectDocuments || []).map((d: any) =>
+      d && typeof d === "object"
+        ? { ...d, hasDataUrl: Boolean(d.dataUrl || d.hasDataUrl), dataUrl: undefined }
+        : d
+    ),
+  };
 }
 
 export function formatTeamPayload(team: any, literatureMeta?: TeamLiteratureMeta | null) {
@@ -298,6 +376,8 @@ export function formatTeamPayload(team: any, literatureMeta?: TeamLiteratureMeta
     shortDescription: literatureMeta?.shortDescription || resolvedDesc,
     researchPapers: literatureMeta?.researchPapers || [],
     basePaper: literatureMeta?.basePaper || null,
+    documents: literatureMeta?.projectDocuments || [],
+    projectDiary: literatureMeta?.projectDiary || [],
     hasLiteratureMeta: Boolean(literatureMeta),
     createdAt: team.createdAt instanceof Date ? team.createdAt.toISOString() : team.createdAt,
     projects: team.projects || [],

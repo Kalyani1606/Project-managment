@@ -22,7 +22,6 @@ import {
   Briefcase,
 } from "lucide-react";
 import { NotificationDrawer } from "@/components/common/NotificationDrawer";
-import { AppProvider } from "@/context/AppContext";
 
 function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth();
@@ -273,10 +272,8 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <AppProvider>
-      <Suspense fallback={<div className="min-h-screen bg-[#FAF2EC] flex items-center justify-center text-xs text-slate-500 font-semibold">Loading Reviewer Portal...</div>}>
-        <ReviewerLayoutContent>{children}</ReviewerLayoutContent>
-      </Suspense>
-    </AppProvider>
+    <Suspense fallback={<div className="min-h-screen bg-[#FAF2EC] flex items-center justify-center text-xs text-slate-500 font-semibold">Loading Reviewer Portal...</div>}>
+      <ReviewerLayoutContent>{children}</ReviewerLayoutContent>
+    </Suspense>
   );
 }
