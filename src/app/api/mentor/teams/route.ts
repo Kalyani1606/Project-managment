@@ -219,17 +219,21 @@ export async function POST(request: Request) {
       },
     });
 
-    // Send notifications to team members in one batch
+    // Send notifications to team members in one batch (non-blocking)
     if (updatedRequest.project.team.members.length > 0) {
-      await prisma.notification.createMany({
-        data: updatedRequest.project.team.members.map((member) => ({
-          userId: member.userId,
-          type: "GUIDE_REQUEST",
-          title: `Guide Request ${action === "ACCEPT" ? "Accepted" : "Declined"}`,
-          message: `${session.name} ${action === "ACCEPT" ? "accepted" : "declined"} the request to guide project "${updatedRequest.project.projectTitle}".`,
-          link: `/student/projects/${updatedRequest.project.id}`,
-        })),
-      });
+      try {
+        await prisma.notification.createMany({
+          data: updatedRequest.project.team.members.map((member) => ({
+            userId: member.userId,
+            type: "GUIDE_REQUEST",
+            title: `Guide Request ${action === "ACCEPT" ? "Accepted" : "Declined"}`,
+            message: `${session.name} ${action === "ACCEPT" ? "accepted" : "declined"} the request to guide project "${updatedRequest.project.projectTitle}".`,
+            link: `/student/projects/${updatedRequest.project.id}`,
+          })),
+        });
+      } catch (notifErr) {
+        console.error("Failed to create guide request response notifications:", notifErr);
+      }
     }
 
     invalidateTtlCache("teams:");

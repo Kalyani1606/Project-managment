@@ -77,7 +77,7 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FAF2EC] flex flex-col items-center justify-center text-[#111827]">
+      <div className="student-portal-theme reviewer-portal-content min-h-screen bg-[#FAF2EC] flex flex-col items-center justify-center text-[#111827]">
         <div className="w-10 h-10 border-3 border-[#FF5F38]/30 border-t-[#FF5F38] rounded-full animate-spin mb-4" />
         <p className="text-sm font-semibold text-slate-600">Loading Reviewer Portal...</p>
       </div>
@@ -94,7 +94,7 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF2EC] text-[#111827] font-serif selection:bg-[#FF5F38] selection:text-white flex">
+    <div className="student-portal-theme reviewer-portal-content min-h-screen bg-[#FAF2EC] text-[#111827] selection:bg-[#FF5F38] selection:text-white flex">
       {/* LEFT SIDEBAR (Desktop) */}
       <aside className="w-64 xl:w-72 bg-[#FAF2EC] border-r border-[#EADBD0] hidden lg:flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 z-30">
         <div className="p-6 lg:p-7">
@@ -272,7 +272,7 @@ function ReviewerLayoutContent({ children }: { children: React.ReactNode }) {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#FAF2EC] flex items-center justify-center text-xs text-slate-500 font-semibold">Loading Reviewer Portal...</div>}>
+    <Suspense fallback={<div className="student-portal-theme reviewer-portal-content min-h-screen bg-[#FAF2EC] flex items-center justify-center text-xs text-slate-500 font-semibold">Loading Reviewer Portal...</div>}>
       <ReviewerLayoutContent>{children}</ReviewerLayoutContent>
     </Suspense>
   );

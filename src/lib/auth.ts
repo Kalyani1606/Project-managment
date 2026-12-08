@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { cookies, headers } from "next/headers";
 import { prisma } from "./prisma";
+import { withTtlCache, invalidateTtlCache } from "./ttlCache";
 
 const JWT_SECRET = process.env.JWT_SECRET || "nexus-academic-super-secure-key-2026-phase-1";
 export const AUTH_COOKIE_NAME = "nexus_auth_token";
@@ -213,21 +214,64 @@ export function getProfileIncludeForRole(role?: string | null) {
   } as const;
 }
 
+const globalForAuthCache = globalThis as unknown as {
+  __phLastKnownUsers?: Map<string, ReturnType<typeof formatSafeUser>>;
+};
+
+function getLastKnownUsers(): Map<string, ReturnType<typeof formatSafeUser>> {
+  if (!globalForAuthCache.__phLastKnownUsers) {
+    globalForAuthCache.__phLastKnownUsers = new Map();
+  }
+  return globalForAuthCache.__phLastKnownUsers;
+}
+
+function buildFallbackSafeUser(payload: TokenPayload) {
+  return {
+    id: payload.userId,
+    name: payload.name,
+    email: payload.email,
+    role: payload.role,
+    phoneNumber: null,
+    phone: null,
+    studentProfile: null,
+    teacherProfile: null,
+    reviewerProfile: null,
+  };
+}
+
+export function invalidateSessionUserCache(userId?: string) {
+  if (userId) {
+    invalidateTtlCache(`session-user:${userId}:`);
+    getLastKnownUsers().delete(userId);
+    return;
+  }
+  invalidateTtlCache("session-user:");
+  getLastKnownUsers().clear();
+}
+
 export async function getSessionUser(portalHint?: PortalKey | null) {
+  const payload = getSessionTokenPayload(portalHint);
+  if (!payload?.userId) return null;
+
   try {
-    const payload = getSessionTokenPayload(portalHint);
-    if (!payload?.userId) return null;
+    const cacheKey = `session-user:${payload.userId}:${payload.role}`;
+    return await withTtlCache(cacheKey, 20000, async () => {
+      const user = await prisma.user.findUnique({
+        where: { id: payload.userId },
+        include: getProfileIncludeForRole(payload.role),
+      });
 
-    const user = await prisma.user.findUnique({
-      where: { id: payload.userId },
-      include: getProfileIncludeForRole(payload.role),
+      if (!user) {
+        getLastKnownUsers().delete(payload.userId);
+        return null;
+      }
+
+      const safeUser = formatSafeUser(user);
+      getLastKnownUsers().set(payload.userId, safeUser);
+      return safeUser;
     });
-
-    if (!user) return null;
-
-    return formatSafeUser(user);
   } catch (err) {
-    console.error("Error getting session user:", err);
-    return null;
+    console.error("Error getting session user (using verified token fallback):", err);
+    return getLastKnownUsers().get(payload.userId) ?? buildFallbackSafeUser(payload);
   }
 }

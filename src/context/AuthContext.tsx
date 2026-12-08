@@ -77,6 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const currentPortal = getPortalFromPathname(pathname);
+  const authEpochRef = useRef<number>(0);
 
   useEffect(() => {
     if (!currentPortal || typeof window === "undefined") return;
@@ -109,6 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [currentPortal]);
 
   const refreshUser = useCallback(async () => {
+    const requestEpoch = authEpochRef.current;
     try {
       const endpoint = currentPortal
         ? `/api/auth/me?portal=${currentPortal}`
@@ -123,18 +125,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
-      const res = await fetch(endpoint, Object.keys(reqHeaders).length > 0 ? { headers: reqHeaders } : undefined);
+      const res = await fetch(endpoint, {
+        cache: "no-store",
+        ...(Object.keys(reqHeaders).length > 0 ? { headers: reqHeaders } : {}),
+      });
+      if (requestEpoch !== authEpochRef.current) return;
+
       if (res.ok) {
         const data = await res.json();
-        setUser(data.user || null);
+        if (requestEpoch !== authEpochRef.current) return;
+        if (data?.user) {
+          setUser((prev) =>
+            prev && prev.id === data.user.id
+              ? {
+                  ...prev,
+                  ...data.user,
+                  studentProfile: data.user.studentProfile ?? prev.studentProfile,
+                  teacherProfile: data.user.teacherProfile ?? prev.teacherProfile,
+                  reviewerProfile: data.user.reviewerProfile ?? prev.reviewerProfile,
+                }
+              : data.user
+          );
+        } else if (data?.authenticated === false) {
+          setUser(null);
+        }
       } else if (res.status === 401 || res.status === 403) {
         setUser(null);
       }
     } catch (err) {
       // Preserve currently signed-in portal user on transient network hiccups
     } finally {
-      setLoadedPortal(currentPortal);
-      setLoading(false);
+      if (requestEpoch === authEpochRef.current) {
+        setLoadedPortal(currentPortal);
+        setLoading(false);
+      }
     }
   }, [currentPortal]);
 
@@ -172,37 +196,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     portalPending || (user && !doesRoleMatchPortal(user.role, currentPortal)) ? null : user;
 
   const login = (userData: SafeUser, sessionToken?: string, redirectPath?: string | null) => {
-    if (typeof window !== "undefined" && sessionToken) {
-      const targetPortal = getPortalForUserRole(userData.role);
-      window.sessionStorage.setItem(getTabTokenStorageKey(targetPortal), sessionToken);
-    }
-    setUser(userData);
-    setIsAuthModalOpen(false);
+    authEpochRef.current += 1;
     const rawRedirect = redirectPath && redirectPath.startsWith("/") ? redirectPath : null;
     const redirectPortal = getPortalFromPathname(rawRedirect);
     const safeRedirect =
       rawRedirect && (!redirectPortal || doesRoleMatchPortal(userData.role, redirectPortal))
         ? rawRedirect
         : null;
+
+    let destination = "/student";
+    let destinationPortal: PortalKey = "student";
     if (userData.role === "INTERNSHIP_COORDINATOR") {
-      setLoadedPortal("internship-coordinator");
-      router.push(safeRedirect || "/internship-coordinator");
+      destinationPortal = redirectPortal || "internship-coordinator";
+      destination = safeRedirect || "/internship-coordinator";
     } else if (userData.role === "COORDINATOR") {
-      setLoadedPortal("coordinator");
-      router.push(safeRedirect || "/coordinator");
+      destinationPortal = redirectPortal || "coordinator";
+      destination = safeRedirect || "/coordinator";
     } else if (userData.role === "REVIEWER") {
-      setLoadedPortal("reviewer");
-      router.push(safeRedirect || "/reviewer");
+      destinationPortal = "reviewer";
+      destination = safeRedirect || "/reviewer";
     } else if (userData.role === "TEACHER" || userData.role === "HOD") {
-      setLoadedPortal("mentor");
-      router.push(safeRedirect || "/mentor");
+      destinationPortal = redirectPortal === "coordinator" ? "coordinator" : "mentor";
+      destination = safeRedirect || "/mentor";
     } else {
-      setLoadedPortal("student");
-      router.push(safeRedirect || "/student");
+      destinationPortal = "student";
+      destination = safeRedirect || "/student";
     }
+
+    if (typeof window !== "undefined" && sessionToken) {
+      const targetPortal = getPortalForUserRole(userData.role);
+      window.sessionStorage.setItem(getTabTokenStorageKey(targetPortal), sessionToken);
+      if (destinationPortal !== targetPortal) {
+        window.sessionStorage.setItem(getTabTokenStorageKey(destinationPortal), sessionToken);
+      }
+    }
+    setUser(userData);
+    setLoadedPortal(destinationPortal);
+    setLoading(false);
+    setIsAuthModalOpen(false);
+    router.push(destination);
   };
 
   const logout = async () => {
+    authEpochRef.current += 1;
     try {
       if (typeof window !== "undefined") {
         if (currentPortal) {

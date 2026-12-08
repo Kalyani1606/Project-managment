@@ -108,80 +108,114 @@ small,
   }
 }
 
-/* Increase font sizes cleanly in Mentor Portal content & modals while keeping Inter font intact */
-.mentor-portal-content {
+/* Increase font sizes cleanly in Mentor & Reviewer Portals while keeping Inter font intact */
+.mentor-portal-content,
+.reviewer-portal-content {
+  font-size: 1.04rem;
+}
+
+.mentor-portal-content .text-\[9px\],
+.reviewer-portal-content .text-\[9px\] {
+  font-size: 0.78rem;
+  line-height: 1.15rem;
+}
+
+.mentor-portal-content .text-\[10px\],
+.reviewer-portal-content .text-\[10px\] {
+  font-size: 0.82rem;
+  line-height: 1.22rem;
+}
+
+.mentor-portal-content .text-\[11px\],
+.reviewer-portal-content .text-\[11px\] {
+  font-size: 0.88rem;
+  line-height: 1.32rem;
+}
+
+.mentor-portal-content .text-xs,
+.reviewer-portal-content .text-xs {
+  font-size: 0.93rem;
+  line-height: 1.42rem;
+}
+
+.mentor-portal-content .text-sm,
+.reviewer-portal-content .text-sm {
   font-size: 1.02rem;
+  line-height: 1.54rem;
 }
 
-.mentor-portal-content .text-\[9px\] {
-  font-size: 0.76rem;
-  line-height: 1.14rem;
+.mentor-portal-content .text-base,
+.reviewer-portal-content .text-base {
+  font-size: 1.08rem;
+  line-height: 1.66rem;
 }
 
-.mentor-portal-content .text-\[10px\] {
-  font-size: 0.8rem;
-  line-height: 1.2rem;
+.mentor-portal-content .text-lg,
+.reviewer-portal-content .text-lg {
+  font-size: 1.2rem;
+  line-height: 1.8rem;
 }
 
-.mentor-portal-content .text-\[11px\] {
-  font-size: 0.86rem;
-  line-height: 1.28rem;
+.mentor-portal-content .text-xl,
+.reviewer-portal-content .text-xl {
+  font-size: 1.34rem;
+  line-height: 1.92rem;
 }
 
-.mentor-portal-content .text-xs {
-  font-size: 0.91rem;
-  line-height: 1.38rem;
+.mentor-portal-content .text-2xl,
+.reviewer-portal-content .text-2xl {
+  font-size: 1.6rem;
+  line-height: 2.1rem;
 }
 
-.mentor-portal-content .text-sm {
-  font-size: 1rem;
-  line-height: 1.5rem;
-}
-
-.mentor-portal-content .text-base {
-  font-size: 1.06rem;
-  line-height: 1.64rem;
-}
-
-.mentor-portal-content .text-lg {
-  font-size: 1.18rem;
-  line-height: 1.78rem;
-}
-
-.mentor-portal-content .text-xl {
-  font-size: 1.3rem;
-  line-height: 1.88rem;
-}
-
-.mentor-portal-content .text-2xl {
-  font-size: 1.56rem;
-  line-height: 2.05rem;
-}
-
-.mentor-portal-content .text-3xl {
-  font-size: 1.9rem;
-  line-height: 2.32rem;
+.mentor-portal-content .text-3xl,
+.reviewer-portal-content .text-3xl {
+  font-size: 1.95rem;
+  line-height: 2.38rem;
 }
 
 @media (min-width: 640px) {
-  .mentor-portal-content .sm\:text-sm {
-    font-size: 1rem;
-    line-height: 1.5rem;
+  .mentor-portal-content .sm\:text-xs,
+  .reviewer-portal-content .sm\:text-xs {
+    font-size: 0.93rem;
+    line-height: 1.42rem;
   }
 
-  .mentor-portal-content .sm\:text-lg {
-    font-size: 1.18rem;
-    line-height: 1.78rem;
+  .mentor-portal-content .sm\:text-sm,
+  .reviewer-portal-content .sm\:text-sm {
+    font-size: 1.02rem;
+    line-height: 1.54rem;
   }
 
-  .mentor-portal-content .sm\:text-2xl {
-    font-size: 1.56rem;
-    line-height: 2.05rem;
+  .mentor-portal-content .sm\:text-base,
+  .reviewer-portal-content .sm\:text-base {
+    font-size: 1.08rem;
+    line-height: 1.66rem;
   }
 
-  .mentor-portal-content .sm\:text-3xl {
-    font-size: 1.9rem;
-    line-height: 2.32rem;
+  .mentor-portal-content .sm\:text-lg,
+  .reviewer-portal-content .sm\:text-lg {
+    font-size: 1.2rem;
+    line-height: 1.8rem;
+  }
+
+  .mentor-portal-content .sm\:text-2xl,
+  .reviewer-portal-content .sm\:text-2xl {
+    font-size: 1.6rem;
+    line-height: 2.1rem;
+  }
+
+  .mentor-portal-content .sm\:text-3xl,
+  .reviewer-portal-content .sm\:text-3xl {
+    font-size: 1.95rem;
+    line-height: 2.38rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .reviewer-portal-content .lg\:text-base {
+    font-size: 1.08rem;
+    line-height: 1.66rem;
   }
 }
 
