@@ -109,7 +109,14 @@ export async function PUT(
       : Array.isArray(body?.documents)
       ? body.documents
       : null;
-    const hasDocs = incomingDocs !== null;
+    const upsertDoc =
+      body?.upsertProjectDocument && typeof body.upsertProjectDocument === "object"
+        ? body.upsertProjectDocument
+        : null;
+    const removeDocId = body?.removeProjectDocumentId
+      ? String(body.removeProjectDocumentId).trim()
+      : "";
+    const hasDocs = incomingDocs !== null || upsertDoc !== null || Boolean(removeDocId);
     const hasDiary = Array.isArray(body?.projectDiary);
 
     const latestProject = Array.isArray(team.projects) ? team.projects[0] : null;
@@ -149,23 +156,32 @@ export async function PUT(
       });
     }
 
+    let savedMeta = null;
     if (hasReason || hasShortDesc || hasPapers || hasBasePaper || hasDocs || hasDiary) {
-      await upsertTeamLiteratureMeta(team.id, {
+      savedMeta = await upsertTeamLiteratureMeta(team.id, {
         ...(hasReason ? { domainReason: String(body.domainReason || "") } : {}),
         ...(hasShortDesc ? { shortDescription: String(body.shortDescription || "") } : {}),
         ...(hasPapers ? { researchPapers: body.researchPapers } : {}),
         ...(hasBasePaper ? { basePaper: body.basePaper } : {}),
-        ...(hasDocs ? { projectDocuments: incomingDocs } : {}),
+        ...(incomingDocs !== null ? { projectDocuments: incomingDocs } : {}),
+        ...(upsertDoc !== null ? { upsertProjectDocument: upsertDoc } : {}),
+        ...(removeDocId ? { removeProjectDocumentId: removeDocId } : {}),
         ...(hasDiary ? { projectDiary: body.projectDiary } : {}),
       });
     }
 
+    const projectChanged = Boolean(
+      (latestProject && (nextDomain || nextTitle || nextProblem !== undefined || nextShortDesc !== undefined)) ||
+      !latestProject
+    );
     const [refreshedTeam, metaMap] = await Promise.all([
-      prisma.team.findUnique({
-        where: { id: team.id },
-        include: TEAM_DETAIL_INCLUDE,
-      }),
-      getTeamLiteratureMetaMap([team.id]),
+      projectChanged
+        ? prisma.team.findUnique({
+            where: { id: team.id },
+            include: TEAM_DETAIL_INCLUDE,
+          })
+        : Promise.resolve(team),
+      savedMeta ? Promise.resolve(new Map([[team.id, savedMeta]])) : getTeamLiteratureMetaMap([team.id]),
     ]);
 
     invalidateTtlCache("teams:");

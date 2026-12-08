@@ -222,7 +222,10 @@ export async function getTeamLiteratureMetaMap(
 
 export async function upsertTeamLiteratureMeta(
   teamId: string,
-  updates: Partial<Omit<TeamLiteratureMeta, "teamId">>
+  updates: Partial<Omit<TeamLiteratureMeta, "teamId">> & {
+    upsertProjectDocument?: any;
+    removeProjectDocumentId?: string;
+  }
 ): Promise<TeamLiteratureMeta> {
   await ensureTeamLiteratureTable();
   const existingMap = await getTeamLiteratureMetaMap([teamId], { includeDataUrls: true });
@@ -241,17 +244,47 @@ export async function upsertTeamLiteratureMeta(
   for (const existingDoc of current.projectDocuments || []) {
     if (existingDoc?.id) existingDocsById.set(String(existingDoc.id), existingDoc);
   }
-  const mergedDocs = Array.isArray(updates.projectDocuments)
-    ? updates.projectDocuments.map((doc: any) => {
-        if (!doc || typeof doc !== "object") return doc;
-        const prevDoc = doc.id ? existingDocsById.get(String(doc.id)) : null;
-        const preservedDataUrl = doc.dataUrl || (doc.hasDataUrl ? prevDoc?.dataUrl : undefined);
-        return {
-          ...doc,
-          ...(preservedDataUrl ? { dataUrl: preservedDataUrl, hasDataUrl: true } : {}),
-        };
-      })
-    : current.projectDocuments;
+  let mergedDocs: any[];
+  if (updates.upsertProjectDocument && typeof updates.upsertProjectDocument === "object") {
+    const incoming = updates.upsertProjectDocument;
+    const prevDoc = incoming.id ? existingDocsById.get(String(incoming.id)) : null;
+    const preservedDataUrl = incoming.dataUrl || (incoming.hasDataUrl ? prevDoc?.dataUrl : undefined);
+    const nextDoc = {
+      ...incoming,
+      ...(preservedDataUrl ? { dataUrl: preservedDataUrl, hasDataUrl: true } : {}),
+    };
+    const filtered = (current.projectDocuments || []).filter((d: any) => {
+      if (!d) return false;
+      if (nextDoc.id && d.id === nextDoc.id) return false;
+      if (
+        nextDoc.phaseKey &&
+        nextDoc.reviewKey &&
+        nextDoc.fieldKey &&
+        d.phaseKey === nextDoc.phaseKey &&
+        d.reviewKey === nextDoc.reviewKey &&
+        d.fieldKey === nextDoc.fieldKey
+      ) {
+        return false;
+      }
+      return true;
+    });
+    mergedDocs = [...filtered, nextDoc];
+  } else if (updates.removeProjectDocumentId) {
+    const targetId = String(updates.removeProjectDocumentId);
+    mergedDocs = (current.projectDocuments || []).filter((d: any) => d && String(d.id) !== targetId);
+  } else {
+    mergedDocs = Array.isArray(updates.projectDocuments)
+      ? updates.projectDocuments.map((doc: any) => {
+          if (!doc || typeof doc !== "object") return doc;
+          const prevDoc = doc.id ? existingDocsById.get(String(doc.id)) : null;
+          const preservedDataUrl = doc.dataUrl || (doc.hasDataUrl ? prevDoc?.dataUrl : undefined);
+          return {
+            ...doc,
+            ...(preservedDataUrl ? { dataUrl: preservedDataUrl, hasDataUrl: true } : {}),
+          };
+        })
+      : current.projectDocuments;
+  }
 
   const next: TeamLiteratureMeta = {
     teamId,

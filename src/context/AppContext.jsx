@@ -242,6 +242,8 @@ export const initialData = {
 export const AppProvider = ({ children }) => {
   const [data, setData] = useState(initialData);
   const [isLoaded, setIsLoaded] = useState(false);
+  const skipNextStorageWriteRef = React.useRef(false);
+  const serverSyncEpochRef = React.useRef(0);
 
   useEffect(() => {
     // Clear old legacy cache keys that caused persistent stale display
@@ -272,6 +274,7 @@ export const AppProvider = ({ children }) => {
       if (e.key === 'nexus_academic_data_v9' && e.newValue) {
         try {
           const updated = JSON.parse(e.newValue);
+          skipNextStorageWriteRef.current = true;
           setData(updated);
         } catch (err) {
           console.error("Storage parse error:", err);
@@ -283,8 +286,28 @@ export const AppProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    if (isLoaded) {
-      localStorage.setItem('nexus_academic_data_v9', JSON.stringify(data));
+    if (!isLoaded) return;
+    if (skipNextStorageWriteRef.current) {
+      skipNextStorageWriteRef.current = false;
+      return;
+    }
+    try {
+      const compact = {
+        ...data,
+        teams: (data.teams || []).map((t) => ({
+          ...t,
+          documents: Array.isArray(t.documents)
+            ? t.documents.map((d) =>
+                d && typeof d === 'object' && d.dataUrl
+                  ? { ...d, hasDataUrl: true, dataUrl: undefined }
+                  : d
+              )
+            : t.documents,
+        })),
+      };
+      localStorage.setItem('nexus_academic_data_v9', JSON.stringify(compact));
+    } catch {
+      // Ignore storage quota issues so React state stays intact
     }
   }, [data, isLoaded]);
 
@@ -336,6 +359,7 @@ export const AppProvider = ({ children }) => {
 
   const upsertTeamFromServer = (serverTeam) => {
     if (!serverTeam) return null;
+    serverSyncEpochRef.current += 1;
     let mergedTeam = null;
     setData(prev => {
       const existing = (prev.teams || []).find(
@@ -357,8 +381,9 @@ export const AppProvider = ({ children }) => {
     return mergedTeam;
   };
 
-  const syncServerTeams = (serverTeams = [], activeUserEmail = '') => {
+  const syncServerTeams = (serverTeams = [], activeUserEmail = '', expectedEpoch) => {
     if (!Array.isArray(serverTeams)) return;
+    if (expectedEpoch !== undefined && expectedEpoch !== serverSyncEpochRef.current) return;
     const cleanEmail = String(activeUserEmail || '').trim().toLowerCase();
     setData(prev => {
       const serverIds = new Set(serverTeams.map(st => st.id));
@@ -975,15 +1000,36 @@ export const AppProvider = ({ children }) => {
   };
 
   const uploadTeamProjectDocument = (teamId, docObj) => {
+    serverSyncEpochRef.current += 1;
+    const { dataUrl: _omitDataUrl, ...docMeta } = docObj || {};
     const newDoc = {
-      id: `DOC-${Date.now()}`,
+      id: docMeta?.id || `DOC-${Date.now()}`,
       date: new Date().toISOString().split('T')[0],
       url: '#',
-      ...docObj
+      ...docMeta,
+      ...(docObj?.dataUrl || docObj?.hasDataUrl ? { hasDataUrl: true } : {}),
     };
     setData(prev => ({
       ...prev,
-      teams: prev.teams.map(t => t.id === teamId ? { ...t, documents: [...(t.documents || []), newDoc] } : t)
+      teams: prev.teams.map(t => {
+        if (t.id !== teamId && t.dbId !== teamId) return t;
+        const filtered = (t.documents || []).filter(d => {
+          if (!d) return false;
+          if (newDoc.id && d.id === newDoc.id) return false;
+          if (
+            newDoc.phaseKey &&
+            newDoc.reviewKey &&
+            newDoc.fieldKey &&
+            d.phaseKey === newDoc.phaseKey &&
+            d.reviewKey === newDoc.reviewKey &&
+            d.fieldKey === newDoc.fieldKey
+          ) {
+            return false;
+          }
+          return true;
+        });
+        return { ...t, documents: [...filtered, newDoc] };
+      })
     }));
   };
 
@@ -1320,6 +1366,7 @@ export const AppProvider = ({ children }) => {
       deleteTeam,
       upsertTeamFromServer,
       syncServerTeams,
+      getServerSyncEpoch: () => serverSyncEpochRef.current,
       regenerateTeamJoinCode,
       joinTeamByCode,
       sendInvitation,

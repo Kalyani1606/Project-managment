@@ -294,18 +294,28 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
     const onFocusOrVis = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       const now = Date.now();
-      if (now - lastSync < 25000) return;
+      if (now - lastSync < 2000) return;
       lastSync = now;
       fetchMentorApiTeams(true);
     };
+    const onStorageSync = (e) => {
+      if (e.key === 'nexus_academic_data_v9') {
+        const now = Date.now();
+        if (now - lastSync < 2000) return;
+        lastSync = now;
+        fetchMentorApiTeams(true);
+      }
+    };
     if (typeof window !== 'undefined') {
       window.addEventListener('focus', onFocusOrVis);
+      window.addEventListener('storage', onStorageSync);
       document.addEventListener('visibilitychange', onFocusOrVis);
     }
     return () => {
       clearInterval(interval);
       if (typeof window !== 'undefined') {
         window.removeEventListener('focus', onFocusOrVis);
+        window.removeEventListener('storage', onStorageSync);
         document.removeEventListener('visibilitychange', onFocusOrVis);
       }
     };
@@ -423,11 +433,14 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
     apiPendingMapped.flatMap((t) => [t.id, (t.teamName || '').toLowerCase()].filter(Boolean))
   );
 
-  // Selected Team Object & Pending Student Requests (PostgreSQL live + AppContext fallback)
+  const isAuthenticatedMentor = Boolean(user?.id && ["TEACHER", "HOD"].includes(user?.role));
+
+  // Selected Team Object & Pending Student Requests (PostgreSQL live when signed in, AppContext fallback in demo mode)
   const assignedTeams = [
     ...apiAssignedMapped,
     ...data.teams.filter(
       (t) =>
+        (!isAuthenticatedMentor || !t.dbId) &&
         (t.mentorStatus === 'Accepted' || (!user?.id && t.mentorId === 'MENTOR-01')) &&
         matchesCurrentMentor(t) &&
         !apiAssignedKeys.has(t.id) &&
@@ -439,6 +452,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
     ...apiPendingMapped,
     ...data.teams.filter(
       (t) =>
+        (!isAuthenticatedMentor || !t.dbId) &&
         t.mentorStatus === 'Pending' &&
         (matchesCurrentMentor(t) || (!user?.id && t.status === 'Pending Approval')) &&
         !apiPendingKeys.has(t.id) &&
@@ -458,14 +472,16 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
       return;
     }
 
-    if (team.isApi && team.requestId) {
-      setRespondingRequestId(team.requestId);
+    const reqKey = team.requestId || team.dbId || team.id;
+    if ((team.isApi && team.requestId) || (isAuthenticatedMentor && (team.requestId || team.dbId || team.id))) {
+      setRespondingRequestId(reqKey);
       try {
         const res = await fetch('/api/mentor/teams', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            requestId: team.requestId,
+            requestId: team.requestId || undefined,
+            teamId: team.dbId || team.id || undefined,
             action: accept ? 'ACCEPT' : 'REJECT',
           }),
         });
@@ -477,7 +493,7 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
           return;
         }
         respondToMentorRequest(team.id, accept);
-        await fetchMentorApiTeams();
+        await fetchMentorApiTeams(true);
         const okMsg =
           payload.message ||
           `Request for team ${formatMentorTeamId(team)} ${accept ? 'accepted' : 'rejected'}.`;
@@ -767,13 +783,12 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
     uploadTeamProjectDocument(currentTeam.id, docEntry);
     if (currentTeam.dbId) {
       try {
-        const nextDocs = [...(currentTeam.documents || []), docEntry];
         await fetch(`/api/teams/${encodeURIComponent(currentTeam.dbId)}/project`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ projectDocuments: nextDocs }),
+          body: JSON.stringify({ upsertProjectDocument: docEntry }),
         });
-        await fetchMentorApiTeams();
+        await fetchMentorApiTeams(true);
       } catch (err) {
         console.warn('Unable to sync mentor document to server:', err);
       }
@@ -954,8 +969,12 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
               <button
                 type="button"
                 onClick={() => {
-                  setShowNotificationDropdown(prev => !prev);
+                  const willOpen = !showNotificationDropdown;
+                  setShowNotificationDropdown(willOpen);
                   setShowProfileDropdown(false);
+                  if (willOpen && isAuthenticatedMentor) {
+                    fetchMentorApiTeams(true);
+                  }
                 }}
                 className={`relative p-2 sm:p-2.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-center ${showNotificationDropdown
                     ? 'bg-[#FF5F38] text-white border-[#FF5F38] shadow-md shadow-[#FF5F38]/25'
@@ -1087,15 +1106,15 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             <div className="pt-2 border-t border-[#EADBD0]/60 flex items-center gap-2">
                               <button
                                 type="button"
-                                disabled={respondingRequestId === team.requestId}
+                                disabled={Boolean(respondingRequestId && respondingRequestId === (team.requestId || team.dbId || team.id))}
                                 onClick={() => handleRespondMentorRequest(team, true)}
                                 className="flex-1 py-1.5 px-3 rounded-xl bg-[#0B2E26] hover:bg-[#071f1a] disabled:opacity-60 text-white text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs cursor-pointer transition"
                               >
-                                <Check className="w-3.5 h-3.5" /> {respondingRequestId === team.requestId ? 'Saving...' : 'Accept'}
+                                <Check className="w-3.5 h-3.5" /> {respondingRequestId && respondingRequestId === (team.requestId || team.dbId || team.id) ? 'Saving...' : 'Accept'}
                               </button>
                               <button
                                 type="button"
-                                disabled={respondingRequestId === team.requestId}
+                                disabled={Boolean(respondingRequestId && respondingRequestId === (team.requestId || team.dbId || team.id))}
                                 onClick={() => handleRespondMentorRequest(team, false)}
                                 className="py-1.5 px-3 rounded-xl bg-white hover:bg-rose-50 disabled:opacity-60 text-rose-600 border border-rose-200 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition"
                               >

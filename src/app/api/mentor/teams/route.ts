@@ -156,24 +156,46 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized. Teacher access required." }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { requestId, action } = body; // action: "ACCEPT" | "REJECT"
+    const body = await request.json().catch(() => ({}));
+    const { requestId, teamId, action } = body; // action: "ACCEPT" | "REJECT"
 
-    if (!requestId || !["ACCEPT", "REJECT"].includes(action)) {
+    if ((!requestId && !teamId) || !["ACCEPT", "REJECT"].includes(action)) {
       return NextResponse.json({ error: "Invalid request parameters." }, { status: 400 });
     }
 
     const newStatus = action === "ACCEPT" ? "ACCEPTED" : "REJECTED";
 
-    const [teacherProfile, targetRequest] = await Promise.all([
-      prisma.teacherProfile.findUnique({
-        where: { userId: session.userId },
-      }),
-      prisma.guideRequest.findUnique({
-        where: { id: requestId },
-        select: { id: true, teacherId: true, projectId: true, status: true },
-      }),
-    ]);
+    const teacherProfile = await prisma.teacherProfile.findUnique({
+      where: { userId: session.userId },
+    });
+
+    let targetRequest = requestId
+      ? await prisma.guideRequest.findUnique({
+          where: { id: requestId },
+          select: { id: true, teacherId: true, projectId: true, status: true },
+        })
+      : null;
+
+    if (!targetRequest && teamId && teacherProfile) {
+      targetRequest =
+        (await prisma.guideRequest.findFirst({
+          where: {
+            teacherId: teacherProfile.id,
+            status: "PENDING",
+            project: { teamId: String(teamId) },
+          },
+          orderBy: { createdAt: "desc" },
+          select: { id: true, teacherId: true, projectId: true, status: true },
+        })) ||
+        (await prisma.guideRequest.findFirst({
+          where: {
+            teacherId: teacherProfile.id,
+            project: { teamId: String(teamId) },
+          },
+          orderBy: { createdAt: "desc" },
+          select: { id: true, teacherId: true, projectId: true, status: true },
+        }));
+    }
 
     if (!targetRequest) {
       return NextResponse.json({ error: "Guide request not found." }, { status: 404 });
@@ -204,7 +226,7 @@ export async function POST(request: Request) {
     }
 
     const updatedRequest = await prisma.guideRequest.update({
-      where: { id: requestId },
+      where: { id: targetRequest.id },
       data: { status: newStatus },
       include: {
         project: {
@@ -240,6 +262,7 @@ export async function POST(request: Request) {
     invalidateTtlCache("coordinator:");
     invalidateTtlCache("mentor:");
     invalidateTtlCache("notifications:");
+    invalidateTtlCache("staff:");
 
     return NextResponse.json({
       success: true,

@@ -95,6 +95,41 @@ export default function ProjectEvaluationCards({
 
   const storageKey = `project_evaluation_${phaseKey}_${userTeam?.id || "default"}`;
   const [reviewState, setReviewState] = useState(createEmptyReviewState);
+  const reviewStateRef = React.useRef(reviewState);
+  const pendingSlotsRef = React.useRef(new Map()); // `${reviewKey}:${fieldKey}` -> meta | null
+  const recentlyConfirmedRef = React.useRef(new Map()); // `${reviewKey}:${fieldKey}` -> { meta, ts }
+  const syncQueueRef = React.useRef(Promise.resolve());
+  const [uploadingSlotKey, setUploadingSlotKey] = useState(null);
+
+  const persistState = (nextOrUpdater) => {
+    setReviewState((prev) => {
+      const next = typeof nextOrUpdater === "function" ? nextOrUpdater(prev) : nextOrUpdater;
+      reviewStateRef.current = next;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        try {
+          const strip = (files = {}) =>
+            Object.fromEntries(
+              Object.entries(files).map(([k, f]) => [
+                k,
+                f ? { name: f.name, sizeFormatted: f.sizeFormatted, uploadedAt: f.uploadedAt } : null,
+              ])
+            );
+          localStorage.setItem(
+            storageKey,
+            JSON.stringify({
+              review1: { ...next.review1, files: strip(next.review1?.files) },
+              review2: { ...next.review2, files: strip(next.review2?.files) },
+            })
+          );
+        } catch {
+          // Ignore if unavailable
+        }
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     let base = createEmptyReviewState();
@@ -111,7 +146,7 @@ export default function ProjectEvaluationCards({
       base = createEmptyReviewState();
     }
 
-    // Hydrate uploaded review documents from Supabase team state when available
+    // Hydrate uploaded review documents from Supabase team state while preserving any in-flight uploads
     const serverDocs = Array.isArray(userTeam?.documents) ? userTeam.documents : [];
     if (userTeam?.dbId) {
       const hydrated = {
@@ -130,55 +165,78 @@ export default function ProjectEvaluationCards({
           }
         }
       }
+      pendingSlotsRef.current.forEach((pendingMeta, slotKey) => {
+        const [rk, fk] = slotKey.split(":");
+        if (!rk || !fk || !hydrated[rk]) return;
+        if (pendingMeta) {
+          hydrated[rk].files[fk] = pendingMeta;
+        } else {
+          delete hydrated[rk].files[fk];
+        }
+      });
+      const now = Date.now();
+      recentlyConfirmedRef.current.forEach((entry, slotKey) => {
+        if (!entry || now - entry.ts > 20000) {
+          recentlyConfirmedRef.current.delete(slotKey);
+          return;
+        }
+        const [rk, fk] = slotKey.split(":");
+        if (!rk || !fk || !hydrated[rk] || pendingSlotsRef.current.has(slotKey)) return;
+        if (entry.meta && hydrated[rk].files[fk]?.name === entry.meta.name) {
+          recentlyConfirmedRef.current.delete(slotKey);
+        } else if (entry.meta && !hydrated[rk].files[fk]) {
+          hydrated[rk].files[fk] = entry.meta;
+        } else if (entry.meta === null && hydrated[rk].files[fk]) {
+          delete hydrated[rk].files[fk];
+        }
+      });
+      reviewStateRef.current = hydrated;
       setReviewState(hydrated);
     } else {
+      reviewStateRef.current = base;
       setReviewState(base);
     }
   }, [storageKey, userTeam?.dbId, userTeam?.documents]);
 
-  const syncDocsToServer = async (nextDocs) => {
+  const queueServerMutation = (slotKey, bodyPayload) => {
     const teamKey = userTeam?.dbId || userTeam?.id;
-    if (!teamKey || !userTeam?.dbId) return;
-    try {
-      const res = await fetch(`/api/teams/${encodeURIComponent(teamKey)}/project`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectDocuments: nextDocs }),
-      });
-      const payload = await res.json().catch(() => ({}));
-      if (res.ok && payload?.team && upsertTeamFromServer) {
-        upsertTeamFromServer(payload.team);
-      }
-    } catch (err) {
-      console.warn("Failed to sync review document to server:", err);
+    if (!teamKey || !userTeam?.dbId) {
+      pendingSlotsRef.current.delete(slotKey);
+      return Promise.resolve(true);
     }
-  };
-
-  const persistState = (next) => {
-    setReviewState(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // Fallback without large dataUrl if storage quota is exceeded
+    const run = async () => {
       try {
-        const strip = (files = {}) =>
-          Object.fromEntries(
-            Object.entries(files).map(([k, f]) => [
-              k,
-              f ? { name: f.name, sizeFormatted: f.sizeFormatted, uploadedAt: f.uploadedAt } : null,
-            ])
-          );
-        localStorage.setItem(
-          storageKey,
-          JSON.stringify({
-            review1: { ...next.review1, files: strip(next.review1?.files) },
-            review2: { ...next.review2, files: strip(next.review2?.files) },
-          })
-        );
-      } catch {
-        // Ignore if unavailable
+        const res = await fetch(`/api/teams/${encodeURIComponent(teamKey)}/project`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bodyPayload),
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(payload?.error || "Failed to save document");
+        }
+        const metaBeforeDelete = pendingSlotsRef.current.get(slotKey);
+        pendingSlotsRef.current.delete(slotKey);
+        recentlyConfirmedRef.current.set(slotKey, {
+          meta: metaBeforeDelete === undefined ? null : metaBeforeDelete,
+          ts: Date.now(),
+        });
+        if (payload?.team && upsertTeamFromServer) {
+          upsertTeamFromServer(payload.team);
+        }
+        return true;
+      } catch (err) {
+        pendingSlotsRef.current.delete(slotKey);
+        console.warn("Failed to sync review document to server:", err);
+        if (showToast) {
+          showToast(err?.message || "Failed to save document to server. Please try again.", "error");
+        }
+        return false;
       }
-    }
+    };
+    const nextPromise = syncQueueRef.current.then(run, run);
+    syncQueueRef.current = nextPromise;
+    return nextPromise;
   };
 
   const handleFileUpload = async (reviewKey, fieldKey, docLabel, event) => {
@@ -186,6 +244,7 @@ export default function ProjectEvaluationCards({
     event.target.value = "";
     if (!file) return;
 
+    const slotKey = `${reviewKey}:${fieldKey}`;
     const uploadedAt = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
     const sizeFormatted = formatFileSize(file.size);
     const meta = {
@@ -194,17 +253,18 @@ export default function ProjectEvaluationCards({
       uploadedAt,
     };
 
-    const next = {
-      ...reviewState,
+    pendingSlotsRef.current.set(slotKey, meta);
+    setUploadingSlotKey(slotKey);
+    persistState((prev) => ({
+      ...prev,
       [reviewKey]: {
-        ...reviewState[reviewKey],
+        ...prev[reviewKey],
         files: {
-          ...(reviewState[reviewKey]?.files || {}),
+          ...(prev[reviewKey]?.files || {}),
           [fieldKey]: meta,
         },
       },
-    };
-    persistState(next);
+    }));
 
     const dataUrl = await readFileAsDataUrl(file);
     const reviewPhaseLabel = reviewKey === "review1" ? "Review 1 (CIA)" : "Review 2 (ESE)";
@@ -225,40 +285,40 @@ export default function ProjectEvaluationCards({
       dataUrl: dataUrl || undefined,
     };
 
-    const existingServerDocs = Array.isArray(userTeam?.documents) ? userTeam.documents : [];
-    const filteredDocs = existingServerDocs.filter(
-      (d) => !(d.phaseKey === phaseKey && d.reviewKey === reviewKey && d.fieldKey === fieldKey)
-    );
-    const nextServerDocs = [...filteredDocs, docRecord];
-
     if (userTeam?.id && uploadTeamProjectDocument) {
-      uploadTeamProjectDocument(userTeam.id, docRecord);
+      const { dataUrl: _omit, ...metaDocRecord } = docRecord;
+      uploadTeamProjectDocument(userTeam.id, { ...metaDocRecord, hasDataUrl: Boolean(dataUrl) });
     }
 
-    await syncDocsToServer(nextServerDocs);
+    const ok = await queueServerMutation(slotKey, { upsertProjectDocument: docRecord });
+    setUploadingSlotKey((curr) => (curr === slotKey ? null : curr));
 
-    if (showToast) {
-      showToast(`${docLabel} "${file.name}" uploaded & synced to Mentor Portal!`, "success");
+    if (ok && showToast) {
+      showToast(`${docLabel} "${file.name}" uploaded & synced!`, "success");
     }
   };
 
   const handleRemoveFile = async (reviewKey, fieldKey) => {
-    const updatedFiles = { ...(reviewState[reviewKey]?.files || {}) };
-    delete updatedFiles[fieldKey];
-    persistState({
-      ...reviewState,
-      [reviewKey]: {
-        ...reviewState[reviewKey],
-        files: updatedFiles,
-      },
+    const slotKey = `${reviewKey}:${fieldKey}`;
+    const docId = `RDOC-${phaseKey}-${reviewKey}-${fieldKey}`;
+    pendingSlotsRef.current.set(slotKey, null);
+
+    persistState((prev) => {
+      const updatedFiles = { ...(prev[reviewKey]?.files || {}) };
+      delete updatedFiles[fieldKey];
+      return {
+        ...prev,
+        [reviewKey]: {
+          ...prev[reviewKey],
+          files: updatedFiles,
+        },
+      };
     });
 
     if (userTeam?.dbId) {
-      const existingServerDocs = Array.isArray(userTeam?.documents) ? userTeam.documents : [];
-      const nextServerDocs = existingServerDocs.filter(
-        (d) => !(d.phaseKey === phaseKey && d.reviewKey === reviewKey && d.fieldKey === fieldKey)
-      );
-      await syncDocsToServer(nextServerDocs);
+      await queueServerMutation(slotKey, { removeProjectDocumentId: docId });
+    } else {
+      pendingSlotsRef.current.delete(slotKey);
     }
   };
 
@@ -419,10 +479,12 @@ export default function ProjectEvaluationCards({
 
                   {phase.documents.map((doc) => {
                     const existingFile = filesMap[doc.fieldKey];
+                    const slotKey = `${phase.key}:${doc.fieldKey}`;
+                    const isUploading = uploadingSlotKey === slotKey;
                     return (
                       <div
                         key={doc.fieldKey}
-                        className="p-3 rounded-2xl bg-[#FAF2EC]/70 border border-[#EADBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                        className="px-3.5 py-2.5 rounded-2xl bg-[#FAF2EC]/60 border border-[#EADBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                       >
                         <div className="min-w-0">
                           <div className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
@@ -431,19 +493,19 @@ export default function ProjectEvaluationCards({
                           </div>
                           {existingFile ? (
                             <div className="text-[11px] font-semibold text-emerald-700 truncate mt-0.5">
-                              ✓ {existingFile.name} ({existingFile.sizeFormatted})
+                              {isUploading ? "Saving..." : `✓ ${existingFile.name} (${existingFile.sizeFormatted})`}
                             </div>
                           ) : (
                             <div className="text-[11px] text-slate-400 mt-0.5">
-                              Accepted: {doc.hint}
+                              {doc.hint}
                             </div>
                           )}
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <label className="w-full sm:w-44 justify-center px-3.5 py-2 rounded-xl bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition shadow-xs whitespace-nowrap">
+                          <label className="w-full sm:w-36 justify-center px-3 py-1.5 rounded-xl bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap">
                             <Upload className="w-3.5 h-3.5 shrink-0" />
-                            <span>{existingFile ? "Replace" : doc.uploadText}</span>
+                            <span>{isUploading ? "Saving..." : existingFile ? "Replace" : doc.uploadText}</span>
                             <input
                               type="file"
                               accept={doc.accept}
@@ -455,7 +517,7 @@ export default function ProjectEvaluationCards({
                             <button
                               type="button"
                               onClick={() => handleRemoveFile(phase.key, doc.fieldKey)}
-                              className="p-2 rounded-xl bg-white hover:bg-rose-50 text-rose-500 border border-[#EADBD0] transition cursor-pointer shrink-0"
+                              className="p-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-500 border border-[#EADBD0] transition cursor-pointer shrink-0"
                               title={`Remove ${doc.label}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />

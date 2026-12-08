@@ -52,6 +52,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     deleteTeam,
     upsertTeamFromServer,
     syncServerTeams,
+    getServerSyncEpoch,
     joinTeamByCode,
     sendInvitation,
     respondToInvitation,
@@ -203,6 +204,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
 
   const refreshServerTeamState = async () => {
     if (!user?.id) return;
+    const epochBeforeFetch = getServerSyncEpoch ? getServerSyncEpoch() : undefined;
     try {
       const [teamsRes, invitesRes] = await Promise.all([
         fetch('/api/teams', { cache: 'no-store' }),
@@ -211,7 +213,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       if (teamsRes.ok) {
         const teamsPayload = await teamsRes.json();
         if (Array.isArray(teamsPayload?.teams)) {
-          syncServerTeams(teamsPayload.teams, user?.email || profile.email);
+          syncServerTeams(teamsPayload.teams, user?.email || profile.email, epochBeforeFetch);
         }
       }
       if (invitesRes.ok) {
@@ -272,7 +274,7 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
     const onFocusOrVis = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       const now = Date.now();
-      if (now - lastSync < 15000) return;
+      if (now - lastSync < 2000) return;
       lastSync = now;
       refreshServerTeamState();
     };
