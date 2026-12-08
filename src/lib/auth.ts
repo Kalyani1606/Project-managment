@@ -249,7 +249,10 @@ export function invalidateSessionUserCache(userId?: string) {
   getLastKnownUsers().clear();
 }
 
-export async function getSessionUser(portalHint?: PortalKey | null) {
+export async function getSessionUser(
+  portalHint?: PortalKey | null,
+  options?: { throwOnDbError?: boolean }
+) {
   const payload = getSessionTokenPayload(portalHint);
   if (!payload?.userId) return null;
 
@@ -271,7 +274,16 @@ export async function getSessionUser(portalHint?: PortalKey | null) {
       return safeUser;
     });
   } catch (err) {
+    const cached = getLastKnownUsers().get(payload.userId);
+    if (cached) {
+      console.error("Error getting session user (using cached user fallback):", err);
+      return cached;
+    }
+    if (options?.throwOnDbError) {
+      console.error("Error getting session user:", err);
+      throw err;
+    }
     console.error("Error getting session user (using verified token fallback):", err);
-    return getLastKnownUsers().get(payload.userId) ?? buildFallbackSafeUser(payload);
+    return buildFallbackSafeUser(payload);
   }
 }

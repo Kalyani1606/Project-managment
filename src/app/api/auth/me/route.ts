@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     const portal = resolvePortalContext(normalizePortalKey(searchParams.get("portal")));
     const auto = searchParams.get("auto") === "1";
 
-    const user = await getSessionUser(portal);
+    const user = await getSessionUser(portal, { throwOnDbError: true });
     if (user) {
       return NextResponse.json({ authenticated: true, user });
     }
@@ -84,6 +84,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ authenticated: false, user: null }, { status: 200 });
   } catch (error) {
-    return NextResponse.json({ authenticated: false, user: null }, { status: 500 });
+    console.error("Auth /me error:", error);
+    return NextResponse.json({ authenticated: false, user: null, error: "Temporary auth verification failure" }, { status: 503 });
   }
 }

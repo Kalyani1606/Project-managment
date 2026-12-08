@@ -131,6 +131,27 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
   const [mentorRequestError, setMentorRequestError] = useState('');
   const [isSendingMentorReq, setIsSendingMentorReq] = useState(false);
   const [staffMentors, setStaffMentors] = useState([]);
+  const [isMentorDropdownOpen, setIsMentorDropdownOpen] = useState(false);
+  const mentorDropdownRef = useRef(null);
+
+  useEffect(() => {
+    function handleOutsideClick(e) {
+      if (mentorDropdownRef.current && !mentorDropdownRef.current.contains(e.target)) {
+        setIsMentorDropdownOpen(false);
+      }
+    }
+    function handleEsc(e) {
+      if (e.key === 'Escape') {
+        setIsMentorDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
   const [highlightedInviteId, setHighlightedInviteId] = useState(null);
   const [deepLinkDecision, setDeepLinkDecision] = useState(null);
   const [reviewFormData, setReviewFormData] = useState({
@@ -1602,6 +1623,32 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                         )}
 
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                          {/* Create new team as leader */}
+                          <div className="p-5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex flex-col justify-between space-y-3">
+                            <div>
+                              <h4 className="text-sm font-bold text-[#111827]">Register Project Team (Create as Leader)</h4>
+                              <p className="text-xs text-slate-500 mt-0.5">
+                                Start a new project team as Team Leader. Click below to create your team and get your Team ID automatically.
+                              </p>
+                            </div>
+                            <form onSubmit={handleCreateTeamSubmit} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                              <div className="px-3.5 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-xs font-semibold text-slate-600 flex items-center gap-2">
+                                <Hash className="w-3.5 h-3.5 text-[#FF5F38] shrink-0" />
+                                <span>
+                                  Auto ID: <span className="font-mono font-bold text-[#111827]">{getNextTeamSequenceInfo(data.teams).formattedId}</span>
+                                  <span className="text-slate-400 ml-1">→ /MEN after mentor</span>
+                                </span>
+                              </div>
+                              <button
+                                type="submit"
+                                disabled={isCreatingTeam}
+                                className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap"
+                              >
+                                {isCreatingTeam ? 'Creating Team...' : 'Create Team'}
+                              </button>
+                            </form>
+                          </div>
+
                           {/* Join existing team with unique code */}
                           <div className="p-5 rounded-2xl bg-[#F4FBF8] border border-emerald-200 space-y-3">
                             <div className="flex items-start gap-2.5">
@@ -1630,32 +1677,6 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
                                 className="px-5 py-2.5 bg-[#0B2E26] hover:bg-[#071f1a] disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap"
                               >
                                 {isJoiningByCode ? 'Joining...' : 'Join Team'}
-                              </button>
-                            </form>
-                          </div>
-
-                          {/* Create new team as leader */}
-                          <div className="p-5 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] flex flex-col justify-between space-y-3">
-                            <div>
-                              <h4 className="text-sm font-bold text-[#111827]">Register Project Team (Create as Leader)</h4>
-                              <p className="text-xs text-slate-500 mt-0.5">
-                                Click below to create your team as Team Leader (<span className="font-serif text-[#FF5F38]">{profile.email}</span>). The system automatically assigns your sequential Team ID (e.g. <span className="font-mono font-bold text-[#111827]">{getNextTeamSequenceInfo(data.teams).formattedId}</span>) and updates it with your mentor&apos;s 3-letter code once assigned.
-                              </p>
-                            </div>
-                            <form onSubmit={handleCreateTeamSubmit} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                              <div className="px-3.5 py-2.5 bg-white border border-[#EADBD0] rounded-xl text-xs font-semibold text-slate-600 flex items-center gap-2">
-                                <Hash className="w-3.5 h-3.5 text-[#FF5F38] shrink-0" />
-                                <span>
-                                  Auto ID: <span className="font-mono font-bold text-[#111827]">{getNextTeamSequenceInfo(data.teams).formattedId}</span>
-                                  <span className="text-slate-400 ml-1">→ /MEN after mentor</span>
-                                </span>
-                              </div>
-                              <button
-                                type="submit"
-                                disabled={isCreatingTeam}
-                                className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap"
-                              >
-                                {isCreatingTeam ? 'Creating Team...' : 'Create Team'}
                               </button>
                             </form>
                           </div>
@@ -1847,104 +1868,165 @@ export default function StudentPortal({ defaultTab = 'dashboard', activeSection 
       {/* STEP 3 */}
       {(activeSection === 'all' || activeSection === 'mentor') && (
         <div className="p-6 rounded-3xl border border-[#EADBD0] bg-white shadow-md space-y-4">
-          <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EADBD0] pb-3.5">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">
+              <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm shrink-0">
                 3
               </div>
               <div>
                 <h3 className="text-base sm:text-lg font-bold text-[#111827]">Step 3: Select Faculty Mentor 👨‍🏫</h3>
-                <p className="text-sm text-slate-500">Enter the name or email of your desired faculty mentor — once assigned, your Team ID updates with their 3-letter code</p>
+                <p className="text-sm text-slate-500">
+                  Choose your faculty mentor from the dropdown to send a supervision request.
+                </p>
               </div>
             </div>
 
             {userTeam?.mentorStatus === 'Accepted' ? (
-              <span className="bg-emerald-100 text-emerald-800 text-sm font-bold px-3.5 py-1.5 rounded-full flex items-center gap-1.5">
+              <span className="self-start sm:self-auto bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shrink-0">
                 <Check className="w-4 h-4" /> Mentor Accepted
               </span>
             ) : userTeam?.mentorStatus === 'Pending' ? (
-              <span className="bg-amber-100 text-amber-800 text-sm font-bold px-3.5 py-1.5 rounded-full flex items-center gap-1.5">
+              <span className="self-start sm:self-auto bg-amber-100 text-amber-800 text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shrink-0">
                 <Clock className="w-4 h-4" /> Request Pending
               </span>
             ) : null}
           </div>
 
           {userTeam?.mentorName && (
-            <div className="p-3.5 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0] text-sm flex items-center justify-between">
-              <div>
-                <span className="font-bold text-slate-700">Selected Mentor:</span>{" "}
-                <span className="font-bold text-[#111827]">{userTeam.mentorName}</span>
-                {userTeam.mentorEmail && <span className="text-slate-500 ml-1 font-serif">({userTeam.mentorEmail})</span>}
+            <div className="px-4 py-3 bg-[#FAF2EC] rounded-2xl border border-[#EADBD0] text-sm flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-bold text-slate-600">Selected Mentor:</span>
+                <span className="font-extrabold text-[#111827]">{userTeam.mentorName}</span>
+                {userTeam.mentorEmail && (
+                  <span className="text-slate-500 text-xs sm:text-sm">({userTeam.mentorEmail})</span>
+                )}
               </div>
-              <span className={`text-xs font-bold px-3 py-1 rounded-md ${userTeam.mentorStatus === 'Accepted' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
-                }`}>
+              <span
+                className={`text-xs font-bold px-3 py-1 rounded-lg ${
+                  userTeam.mentorStatus === 'Accepted'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-amber-100 text-amber-700'
+                }`}
+              >
                 {userTeam.mentorStatus || 'Pending'}
               </span>
             </div>
           )}
 
-          {staffMentors.length > 0 && (
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                Available Faculty Mentors (Max 5 Teams Each)
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {staffMentors.map((m) => {
-                  const isFull = (m.activeProjectsCount || 0) >= 5;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      disabled={isFull}
-                      onClick={() => {
-                        setMentorInputText(m.email || m.name);
-                        setMentorRequestError('');
-                      }}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                        isFull
-                          ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
-                          : mentorInputText.toLowerCase() === (m.email || '').toLowerCase()
-                          ? 'bg-[#0B2E26] text-white border-[#0B2E26] cursor-pointer shadow-xs'
-                          : 'bg-[#FAF2EC] hover:bg-orange-50 border-[#EADBD0] text-[#111827] cursor-pointer'
-                      }`}
-                    >
-                      <span>{m.name}</span>
-                      <span
-                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${
-                          isFull
-                            ? 'bg-rose-100 text-rose-700'
-                            : 'bg-white/80 text-slate-600 border border-[#EADBD0]'
-                        }`}
-                      >
-                        {isFull ? 'Full 5/5' : `${m.activeProjectsCount || 0}/5`}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setIsMentorDropdownOpen(false);
+              handleSelectMentorSubmit();
+            }}
+          >
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1" ref={mentorDropdownRef}>
+                <input
+                  type="text"
+                  placeholder={staffMentors.length > 0 ? 'Select faculty mentor or enter email...' : 'Enter mentor name or email (e.g. kalyanivilas990@gcu.edu.in)'}
+                  value={mentorInputText}
+                  onFocus={() => {
+                    if (staffMentors.length > 0) setIsMentorDropdownOpen(true);
+                  }}
+                  onClick={() => {
+                    if (staffMentors.length > 0) setIsMentorDropdownOpen(true);
+                  }}
+                  onChange={(e) => {
+                    setMentorInputText(e.target.value);
+                    if (mentorRequestError) setMentorRequestError('');
+                    if (staffMentors.length > 0) setIsMentorDropdownOpen(true);
+                  }}
+                  className={`w-full px-4 py-3 ${staffMentors.length > 0 ? 'pr-10' : ''} bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-sm font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38] focus:ring-2 focus:ring-[#FF5F38]/20 transition-all`}
+                />
 
-          <div className="flex flex-col sm:flex-row gap-3 pt-1">
-            <input
-              type="text"
-              placeholder="e.g. kalyanivilas990@gcu.edu.in or Kalyani"
-              value={mentorInputText}
-              onChange={(e) => {
-                setMentorInputText(e.target.value);
-                if (mentorRequestError) setMentorRequestError('');
-              }}
-              className="flex-1 px-4 py-3.5 bg-[#FAF2EC] border border-[#EADBD0] rounded-xl text-base focus:outline-none focus:border-[#FF5F38] focus:ring-1 focus:ring-[#FF5F38] transition-colors"
-            />
-            <button
-              type="button"
-              disabled={isSendingMentorReq}
-              onClick={handleSelectMentorSubmit}
-              className="px-6 py-3.5 bg-[#0B2E26] hover:bg-[#0B2E26]/90 disabled:opacity-60 text-white font-bold text-base rounded-xl transition-colors whitespace-nowrap cursor-pointer shadow-sm"
-            >
-              {isSendingMentorReq ? 'Sending Request...' : 'Send Request'}
-            </button>
-          </div>
+                {staffMentors.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label="Toggle faculty mentor list"
+                    onClick={() => setIsMentorDropdownOpen((prev) => !prev)}
+                    className="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-500 hover:text-[#111827] cursor-pointer"
+                  >
+                    <ChevronRight className={`w-4 h-4 transition-transform ${isMentorDropdownOpen ? '-rotate-90' : 'rotate-90'}`} />
+                  </button>
+                )}
+
+                {isMentorDropdownOpen && staffMentors.length > 0 && (
+                  <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#EADBD0] rounded-2xl shadow-xl z-30 py-1.5 max-h-60 overflow-y-auto">
+                    {(() => {
+                      const typed = mentorInputText.trim().toLowerCase();
+                      const matchesExactMentor = staffMentors.some(
+                        (m) =>
+                          (m.email && m.email.toLowerCase() === typed) ||
+                          (m.name && m.name.toLowerCase() === typed)
+                      );
+                      const filtered =
+                        !typed || matchesExactMentor
+                          ? staffMentors
+                          : staffMentors.filter(
+                              (m) =>
+                                (m.name && m.name.toLowerCase().includes(typed)) ||
+                                (m.email && m.email.toLowerCase().includes(typed))
+                            );
+                      const listToRender = filtered.length > 0 ? filtered : staffMentors;
+
+                      return listToRender.map((m) => {
+                        const maxLimit = m.maxProjects || 5;
+                        const activeCount = m.activeProjectsCount || 0;
+                        const isFull = activeCount >= maxLimit;
+                        const isSelected = Boolean(typed && m.email && m.email.toLowerCase() === typed);
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            disabled={isFull}
+                            onClick={() => {
+                              setMentorInputText(m.email || m.name);
+                              setIsMentorDropdownOpen(false);
+                              setMentorRequestError('');
+                            }}
+                            className={`w-full px-4 py-2.5 text-left flex items-center justify-between gap-3 transition-colors ${
+                              isFull
+                                ? 'text-slate-400 bg-slate-50/60 cursor-not-allowed'
+                                : isSelected
+                                ? 'bg-[#FAF2EC] text-[#111827] cursor-pointer'
+                                : 'hover:bg-[#FAF2EC]/70 text-[#111827] cursor-pointer'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="text-sm font-bold truncate">{m.name}</div>
+                              {m.email && (
+                                <div className="text-xs text-slate-500 truncate">{m.email}</div>
+                              )}
+                            </div>
+                            <span
+                              className={`text-xs font-mono font-bold px-2 py-0.5 rounded-lg shrink-0 ${
+                                isFull
+                                  ? 'bg-rose-100 text-rose-700'
+                                  : isSelected
+                                  ? 'bg-[#FF5F38]/15 text-[#FF5F38]'
+                                  : 'bg-[#FAF2EC] text-slate-600'
+                              }`}
+                            >
+                              {isFull ? `Full ${activeCount}/${maxLimit}` : `${activeCount}/${maxLimit} teams`}
+                            </span>
+                          </button>
+                        );
+                      });
+                    })()}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSendingMentorReq}
+                className="px-6 py-3 bg-[#0B2E26] hover:bg-[#071f1a] disabled:opacity-60 text-white font-bold text-sm rounded-xl transition-all whitespace-nowrap cursor-pointer shadow-sm"
+              >
+                {isSendingMentorReq ? 'Sending Request...' : 'Send Request'}
+              </button>
+            </div>
+          </form>
 
           {mentorRequestError && (
             <p className="text-sm font-bold text-rose-700 bg-rose-50 border border-rose-200 p-3 rounded-xl">

@@ -109,17 +109,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [currentPortal]);
 
+  const skipSyncPortalRef = useRef<PortalKey | null>(null);
+
   const refreshUser = useCallback(async () => {
-    const requestEpoch = authEpochRef.current;
+    const requestEpoch = ++authEpochRef.current;
+    const requestPortal = currentPortal;
     try {
-      const endpoint = currentPortal
-        ? `/api/auth/me?portal=${currentPortal}`
+      const endpoint = requestPortal
+        ? `/api/auth/me?portal=${requestPortal}`
         : "/api/auth/me";
       const reqHeaders: Record<string, string> = {};
-      if (currentPortal) {
-        reqHeaders["x-portal-role"] = currentPortal;
+      if (requestPortal) {
+        reqHeaders["x-portal-role"] = requestPortal;
         if (typeof window !== "undefined") {
-          const tabToken = window.sessionStorage.getItem(getTabTokenStorageKey(currentPortal));
+          const tabToken = window.sessionStorage.getItem(getTabTokenStorageKey(requestPortal));
           if (tabToken) {
             reqHeaders["x-tab-auth-token"] = tabToken;
           }
@@ -156,7 +159,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Preserve currently signed-in portal user on transient network hiccups
     } finally {
       if (requestEpoch === authEpochRef.current) {
-        setLoadedPortal(currentPortal);
+        setLoadedPortal(requestPortal);
         setLoading(false);
       }
     }
@@ -165,6 +168,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const lastAuthSyncRef = useRef<number>(0);
 
   useEffect(() => {
+    if (currentPortal && skipSyncPortalRef.current === currentPortal) {
+      skipSyncPortalRef.current = null;
+      setLoadedPortal(currentPortal);
+      setLoading(false);
+      return;
+    }
     const hasMatchingUser = Boolean(user && (!currentPortal || doesRoleMatchPortal(user.role, currentPortal)));
     if (!hasMatchingUser) {
       setLoading(true);
@@ -197,6 +206,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = (userData: SafeUser, sessionToken?: string, redirectPath?: string | null) => {
     authEpochRef.current += 1;
+    lastAuthSyncRef.current = Date.now();
     const rawRedirect = redirectPath && redirectPath.startsWith("/") ? redirectPath : null;
     const redirectPortal = getPortalFromPathname(rawRedirect);
     const safeRedirect =
@@ -230,6 +240,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         window.sessionStorage.setItem(getTabTokenStorageKey(destinationPortal), sessionToken);
       }
     }
+    skipSyncPortalRef.current = destinationPortal;
     setUser(userData);
     setLoadedPortal(destinationPortal);
     setLoading(false);
@@ -239,6 +250,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     authEpochRef.current += 1;
+    skipSyncPortalRef.current = null;
     try {
       if (typeof window !== "undefined") {
         if (currentPortal) {
