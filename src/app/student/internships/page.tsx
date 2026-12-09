@@ -152,7 +152,7 @@ export default function StudentInternshipsPage() {
     setHydrated(true);
 
     const onStorage = (e: StorageEvent) => {
-      if (!e.key || e.key.includes("nexus_student_internships_v1")) {
+      if (!e.key || e.key.includes("nexus_student_internships_v2")) {
         syncStore();
       }
     };

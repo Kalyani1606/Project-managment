@@ -81,7 +81,7 @@ export interface SemesterInternshipData {
 
 export type InternshipsStore = Record<InternshipSemKey, SemesterInternshipData>;
 
-export const INTERNSHIP_STORAGE_KEY_PREFIX = "nexus_student_internships_v1";
+export const INTERNSHIP_STORAGE_KEY_PREFIX = "nexus_student_internships_v2";
 
 export const INTERNSHIP_REVIEW1_MAX = 125;
 export const INTERNSHIP_REVIEW2_MAX = 125;

@@ -202,6 +202,121 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
   const [showDocModal, setShowDocModal] = useState(false);
   const [showTeamDiaryModal, setShowTeamDiaryModal] = useState(false);
   const [showTeamDocsModal, setShowTeamDocsModal] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState(null);
+
+  const closePreviewDoc = () => {
+    setPreviewDoc((prev) => {
+      if (prev?.blobUrl) {
+        try {
+          URL.revokeObjectURL(prev.blobUrl);
+        } catch {
+          // Ignore revoke error
+        }
+      }
+      return null;
+    });
+  };
+
+  const handleOpenDocPreview = async (doc) => {
+    const fileName = doc.fileName || doc.title || 'document';
+    const lowerName = fileName.toLowerCase();
+
+    if (!doc.dataUrl && !doc.hasDataUrl) {
+      if (doc.url && doc.url !== '#') {
+        setPreviewDoc({
+          fileName,
+          title: doc.title,
+          type: doc.type,
+          size: doc.size || 'Uploaded',
+          uploadedAt: doc.uploadedAt || doc.date || '—',
+          blobUrl: doc.url,
+          isPdf: lowerName.endsWith('.pdf'),
+          isImage: /\.(png|jpe?g|gif|webp|svg)$/i.test(lowerName),
+          textContent: null,
+          loading: false,
+        });
+      } else {
+        setPreviewDoc({
+          fileName,
+          title: doc.title,
+          type: doc.type,
+          size: doc.size || 'Uploaded',
+          uploadedAt: doc.uploadedAt || doc.date || '—',
+          error: `Only metadata was saved for "${fileName}" (${doc.size || 'uploaded'}). Files larger than 2 MB are stored as metadata only.`,
+          loading: false,
+        });
+      }
+      return;
+    }
+
+    setPreviewDoc({
+      fileName,
+      title: doc.title,
+      type: doc.type,
+      size: doc.size || 'Uploaded',
+      uploadedAt: doc.uploadedAt || doc.date || '—',
+      loading: true,
+    });
+
+    let dataUrl = doc.dataUrl;
+    if (!dataUrl && doc.id && (currentTeam?.dbId || currentTeam?.id)) {
+      try {
+        const teamKey = currentTeam.dbId || currentTeam.id;
+        const res = await fetch(
+          `/api/teams/${encodeURIComponent(teamKey)}/project?docId=${encodeURIComponent(doc.id)}`
+        );
+        const payload = await res.json().catch(() => ({}));
+        dataUrl = payload?.document?.dataUrl || null;
+      } catch {
+        dataUrl = null;
+      }
+    }
+
+    if (!dataUrl) {
+      setPreviewDoc({
+        fileName,
+        title: doc.title,
+        type: doc.type,
+        size: doc.size || 'Uploaded',
+        uploadedAt: doc.uploadedAt || doc.date || '—',
+        error: `Unable to load "${fileName}". Please try again.`,
+        loading: false,
+      });
+      return;
+    }
+
+    const mimeMatch = dataUrl.match(/^data:([^;]+);base64,/i);
+    const mimeType = mimeMatch ? mimeMatch[1].toLowerCase() : '';
+    const isPdf = mimeType === 'application/pdf' || lowerName.endsWith('.pdf');
+    const isImage = mimeType.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg)$/i.test(lowerName);
+    const isText = mimeType.startsWith('text/') || /\.(txt|md|csv|json)$/i.test(lowerName);
+    const blobUrl = dataUrlToBlobUrl(dataUrl);
+
+    let textContent = null;
+    if (isText) {
+      try {
+        const base64 = dataUrl.split(',')[1] || '';
+        textContent = atob(base64);
+      } catch {
+        textContent = null;
+      }
+    }
+
+    setPreviewDoc({
+      fileName,
+      title: doc.title,
+      type: doc.type,
+      size: doc.size || 'Uploaded',
+      uploadedAt: doc.uploadedAt || doc.date || '—',
+      blobUrl,
+      dataUrl,
+      mimeType,
+      isPdf,
+      isImage,
+      textContent,
+      loading: false,
+    });
+  };
   const [showProgressModal, setShowProgressModal] = useState(false);
   const [progressRemarks, setProgressRemarks] = useState('');
   const [evaluatingEntry, setEvaluatingEntry] = useState(null);
@@ -3894,9 +4009,21 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
+                {previewDoc && (
+                  <button
+                    type="button"
+                    onClick={closePreviewDoc}
+                    className="bg-white hover:bg-slate-100 px-3 py-2 rounded-xl border border-[#EADBD0] text-slate-700 font-bold text-xs transition cursor-pointer shrink-0"
+                  >
+                    ← Back
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => setShowTeamDocsModal(false)}
+                  onClick={() => {
+                    closePreviewDoc();
+                    setShowTeamDocsModal(false);
+                  }}
                   className="bg-white hover:bg-slate-100 p-2 rounded-xl border border-[#EADBD0] text-slate-500 transition cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
@@ -3906,7 +4033,66 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
 
             {/* Modal Body */}
             <div className="p-5 sm:p-6 overflow-y-auto">
-              {(currentTeam.documents || []).length === 0 ? (
+              {previewDoc ? (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0]">
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-[#111827] truncate">{previewDoc.fileName}</p>
+                      <p className="text-[11px] text-slate-500 font-mono">
+                        {previewDoc.type || 'Document'} • {previewDoc.size} • {previewDoc.uploadedAt}
+                      </p>
+                    </div>
+                    {(previewDoc.blobUrl || previewDoc.dataUrl) && (
+                      <a
+                        href={previewDoc.blobUrl || previewDoc.dataUrl}
+                        download={previewDoc.fileName}
+                        className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-[#EADBD0] text-xs font-bold text-[#111827] transition shrink-0"
+                      >
+                        Download
+                      </a>
+                    )}
+                  </div>
+
+                  {previewDoc.loading ? (
+                    <div className="flex flex-col items-center justify-center py-16 text-slate-500 text-xs font-semibold gap-3">
+                      <div className="w-6 h-6 border-2 border-[#FF5F38]/30 border-t-[#FF5F38] rounded-full animate-spin" />
+                      <span>Loading document...</span>
+                    </div>
+                  ) : previewDoc.error ? (
+                    <div className="p-6 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium text-center">
+                      {previewDoc.error}
+                    </div>
+                  ) : previewDoc.isPdf && previewDoc.blobUrl ? (
+                    <iframe
+                      src={previewDoc.blobUrl}
+                      title={previewDoc.fileName}
+                      className="w-full h-[60vh] rounded-2xl border border-[#EADBD0] bg-white"
+                    />
+                  ) : previewDoc.isImage && previewDoc.blobUrl ? (
+                    <div className="flex items-center justify-center bg-[#FAF2EC]/50 rounded-2xl border border-[#EADBD0] p-4">
+                      <img
+                        src={previewDoc.blobUrl}
+                        alt={previewDoc.fileName}
+                        className="max-h-[60vh] rounded-xl object-contain"
+                      />
+                    </div>
+                  ) : previewDoc.textContent !== null && previewDoc.textContent !== undefined ? (
+                    <pre className="w-full max-h-[60vh] overflow-auto p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] text-xs font-mono text-[#111827] whitespace-pre-wrap">
+                      {previewDoc.textContent}
+                    </pre>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center py-12 px-6 rounded-2xl bg-[#FAF2EC]/60 border border-[#EADBD0] text-center space-y-3">
+                      <FileText className="w-10 h-10 text-[#FF5F38]" />
+                      <div className="space-y-1 max-w-md">
+                        <p className="text-sm font-bold text-[#111827]">{previewDoc.fileName}</p>
+                        <p className="text-xs text-slate-500">
+                          Browser inline preview is supported for PDF, images, and text files. Office files (DOCX/PPTX) cannot be rendered directly in the browser—use the Download button above to open it locally.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (currentTeam.documents || []).length === 0 ? (
                 <div className="flex flex-col items-center justify-center text-slate-400 opacity-80 py-14 bg-[#FAF2EC]/50 rounded-2xl border-2 border-dashed border-[#EADBD0] p-8">
                   <FileText className="w-11 h-11 mb-3 text-slate-300" />
                   <h3 className="text-base font-black text-slate-600 mb-1">No Documents Uploaded Yet</h3>
@@ -3957,53 +4143,14 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
                             {doc.uploadedAt || doc.date || '—'}
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap text-right">
-                            <a
-                              href={doc.url || '#'}
-                              onClick={async (e) => {
-                                if (doc.dataUrl || doc.hasDataUrl) {
-                                  e.preventDefault();
-                                  let dataUrl = doc.dataUrl;
-                                  if (!dataUrl && doc.id && (currentTeam.dbId || currentTeam.id)) {
-                                    try {
-                                      const teamKey = currentTeam.dbId || currentTeam.id;
-                                      const res = await fetch(
-                                        `/api/teams/${encodeURIComponent(teamKey)}/project?docId=${encodeURIComponent(doc.id)}`
-                                      );
-                                      const payload = await res.json().catch(() => ({}));
-                                      dataUrl = payload?.document?.dataUrl || null;
-                                    } catch {
-                                      dataUrl = null;
-                                    }
-                                  }
-                                  if (!dataUrl) {
-                                    alert(`Unable to load "${doc.fileName || doc.title}". Please try again.`);
-                                    return;
-                                  }
-                                  const blobUrl = dataUrlToBlobUrl(dataUrl);
-                                  if (blobUrl) {
-                                    const opened = window.open(blobUrl, '_blank', 'noopener,noreferrer');
-                                    if (!opened) {
-                                      const link = document.createElement('a');
-                                      link.href = blobUrl;
-                                      link.download = doc.fileName || doc.title || 'document';
-                                      link.click();
-                                    }
-                                  } else {
-                                    const link = document.createElement('a');
-                                    link.href = dataUrl;
-                                    link.download = doc.fileName || doc.title || 'document';
-                                    link.click();
-                                  }
-                                } else if (!doc.url || doc.url === '#') {
-                                  e.preventDefault();
-                                  alert(`Document metadata recorded: ${doc.fileName || doc.title} (${doc.size || 'uploaded'}). Files larger than 2 MB store metadata only.`);
-                                }
-                              }}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDocPreview(doc)}
                               className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl transition-all cursor-pointer shadow-xs"
                             >
                               <span>View</span>
                               <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
+                            </button>
                           </td>
                         </tr>
                       ))}
@@ -4020,7 +4167,10 @@ export default function MentorPortal({ initialTab = 'dashboard' }) {
               </span>
               <button
                 type="button"
-                onClick={() => setShowTeamDocsModal(false)}
+                onClick={() => {
+                  closePreviewDoc();
+                  setShowTeamDocsModal(false);
+                }}
                 className="px-6 py-2.5 rounded-xl border border-[#EADBD0] bg-white text-slate-700 font-bold hover:bg-slate-100 cursor-pointer text-xs transition"
               >
                 Close

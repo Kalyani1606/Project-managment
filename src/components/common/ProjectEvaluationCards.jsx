@@ -99,7 +99,7 @@ export default function ProjectEvaluationCards({
   const pendingSlotsRef = React.useRef(new Map()); // `${reviewKey}:${fieldKey}` -> meta | null
   const recentlyConfirmedRef = React.useRef(new Map()); // `${reviewKey}:${fieldKey}` -> { meta, ts }
   const syncQueueRef = React.useRef(Promise.resolve());
-  const [uploadingSlotKey, setUploadingSlotKey] = useState(null);
+  const [uploadingSlots, setUploadingSlots] = useState({});
 
   const persistState = (nextOrUpdater) => {
     setReviewState((prev) => {
@@ -254,47 +254,53 @@ export default function ProjectEvaluationCards({
     };
 
     pendingSlotsRef.current.set(slotKey, meta);
-    setUploadingSlotKey(slotKey);
-    persistState((prev) => ({
-      ...prev,
-      [reviewKey]: {
-        ...prev[reviewKey],
-        files: {
-          ...(prev[reviewKey]?.files || {}),
-          [fieldKey]: meta,
+    setUploadingSlots((prev) => ({ ...prev, [slotKey]: true }));
+    try {
+      persistState((prev) => ({
+        ...prev,
+        [reviewKey]: {
+          ...prev[reviewKey],
+          files: {
+            ...(prev[reviewKey]?.files || {}),
+            [fieldKey]: meta,
+          },
         },
-      },
-    }));
+      }));
 
-    const dataUrl = await readFileAsDataUrl(file);
-    const reviewPhaseLabel = reviewKey === "review1" ? "Review 1 (CIA)" : "Review 2 (ESE)";
-    const docRecord = {
-      id: `RDOC-${phaseKey}-${reviewKey}-${fieldKey}`,
-      title: `${reviewKey === "review1" ? "Review 1" : "Review 2"} - ${docLabel}: ${file.name}`,
-      fileName: file.name,
-      name: `${reviewKey === "review1" ? "Review 1" : "Review 2"} - ${docLabel}: ${file.name}`,
-      type: docLabel,
-      reviewId: reviewPhaseLabel,
-      reviewPhase: reviewPhaseLabel,
-      phaseKey,
-      reviewKey,
-      fieldKey,
-      size: sizeFormatted,
-      date: uploadedAt,
-      uploadedAt,
-      dataUrl: dataUrl || undefined,
-    };
+      const dataUrl = await readFileAsDataUrl(file);
+      const reviewPhaseLabel = reviewKey === "review1" ? "Review 1 (CIA)" : "Review 2 (ESE)";
+      const docRecord = {
+        id: `RDOC-${phaseKey}-${reviewKey}-${fieldKey}`,
+        title: `${reviewKey === "review1" ? "Review 1" : "Review 2"} - ${docLabel}: ${file.name}`,
+        fileName: file.name,
+        name: `${reviewKey === "review1" ? "Review 1" : "Review 2"} - ${docLabel}: ${file.name}`,
+        type: docLabel,
+        reviewId: reviewPhaseLabel,
+        reviewPhase: reviewPhaseLabel,
+        phaseKey,
+        reviewKey,
+        fieldKey,
+        size: sizeFormatted,
+        date: uploadedAt,
+        uploadedAt,
+        dataUrl: dataUrl || undefined,
+      };
 
-    if (userTeam?.id && uploadTeamProjectDocument) {
-      const { dataUrl: _omit, ...metaDocRecord } = docRecord;
-      uploadTeamProjectDocument(userTeam.id, { ...metaDocRecord, hasDataUrl: Boolean(dataUrl) });
-    }
+      if (userTeam?.id && uploadTeamProjectDocument) {
+        const { dataUrl: _omit, ...metaDocRecord } = docRecord;
+        uploadTeamProjectDocument(userTeam.id, { ...metaDocRecord, hasDataUrl: Boolean(dataUrl) });
+      }
 
-    const ok = await queueServerMutation(slotKey, { upsertProjectDocument: docRecord });
-    setUploadingSlotKey((curr) => (curr === slotKey ? null : curr));
-
-    if (ok && showToast) {
-      showToast(`${docLabel} "${file.name}" uploaded & synced!`, "success");
+      const ok = await queueServerMutation(slotKey, { upsertProjectDocument: docRecord });
+      if (ok && showToast) {
+        showToast(`${docLabel} "${file.name}" uploaded & synced!`, "success");
+      }
+    } finally {
+      setUploadingSlots((prev) => {
+        const next = { ...prev };
+        delete next[slotKey];
+        return next;
+      });
     }
   };
 
@@ -480,7 +486,7 @@ export default function ProjectEvaluationCards({
                   {phase.documents.map((doc) => {
                     const existingFile = filesMap[doc.fieldKey];
                     const slotKey = `${phase.key}:${doc.fieldKey}`;
-                    const isUploading = uploadingSlotKey === slotKey;
+                    const isUploading = Boolean(uploadingSlots[slotKey]);
                     return (
                       <div
                         key={doc.fieldKey}
@@ -509,6 +515,7 @@ export default function ProjectEvaluationCards({
                             <input
                               type="file"
                               accept={doc.accept}
+                              disabled={isUploading}
                               onChange={(e) => handleFileUpload(phase.key, doc.fieldKey, doc.label, e)}
                               className="hidden"
                             />

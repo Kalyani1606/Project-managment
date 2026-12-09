@@ -553,13 +553,20 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       const assignedTeams = liveMatching.length;
       const evaluatedTeams = liveMatching.filter((e) => !e.isDraft).length;
 
+      const statusLabel =
+        assignedTeams === 0
+          ? 'No Teams'
+          : evaluatedTeams > 0
+          ? 'Submitted'
+          : 'Pending';
+
       return {
         ...rev,
         semester: semName,
         assignedTeamsCount: assignedTeams,
         evaluatedTeamsCount: evaluatedTeams,
-        review1Status: evaluatedTeams > 0 ? 'Submitted' : 'Pending',
-        review2Status: evaluatedTeams > 0 ? 'Submitted' : 'Pending'
+        review1Status: statusLabel,
+        review2Status: statusLabel
       };
     });
   };
@@ -3147,129 +3154,78 @@ export default function CoordinatorPortal({ initialTab } = {}) {
           /* VIEW B: DEDICATED SEMESTER PAGE (NEW PAGE WITH ALL DETAILS)           */
           /* ===================================================================== */
           <div className="space-y-6">
-            {/* Top Navigation & Breadcrumb Header: Back button UP, Semester details DOWN */}
-            <div className="bg-white border border-[#EADBD0] rounded-3xl p-5 shadow-xs space-y-3">
-              <div>
+            {/* Compact Navigation & Breadcrumb Bar */}
+            <div className="bg-white border border-[#EADBD0] rounded-2xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 flex-wrap">
                 <button
                   onClick={handleBackToAllSemesters}
-                  className="px-3.5 py-1.5 bg-[#FAF2EC] hover:bg-[#FF5F38] text-[#111827] hover:text-white text-xs font-bold rounded-xl border border-[#EADBD0] hover:border-[#FF5F38] transition inline-flex items-center gap-2 cursor-pointer shadow-xs group"
+                  className="px-3 py-1.5 bg-[#FAF2EC] hover:bg-[#FF5F38] text-[#111827] hover:text-white text-xs font-bold rounded-xl border border-[#EADBD0] hover:border-[#FF5F38] transition inline-flex items-center gap-1.5 cursor-pointer group"
                 >
-                  <ArrowLeft className="w-4 h-4 text-[#FF5F38] group-hover:text-white transition-colors" />
-                  <span>Back to All Semesters</span>
+                  <ArrowLeft className="w-3.5 h-3.5 text-[#FF5F38] group-hover:text-white transition-colors" />
+                  <span>All Semesters</span>
                 </button>
-              </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#EADBD0]/60">
                 <nav className="flex items-center gap-1.5 text-xs font-bold text-slate-500 flex-wrap">
-                    <button
-                      onClick={handleBackToAllSemesters}
-                      className="hover:text-[#FF5F38] transition cursor-pointer"
-                    >
-                      Semesters
-                    </button>
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <button
-                      onClick={() => {
-                        setSelectedMarksReviewer(null);
-                        setSelectedMarksReviewPhase(null);
-                      }}
-                      className={`hover:text-[#FF5F38] transition cursor-pointer ${!selectedMarksReviewer ? 'text-[#FF5F38] font-black' : ''}`}
-                    >
-                      {selectedMarksSem}
-                    </button>
-
-                    {selectedMarksReviewer && (
-                      <>
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <button
-                          onClick={() => setSelectedMarksReviewPhase(null)}
-                          className={`hover:text-[#FF5F38] transition cursor-pointer ${!selectedMarksReviewPhase ? 'text-[#FF5F38] font-black' : ''}`}
-                        >
-                          Reviewer: {selectedMarksReviewer.name}
-                        </button>
-                      </>
-                    )}
-
-                    {selectedMarksReviewPhase && (
-                      <>
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="text-[#FF5F38] font-black bg-[#FF5F38]/10 px-2 py-0.5 rounded-md border border-[#FF5F38]/20">
-                          {selectedMarksReviewPhase} Sheet
-                        </span>
-                      </>
-                    )}
-                  </nav>
-
-                <div className="flex items-center gap-2 shrink-0">
                   <button
-                    onClick={handleBackToAllSemesters}
-                    className="px-3 py-1.5 bg-[#FAF2EC] hover:bg-[#EADBD0] text-slate-700 text-xs font-bold rounded-xl border border-[#EADBD0] transition flex items-center gap-1.5 cursor-pointer"
+                    onClick={() => {
+                      setSelectedMarksReviewer(null);
+                      setSelectedMarksReviewPhase(null);
+                    }}
+                    className={`hover:text-[#FF5F38] transition cursor-pointer ${!selectedMarksReviewer ? 'text-[#FF5F38] font-black' : ''}`}
                   >
-                    <RotateCcw className="w-3.5 h-3.5 text-[#FF5F38]" /> Reset to Semesters
+                    {selectedMarksSem}
                   </button>
-                  {selectedMarksReviewPhase && (
-                    <button
-                      onClick={() => handleDownloadReviewerSheet(selectedMarksSem, selectedMarksReviewer, selectedMarksReviewPhase)}
-                      className="px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5" /> Download Sheet (.CSV)
-                    </button>
+
+                  {selectedMarksReviewer && (
+                    <>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <button
+                        onClick={() => setSelectedMarksReviewPhase(null)}
+                        className={`hover:text-[#FF5F38] transition cursor-pointer ${!selectedMarksReviewPhase ? 'text-[#FF5F38] font-black' : ''}`}
+                      >
+                        {selectedMarksReviewer.name}
+                      </button>
+                    </>
                   )}
-                </div>
+
+                  {selectedMarksReviewPhase && (
+                    <>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="text-[#FF5F38] font-black">
+                        {selectedMarksReviewPhase}
+                      </span>
+                    </>
+                  )}
+                </nav>
               </div>
+
+              {selectedMarksReviewPhase && (
+                <button
+                  onClick={() => handleDownloadReviewerSheet(selectedMarksSem, selectedMarksReviewer, selectedMarksReviewPhase)}
+                  className="px-3.5 py-1.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download CSV
+                </button>
+              )}
             </div>
 
-            {/* Dedicated Semester Hero Card */}
-            {(() => {
+            {/* Compact Semester Summary (hidden when viewing a specific sheet) */}
+            {!selectedMarksReviewPhase && (() => {
               const curSem = MARKS_SEMESTERS.find(s => s.id === selectedMarksSem) || MARKS_SEMESTERS[0];
               const reviewersList = getReviewersForMarksSem(selectedMarksSem);
 
               return (
-                <div className="bg-gradient-to-br from-white via-white to-[#FAF2EC] border border-[#EADBD0] rounded-3xl p-6 shadow-sm">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-                    <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 rounded-3xl bg-[#FAF2EC] border border-[#EADBD0] flex items-center justify-center text-3xl shrink-0 shadow-xs">
-                        {curSem.icon}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap mb-1">
-                          <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${curSem.badgeColor}`}>
-                            {curSem.badge}
-                          </span>
-                          <span className="text-xs font-mono font-bold text-slate-400">
-                            Academic Year 2025–2026
-                          </span>
-                          <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                            ✓ Portal Active
-                          </span>
-                        </div>
-                        <h2 className="text-2xl font-black text-[#111827] tracking-tight">
-                          {selectedMarksSem} Evaluation &amp; Marks Details
-                        </h2>
-                        <p className="text-xs text-slate-600 mt-0.5 max-w-2xl">
-                          {curSem.focus}
-                        </p>
-                      </div>
+                <div className="bg-white border border-[#EADBD0] rounded-2xl px-5 py-4 shadow-xs flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <span className="text-2xl">{curSem.icon}</span>
+                    <div>
+                      <h2 className="text-base font-black text-[#111827]">{selectedMarksSem} Marks</h2>
+                      <p className="text-xs text-slate-500">{curSem.focus}</p>
                     </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      <div className="bg-white border border-[#EADBD0] rounded-2xl p-3 text-center shadow-xs">
-                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">Reviewers</span>
-                        <span className="text-base font-black text-[#111827] font-mono">{reviewersList.length}</span>
-                      </div>
-                      <div className="bg-white border border-[#EADBD0] rounded-2xl p-3 text-center shadow-xs">
-                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">Project Teams</span>
-                        <span className="text-base font-black text-[#111827] font-mono">24 Teams</span>
-                      </div>
-                      <div className="bg-white border border-[#EADBD0] rounded-2xl p-3 text-center shadow-xs">
-                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">Max Marks</span>
-                        <span className="text-base font-black text-indigo-700 font-mono">100 / 100</span>
-                      </div>
-                      <div className="bg-white border border-[#EADBD0] rounded-2xl p-3 text-center shadow-xs">
-                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">Phases</span>
-                        <span className="text-base font-black text-emerald-700 font-mono">Review 1 &amp; 2</span>
-                      </div>
-                    </div>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs font-bold text-slate-600">
+                    <span>Reviewers: <strong className="text-[#111827] font-mono">{reviewersList.length}</strong></span>
+                    <span>Max: <strong className="text-[#111827] font-mono">100</strong></span>
                   </div>
                 </div>
               );
@@ -3289,72 +3245,27 @@ export default function CoordinatorPortal({ initialTab } = {}) {
               : 0;
 
             return (
-              <div className="space-y-6">
-                {/* Reviewer & Phase Information Card */}
-                <div className="bg-gradient-to-br from-white to-[#FAF2EC] border border-[#EADBD0] rounded-3xl p-6 shadow-sm">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-                    <div className="flex items-center gap-4">
-                      <div className="w-14 h-14 rounded-2xl bg-[#FF5F38]/10 border border-[#FF5F38]/20 flex items-center justify-center text-2xl font-black text-[#FF5F38] shrink-0">
-                        👨‍🏫
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                            {selectedMarksSem}
-                          </span>
-                          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-[#FF5F38]/10 text-[#FF5F38] border border-[#FF5F38]/20">
-                            {selectedMarksReviewPhase}
-                          </span>
-                          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            ✓ Verified & Synchronized
-                          </span>
-                        </div>
-                        <h2 className="text-xl font-extrabold text-[#111827] mt-1">
-                          {selectedMarksReviewer.name}
-                        </h2>
-                        <p className="text-xs text-slate-500">
-                          {selectedMarksReviewer.department} • {selectedMarksReviewer.email}
-                        </p>
-                      </div>
+              <div className="space-y-4">
+                {/* Compact Reviewer & Stats Summary Bar */}
+                <div className="bg-white border border-[#EADBD0] rounded-2xl px-5 py-4 shadow-xs flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="text-base font-extrabold text-[#111827]">{selectedMarksReviewer.name}</h2>
+                      <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#FF5F38]/10 text-[#FF5F38]">
+                        {selectedMarksReviewPhase}
+                      </span>
                     </div>
-
-                    {/* Prominent Action Bar */}
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        onClick={() => setSelectedMarksReviewPhase(null)}
-                        className="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-[#EADBD0] transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-                      >
-                        <ChevronLeft className="w-4 h-4 text-[#FF5F38]" /> Back to Reviews
-                      </button>
-
-                      <button
-                        onClick={() => handleDownloadReviewerSheet(selectedMarksSem, selectedMarksReviewer, selectedMarksReviewPhase)}
-                        className="px-5 py-2.5 bg-[#FF5F38] hover:bg-[#E54D26] text-white text-xs font-extrabold rounded-xl shadow-md shadow-[#FF5F38]/20 transition flex items-center gap-2 cursor-pointer hover:-translate-y-0.5"
-                      >
-                        <Download className="w-4 h-4" /> Download Evaluation Sheet (.CSV)
-                      </button>
-                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Evaluated: <strong className="text-[#111827] font-mono">{totalTeams}</strong> • Avg: <strong className="text-indigo-700 font-mono">{avgScore}/100</strong> • High: <strong className="text-emerald-700 font-mono">{highestScore}/100</strong>
+                    </p>
                   </div>
 
-                  {/* KPI Counters */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-5 border-t border-[#EADBD0]">
-                    <div className="bg-white p-3 rounded-2xl border border-[#EADBD0] text-center">
-                      <div className="text-xl font-black font-mono text-[#111827]">{totalTeams}</div>
-                      <div className="text-[11px] font-bold text-slate-500">Evaluated Teams</div>
-                    </div>
-                    <div className="bg-white p-3 rounded-2xl border border-[#EADBD0] text-center">
-                      <div className="text-xl font-black font-mono text-indigo-700">{avgScore} / 100</div>
-                      <div className="text-[11px] font-bold text-slate-500">Class Average</div>
-                    </div>
-                    <div className="bg-white p-3 rounded-2xl border border-[#EADBD0] text-center">
-                      <div className="text-xl font-black font-mono text-emerald-700">{highestScore} / 100</div>
-                      <div className="text-[11px] font-bold text-slate-500">Highest Score</div>
-                    </div>
-                    <div className="bg-white p-3 rounded-2xl border border-[#EADBD0] text-center">
-                      <div className="text-xl font-black font-mono text-amber-700">100 Marks</div>
-                      <div className="text-[11px] font-bold text-slate-500">Rubric Total Max</div>
-                    </div>
-                  </div>
+                  <button
+                    onClick={() => setSelectedMarksReviewPhase(null)}
+                    className="px-3.5 py-2 bg-[#FAF2EC] hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl border border-[#EADBD0] transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5 text-[#FF5F38]" /> Back to Reviews
+                  </button>
                 </div>
 
                 {/* Evaluation Rubric Sheet Table */}
@@ -3595,8 +3506,18 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                           </div>
                         </div>
 
-                        <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                          ✓ Submitted
+                        <span className={`text-xs font-mono font-bold px-2.5 py-1 rounded-xl border shrink-0 ${
+                          selectedMarksReviewer.review1Status === 'Submitted'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : selectedMarksReviewer.review1Status === 'Pending'
+                            ? 'bg-amber-50 text-amber-700 border-amber-200'
+                            : 'bg-slate-100 text-slate-500 border-slate-200'
+                        }`}>
+                          {selectedMarksReviewer.review1Status === 'Submitted'
+                            ? '✓ Submitted'
+                            : selectedMarksReviewer.review1Status === 'Pending'
+                            ? 'Pending'
+                            : 'No Teams'}
                         </span>
                       </div>
 
@@ -3653,8 +3574,18 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                           </div>
                         </div>
 
-                        <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                          ✓ Submitted
+                        <span className={`text-xs font-mono font-bold px-2.5 py-1 rounded-xl border shrink-0 ${
+                          selectedMarksReviewer.review2Status === 'Submitted'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : selectedMarksReviewer.review2Status === 'Pending'
+                            ? 'bg-amber-50 text-amber-700 border-amber-200'
+                            : 'bg-slate-100 text-slate-500 border-slate-200'
+                        }`}>
+                          {selectedMarksReviewer.review2Status === 'Submitted'
+                            ? '✓ Submitted'
+                            : selectedMarksReviewer.review2Status === 'Pending'
+                            ? 'Pending'
+                            : 'No Teams'}
                         </span>
                       </div>
 
@@ -3812,18 +3743,44 @@ export default function CoordinatorPortal({ initialTab } = {}) {
 
                               {/* Review 1 Status */}
                               <td className="py-3.5 px-3">
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                  ✓ Submitted
-                                </span>
+                                {(() => {
+                                  const st = (rev.assignedTeamsCount ?? 0) === 0 ? 'No Teams' : (rev.review1Status || 'Pending');
+                                  const cls =
+                                    st === 'Submitted'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : st === 'Pending'
+                                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                      : 'bg-slate-100 text-slate-500 border-slate-200';
+                                  const dot =
+                                    st === 'Submitted' ? 'bg-emerald-500' : st === 'Pending' ? 'bg-amber-500' : 'bg-slate-400';
+                                  return (
+                                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border ${cls}`}>
+                                      <span className={`w-1.5 h-1.5 rounded-full ${dot}`}></span>
+                                      {st === 'Submitted' ? '✓ Submitted' : st}
+                                    </span>
+                                  );
+                                })()}
                               </td>
 
                               {/* Review 2 Status */}
                               <td className="py-3.5 px-3">
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                  ✓ Submitted
-                                </span>
+                                {(() => {
+                                  const st = (rev.assignedTeamsCount ?? 0) === 0 ? 'No Teams' : (rev.review2Status || 'Pending');
+                                  const cls =
+                                    st === 'Submitted'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : st === 'Pending'
+                                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                      : 'bg-slate-100 text-slate-500 border-slate-200';
+                                  const dot =
+                                    st === 'Submitted' ? 'bg-emerald-500' : st === 'Pending' ? 'bg-amber-500' : 'bg-slate-400';
+                                  return (
+                                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border ${cls}`}>
+                                      <span className={`w-1.5 h-1.5 rounded-full ${dot}`}></span>
+                                      {st === 'Submitted' ? '✓ Submitted' : st}
+                                    </span>
+                                  );
+                                })()}
                               </td>
 
                               {/* Actions */}
@@ -4054,28 +4011,15 @@ export default function CoordinatorPortal({ initialTab } = {}) {
       {/* MODAL: CREATE & BROADCAST ANNOUNCEMENT POPUP MODAL                        */}
       {/* ========================================================================= */}
       {showComposeModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-[#EADBD0] rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in duration-200 my-6 max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-[#EADBD0] rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="flex items-start justify-between pb-3 border-b border-[#EADBD0]">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-orange-100 text-[#FF5F38] flex items-center justify-center shrink-0">
-                  <Megaphone className="w-4.5 h-4.5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-extrabold uppercase bg-orange-100 text-[#FF5F38] border border-orange-200">
-                      Official Broadcast
-                    </span>
-                  </div>
-                  <h3 className="text-base font-black text-[#111827] mt-0.5">Create &amp; Broadcast Announcement</h3>
-                  <p className="text-[11px] text-slate-500">Dispatch circular to In-App notification bells and registered Gmail / College inboxes</p>
-                </div>
-              </div>
+            <div className="flex items-center justify-between pb-3 border-b border-[#EADBD0]">
+              <h3 className="text-sm font-extrabold text-[#111827]">New Announcement</h3>
               <button
                 type="button"
                 onClick={() => setShowComposeModal(false)}
-                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs transition cursor-pointer shrink-0"
+                className="text-slate-400 hover:text-[#111827] font-bold text-xs cursor-pointer p-1"
               >
                 ✕
               </button>
@@ -4086,179 +4030,87 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                 e.preventDefault();
                 handleSendAnnouncement();
               }}
-              className="space-y-4 text-xs"
+              className="space-y-3.5 text-xs"
             >
-              {/* Row 1: Title and Target Audience */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
-                {/* Title */}
+              {/* Title & Audience */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div className="sm:col-span-7">
-                  <label className="block font-bold text-[#111827] mb-1 flex items-center gap-1.5">
-                    <span>Announcement Title / Subject</span>
-                    <span className="text-[#FF5F38]">*</span>
+                  <label className="block font-bold text-[#111827] mb-1">
+                    Title <span className="text-[#FF5F38]">*</span>
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. 6th Semester Project Progress Review Date Announced"
+                    placeholder="e.g. 6th Sem Review Date"
                     value={annTitle}
                     onChange={(e) => setAnnTitle(e.target.value)}
-                    className="w-full bg-[#FAF2EC]/50 hover:bg-[#FAF2EC] focus:bg-white border border-[#EADBD0] focus:border-[#FF5F38] rounded-xl px-3.5 py-2 text-xs text-[#111827] font-semibold transition outline-none"
+                    className="w-full bg-[#FAF2EC]/60 focus:bg-white border border-[#EADBD0] focus:border-[#FF5F38] rounded-xl px-3 py-2 text-xs text-[#111827] font-semibold transition outline-none"
                   />
                 </div>
 
-                {/* Target Audience */}
                 <div className="sm:col-span-5">
-                  <label className="block font-bold text-[#111827] mb-1 flex items-center justify-between">
-                    <span>Target Recipients <span className="text-[#FF5F38]">*</span></span>
-                    <span className="text-[10px] text-slate-400 font-normal">Audience</span>
+                  <label className="block font-bold text-[#111827] mb-1">
+                    Audience <span className="text-[#FF5F38]">*</span>
                   </label>
                   <select
                     value={annRecipients}
                     onChange={(e) => setAnnRecipients(e.target.value)}
-                    className="w-full bg-[#FAF2EC]/50 hover:bg-[#FAF2EC] focus:bg-white border border-[#EADBD0] focus:border-[#FF5F38] rounded-xl px-3 py-2 text-xs font-bold text-[#111827] transition outline-none cursor-pointer"
+                    className="w-full bg-[#FAF2EC]/60 focus:bg-white border border-[#EADBD0] focus:border-[#FF5F38] rounded-xl px-3 py-2 text-xs font-bold text-[#111827] transition outline-none cursor-pointer"
                   >
-                    <option value="ALL">🎓 All Students &amp; Faculty</option>
-                    <option value="SEM_6">📚 6th Semester Students Only</option>
-                    <option value="SEM_7">🚀 7th Semester Students Only</option>
-                    <option value="SEM_8">🏆 8th Semester Students Only</option>
-                    <option value="STUDENTS">👥 All Students (6th-8th Sem)</option>
-                    <option value="MENTORS">👨‍🏫 Faculty Mentors Only</option>
-                    <option value="REVIEWERS">⚖️ Evaluation Reviewers Panel</option>
+                    <option value="ALL">All Students &amp; Faculty</option>
+                    <option value="SEM_6">6th Semester Students</option>
+                    <option value="SEM_7">7th Semester Students</option>
+                    <option value="SEM_8">8th Semester Students</option>
+                    <option value="STUDENTS">All Students (6th-8th Sem)</option>
+                    <option value="MENTORS">Faculty Mentors</option>
+                    <option value="REVIEWERS">Reviewers</option>
                   </select>
                 </div>
               </div>
 
-              {/* Quick Audience Selection Pills */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-bold text-slate-400 mr-1 flex items-center gap-1">
-                  <Filter className="w-3 h-3 text-slate-400" /> Quick Target:
-                </span>
-                {[
-                  { id: 'ALL', label: 'All College' },
-                  { id: 'SEM_6', label: '6th Sem' },
-                  { id: 'SEM_7', label: '7th Sem' },
-                  { id: 'SEM_8', label: '8th Sem' },
-                  { id: 'MENTORS', label: 'Faculty Mentors' },
-                  { id: 'REVIEWERS', label: 'Reviewers' }
-                ].map((pill) => (
-                  <button
-                    key={pill.id}
-                    type="button"
-                    onClick={() => setAnnRecipients(pill.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer border ${
-                      annRecipients === pill.id
-                        ? 'bg-[#FF5F38] text-white border-[#FF5F38] shadow-xs'
-                        : 'bg-[#FAF2EC] text-slate-700 border-[#EADBD0] hover:border-[#FF5F38]/60 hover:text-[#FF5F38]'
-                    }`}
-                  >
-                    {pill.label}
-                  </button>
-                ))}
-              </div>
-
               {/* Delivery Channels */}
-              <div>
-                <label className="block font-bold text-[#111827] mb-1.5 flex items-center justify-between">
-                  <span>Delivery Channels</span>
-                  <span className="text-[10px] text-emerald-600 font-bold">Both channels active by default</span>
+              <div className="flex flex-wrap items-center gap-4 pt-0.5">
+                <span className="font-bold text-[#111827]">Send via:</span>
+                <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={annSendInApp}
+                    onChange={(e) => setAnnSendInApp(e.target.checked)}
+                    className="w-4 h-4 accent-[#FF5F38] cursor-pointer rounded"
+                  />
+                  <span>In-App Notification</span>
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {/* Channel 1: In-App */}
-                  <div
-                    onClick={() => setAnnSendInApp(!annSendInApp)}
-                    className={`p-2.5 rounded-2xl border transition-all cursor-pointer flex items-center gap-2.5 ${
-                      annSendInApp
-                        ? 'bg-emerald-50/70 border-emerald-300 shadow-2xs'
-                        : 'bg-white border-[#EADBD0] opacity-60 hover:opacity-100'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={annSendInApp}
-                      onChange={(e) => setAnnSendInApp(e.target.checked)}
-                      onClick={(e) => e.stopPropagation()}
-                      className="w-4 h-4 accent-emerald-600 cursor-pointer rounded"
-                    />
-                    <div className="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                      <BellRing className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-extrabold text-[#111827] text-xs flex items-center gap-1.5">
-                        In-App Notification
-                        {annSendInApp && (
-                          <span className="text-[9px] font-bold uppercase bg-emerald-200 text-emerald-800 px-1.5 py-0.2 rounded-full">
-                            Active
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[10px] text-slate-500 leading-tight">
-                        Instant notification bell alert in recipient portal
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Channel 2: Gmail / Email */}
-                  <div
-                    onClick={() => setAnnSendEmail(!annSendEmail)}
-                    className={`p-2.5 rounded-2xl border transition-all cursor-pointer flex items-center gap-2.5 ${
-                      annSendEmail
-                        ? 'bg-blue-50/70 border-blue-300 shadow-2xs'
-                        : 'bg-white border-[#EADBD0] opacity-60 hover:opacity-100'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={annSendEmail}
-                      onChange={(e) => setAnnSendEmail(e.target.checked)}
-                      onClick={(e) => e.stopPropagation()}
-                      className="w-4 h-4 accent-blue-600 cursor-pointer rounded"
-                    />
-                    <div className="w-7 h-7 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
-                      <Mail className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-extrabold text-[#111827] text-xs flex items-center gap-1.5">
-                        Gmail &amp; College Email
-                        {annSendEmail && (
-                          <span className="text-[9px] font-bold uppercase bg-blue-200 text-blue-800 px-1.5 py-0.2 rounded-full">
-                            Active
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[10px] text-slate-500 leading-tight">
-                        Dispatched to registered Google / college inboxes
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={annSendEmail}
+                    onChange={(e) => setAnnSendEmail(e.target.checked)}
+                    className="w-4 h-4 accent-[#FF5F38] cursor-pointer rounded"
+                  />
+                  <span>Email</span>
+                </label>
               </div>
 
-              {/* Message Body */}
+              {/* Message */}
               <div>
-                <label className="block font-bold text-[#111827] mb-1 flex items-center justify-between">
-                  <span>Message Body <span className="text-[#FF5F38]">*</span></span>
-                  <span className="text-[10px] text-slate-400 font-normal">Supports multi-line text</span>
+                <label className="block font-bold text-[#111827] mb-1">
+                  Message <span className="text-[#FF5F38]">*</span>
                 </label>
                 <textarea
                   rows={4}
                   required
-                  placeholder="Write clear project instructions, milestone deadlines, submission guidelines, or evaluation dates..."
+                  placeholder="Write your announcement message..."
                   value={annMessage}
                   onChange={(e) => setAnnMessage(e.target.value)}
-                  className="w-full bg-[#FAF2EC]/50 hover:bg-[#FAF2EC] focus:bg-white border border-[#EADBD0] focus:border-[#FF5F38] rounded-xl p-3 text-xs text-[#111827] leading-relaxed transition outline-none"
+                  className="w-full bg-[#FAF2EC]/60 focus:bg-white border border-[#EADBD0] focus:border-[#FF5F38] rounded-xl p-3 text-xs text-[#111827] leading-relaxed transition outline-none"
                 />
               </div>
 
-              {/* Attach File Option */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="font-bold text-[#111827] flex items-center gap-1.5">
-                    <Paperclip className="w-3.5 h-3.5 text-[#FF5F38]" /> Attach Document / File
-                  </label>
-                  <span className="text-[10px] text-slate-400 font-medium">Optional • PDF, DOCX, XLSX, ZIP, Images</span>
-                </div>
-
-                <label className="group relative flex items-center gap-3 p-3 border-2 border-dashed border-[#EADBD0] hover:border-[#FF5F38] rounded-2xl bg-[#FAF2EC]/40 hover:bg-[#FAF2EC] transition-all cursor-pointer">
+              {/* Optional Attachment */}
+              <div className="space-y-2">
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF2EC] hover:bg-[#F3E5DA] border border-[#EADBD0] text-xs font-bold text-[#111827] cursor-pointer transition">
+                  <Paperclip className="w-3.5 h-3.5 text-[#FF5F38]" />
+                  <span>Attach File (Optional)</span>
                   <input
                     type="file"
                     multiple
@@ -4266,123 +4118,64 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                     onChange={handleAnnFileChange}
                     className="sr-only"
                   />
-                  <div className="w-8 h-8 rounded-xl bg-white border border-[#EADBD0] text-[#FF5F38] group-hover:scale-105 group-hover:border-[#FF5F38] transition-transform flex items-center justify-center shrink-0 shadow-2xs">
-                    <UploadCloud className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-[#111827] text-xs group-hover:text-[#FF5F38] transition-colors">
-                      Click to upload documents or drag &amp; drop files here
-                    </div>
-                    <div className="text-[10px] text-slate-500">
-                      Guidelines circulars, evaluation rubrics, schedule spreadsheets (up to 25MB)
-                    </div>
-                  </div>
                 </label>
 
-                {/* Attached Files List */}
                 {annFiles.length > 0 && (
-                  <div className="mt-2 space-y-1.5">
+                  <div className="space-y-1.5">
                     {annFiles.map((f) => (
                       <div
                         key={f.id}
-                        className="flex items-center justify-between p-2 bg-[#FAF2EC]/50 border border-[#EADBD0] rounded-xl shadow-2xs"
+                        className="flex items-center justify-between px-3 py-1.5 bg-[#FAF2EC]/60 border border-[#EADBD0] rounded-xl"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-6 h-6 rounded-lg bg-white text-[#FF5F38] border border-[#EADBD0] flex items-center justify-center shrink-0">
-                            <FileText className="w-3 h-3" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-bold text-[#111827] text-xs truncate max-w-[200px] sm:max-w-xs">{f.name}</p>
-                            <p className="text-[10px] text-slate-400 font-mono flex items-center gap-1.5">
-                              <span>{f.sizeFormatted}</span>
-                              <span>•</span>
-                              <span className="text-emerald-600 font-bold flex items-center gap-0.5">
-                                <Check className="w-2.5 h-2.5" /> Ready
-                              </span>
-                            </p>
-                          </div>
+                          <FileText className="w-3.5 h-3.5 text-[#FF5F38] shrink-0" />
+                          <span className="font-bold text-[#111827] text-xs truncate max-w-[220px]">{f.name}</span>
+                          <span className="text-[10px] text-slate-400 font-mono shrink-0">{f.sizeFormatted}</span>
                         </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {f.dataUrl && (
-                            <button
-                              type="button"
-                              onClick={() => downloadFile(f)}
-                              title="Download / Preview"
-                              className="p-1 text-slate-400 hover:text-[#FF5F38] hover:bg-white rounded-lg transition cursor-pointer"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => removeAnnFile(f.id)}
-                            title="Remove file"
-                            className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeAnnFile(f.id)}
+                          title="Remove file"
+                          className="p-1 text-slate-400 hover:text-rose-600 rounded-lg transition cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
 
-              {/* Form Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[#EADBD0]">
-                <div className="text-[11px] text-slate-500 font-medium">
-                  {annSendInApp && annSendEmail ? (
-                    <span className="text-emerald-700 font-bold flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> In-App Portal &amp; Gmail Inboxes
-                    </span>
-                  ) : annSendInApp ? (
-                    <span className="text-emerald-700 font-bold flex items-center gap-1">
-                      <BellRing className="w-3.5 h-3.5 text-emerald-600" /> In-App Portal Notifications Only
-                    </span>
-                  ) : annSendEmail ? (
-                    <span className="text-blue-700 font-bold flex items-center gap-1">
-                      <Mail className="w-3.5 h-3.5 text-blue-600" /> Gmail &amp; College Email Only
-                    </span>
-                  ) : (
-                    <span className="text-amber-700 font-bold flex items-center gap-1">
-                      <AlertCircle className="w-3.5 h-3.5 text-amber-600" /> Select at least 1 delivery channel
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <button
-                    type="button"
-                    onClick={() => setShowComposeModal(false)}
-                    className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!annTitle || !annMessage) {
-                        showToast('Please enter announcement title and message first', 'error');
-                        return;
-                      }
-                      setShowPreviewModal(true);
-                    }}
-                    className="px-4 py-2 bg-white hover:bg-[#FAF2EC] border border-[#EADBD0] hover:border-[#FF5F38] text-slate-700 hover:text-[#FF5F38] font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-                  >
-                    <Eye className="w-3.5 h-3.5" /> Preview Notice
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={isSendingAnn || (!annSendInApp && !annSendEmail)}
-                    className="px-5 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-extrabold rounded-xl text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{isSendingAnn ? 'Broadcasting...' : 'Broadcast Announcement'}</span>
-                  </button>
-                </div>
+              {/* Footer Actions */}
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#EADBD0]">
+                <button
+                  type="button"
+                  onClick={() => setShowComposeModal(false)}
+                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!annTitle || !annMessage) {
+                      showToast('Please enter announcement title and message first', 'error');
+                      return;
+                    }
+                    setShowPreviewModal(true);
+                  }}
+                  className="px-3.5 py-2 bg-white hover:bg-[#FAF2EC] border border-[#EADBD0] text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
+                >
+                  Preview
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSendingAnn || (!annSendInApp && !annSendEmail)}
+                  className="px-4 py-2 bg-[#FF5F38] hover:bg-[#E54D26] text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{isSendingAnn ? 'Sending...' : 'Send'}</span>
+                </button>
               </div>
             </form>
           </div>
@@ -4862,19 +4655,12 @@ export default function CoordinatorPortal({ initialTab } = {}) {
 
         return (
           <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white border border-[#EADBD0] rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="bg-white border border-[#EADBD0] rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
               {/* Header */}
               <div className="flex items-center justify-between border-b border-[#EADBD0] pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-[#FF5F38]/10 text-[#FF5F38] flex items-center justify-center">
-                    <UserCheck className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-extrabold text-[#111827]">Assign Reviewer to Team</h3>
-                    <p className="text-[10px] text-slate-500 font-mono">Academic Review Panel Allocation</p>
-                  </div>
-                </div>
+                <h3 className="text-sm font-extrabold text-[#111827]">Assign Reviewer</h3>
                 <button
+                  type="button"
                   onClick={() => setAssignReviewerModalTeam(null)}
                   className="text-slate-400 hover:text-[#111827] font-bold text-xs cursor-pointer p-1"
                 >
@@ -4882,32 +4668,26 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                 </button>
               </div>
 
-              {/* Team Context Box */}
-              <div className="p-4 rounded-2xl bg-[#FAF2EC] border border-[#EADBD0] space-y-2 text-xs">
-                <div className="flex justify-between items-center gap-2">
-                  <span className="font-black font-mono text-[#111827] text-sm">
+              {/* Team Summary */}
+              <div className="px-3.5 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBD0] text-xs space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold font-mono text-[#111827]">
                     {getFormattedTeamId(assignReviewerModalTeam, 0, selectedRev ? { reviewerName: selectedRev.name } : {})}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#FF5F38]/15 text-[#FF5F38]">
-                    {assignReviewerModalTeam.semester || 6}th Semester
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#FF5F38]/15 text-[#FF5F38]">
+                    Sem {assignReviewerModalTeam.semester || 6}
                   </span>
                 </div>
-                <p className="text-slate-600 font-medium">
+                <div className="text-slate-600 font-medium truncate">
                   {assignReviewerModalTeam.project?.title || assignReviewerModalTeam.title || 'Project'}
-                </p>
-
-                {/* Team Mentor Information */}
-                <div className="flex items-center justify-between pt-1 border-t border-[#EADBD0]/60">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-slate-500 font-bold">Assigned Mentor:</span>
-                    {teamMentor ? (
-                      <span className="px-2.5 py-0.5 rounded-md bg-[#FAF2EC] text-[#FF5F38] border border-[#EADBD0] text-[11px] font-extrabold flex items-center gap-1">
-                        <span>👨‍🏫</span> {teamMentor.name}
-                      </span>
-                    ) : (
-                      <span className="text-slate-400 italic text-[11px]">Unassigned Mentor</span>
-                    )}
-                  </div>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                  <span>
+                    Mentor:{' '}
+                    <strong className="text-[#111827]">
+                      {teamMentor ? teamMentor.name : 'Unassigned'}
+                    </strong>
+                  </span>
                   {!teamMentor && (
                     <button
                       type="button"
@@ -4920,33 +4700,21 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                         );
                         setSelectedMentorIdToAssign(eligibleMentors[0]?.id || availableMentors[0]?.id || '');
                       }}
-                      className="text-[11px] font-bold text-[#FF5F38] hover:underline cursor-pointer"
+                      className="font-bold text-[#FF5F38] hover:underline cursor-pointer"
                     >
-                      + Assign Mentor Now
+                      + Assign Mentor
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Conflict Prevention Banner */}
-              {teamMentor ? (
-                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
-                  <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                  <div className="text-xs text-amber-900 leading-relaxed">
-                    <strong className="font-extrabold text-amber-950 block">Conflict-of-Interest Shield Active</strong>
-                    Faculty mentor <strong>{teamMentor.name}</strong> cannot be selected as the reviewer for this team.
-                    The reviewer must be an independent evaluator to ensure unbiased grading.
-                  </div>
-                </div>
-              ) : null}
-
               {/* Select Reviewer */}
-              <div className="space-y-2">
-                <label className="block text-xs font-black text-[#111827]">
-                  Select Evaluation Reviewer <span className="text-[#FF5F38]">*</span>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-[#111827]">
+                  Select Reviewer <span className="text-[#FF5F38]">*</span>
                 </label>
 
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                   {allReviewersList.map((rev) => {
                     const isConflicting = checkReviewerConflict(assignReviewerModalTeam, rev);
                     const isSelected = selectedReviewerIdToAssign === rev.id;
@@ -4959,15 +4727,15 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                             setSelectedReviewerIdToAssign(rev.id);
                           }
                         }}
-                        className={`p-3 rounded-2xl border transition-all flex items-center justify-between text-xs ${
+                        className={`px-3 py-2.5 rounded-xl border transition-all flex items-center justify-between text-xs ${
                           isConflicting
                             ? 'bg-rose-50/70 border-rose-200 opacity-60 cursor-not-allowed select-none'
                             : isSelected
-                            ? 'bg-[#FF5F38]/10 border-[#FF5F38] shadow-xs cursor-pointer'
+                            ? 'bg-[#FF5F38]/10 border-[#FF5F38] cursor-pointer'
                             : 'bg-white hover:bg-slate-50 border-[#EADBD0] cursor-pointer'
                         }`}
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2.5">
                           <input
                             type="radio"
                             name="reviewerRadio"
@@ -4979,16 +4747,16 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                             className="text-[#FF5F38] focus:ring-[#FF5F38]"
                           />
                           <div>
-                            <div className="font-extrabold text-[#111827] flex items-center gap-2">
+                            <div className="font-bold text-[#111827] flex items-center gap-2">
                               <span>{rev.name}</span>
                               {isConflicting && (
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-rose-200 text-rose-800 uppercase">
-                                  ⛔ Mentor Conflict
+                                <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-rose-200 text-rose-800 uppercase">
+                                  Mentor Conflict
                                 </span>
                               )}
                             </div>
                             <div className="text-[10px] text-slate-500 font-mono">
-                              {rev.department || 'Academic Panel'} • {rev.assignedCount || 0} teams assigned
+                              {rev.assignedCount || 0} assigned
                             </div>
                           </div>
                         </div>
@@ -5004,31 +4772,31 @@ export default function CoordinatorPortal({ initialTab } = {}) {
 
               {/* Review Deadline Date */}
               <div className="space-y-1">
-                <label className="block text-xs font-black text-[#111827]">
-                  Evaluation Deadline (Optional)
+                <label className="block text-xs font-bold text-[#111827]">
+                  Deadline (Optional)
                 </label>
                 <input
                   type="date"
                   value={reviewDeadlineInput}
                   onChange={(e) => setReviewDeadlineInput(e.target.value)}
-                  className="w-full bg-[#FAF2EC] border border-[#EADBD0] rounded-xl px-3.5 py-2 text-xs font-bold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
+                  className="w-full bg-[#FAF2EC] border border-[#EADBD0] rounded-xl px-3 py-2 text-xs font-semibold text-[#111827] focus:outline-none focus:border-[#FF5F38]"
                 />
               </div>
 
               {/* Conflict Error Message if triggered */}
               {hasConflict && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-bold flex items-center gap-2">
+                <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-bold flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  Cannot assign: A project's mentor cannot be assigned as their reviewer.
+                  A project&apos;s mentor cannot be assigned as their reviewer.
                 </div>
               )}
 
               {/* Footer Actions */}
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#EADBD0]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EADBD0]">
                 <button
                   type="button"
                   onClick={() => setAssignReviewerModalTeam(null)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer"
+                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -5036,9 +4804,9 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                   type="button"
                   disabled={!selectedReviewerIdToAssign || hasConflict || assignSubmitting}
                   onClick={handleConfirmAssignReviewer}
-                  className={`px-5 py-2 text-white text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-4 py-2 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer ${
                     !selectedReviewerIdToAssign || hasConflict || assignSubmitting
-                      ? 'bg-slate-300 cursor-not-allowed shadow-none'
+                      ? 'bg-slate-300 cursor-not-allowed'
                       : 'bg-[#FF5F38] hover:bg-[#E54D26]'
                   }`}
                 >
@@ -5048,10 +4816,7 @@ export default function CoordinatorPortal({ initialTab } = {}) {
                       <span>Saving...</span>
                     </>
                   ) : (
-                    <>
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>Confirm Reviewer Allocation</span>
-                    </>
+                    <span>Assign Reviewer</span>
                   )}
                 </button>
               </div>
